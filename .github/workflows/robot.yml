@@ -1,0 +1,37 @@
+name: Directory robot
+
+# Weekly check of leaders' terms, official sites and recognition lists.
+# It only writes suggestions to data/review_queue.json; people accept or reject them on the site.
+on:
+  schedule:
+    - cron: "17 9 * * 1"   # Mondays 09:17 UTC
+  workflow_dispatch: {}     # "Run workflow" button for a manual run
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r robot/requirements.txt pytest
+      - run: python -m pytest -q robot/tests
+      - name: Run robot
+        env:
+          # Optional. Without this secret the robot still runs, with AI extraction off.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python robot/robot.py --data data
+      - name: Rebuild the site with the new suggestions
+        run: python build.py
+      - name: Save suggestions
+        run: |
+          if git diff --quiet data/; then echo "No changes"; exit 0; fi
+          git config user.name "get-robot"
+          git config user.email "get-robot@users.noreply.github.com"
+          git add data/review_queue.json data/robot_state.json vendor/directory-data.js dist/get-prototype.html
+          git commit -m "Robot: weekly directory check"
+          git push

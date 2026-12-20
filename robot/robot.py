@@ -1,0 +1,312 @@
+"""GET directory robot.
+
+Runs on a schedule (GitHub Actions, weekly). It never edits directory.json.
+It only adds suggestions to review_queue.json, which a person accepts or
+rejects on the site. Checks:
+
+1. Leaders' terms: a term that has ended, or ends within TERM_WARNING_DAYS.
+2. Official sites: the watched page changed, or keeps failing to load.
+   With an Anthropic API key, Claude reads a changed page and suggests the
+   new leader / official contact, quoting the sentence it relied on.
+3. Recognition lists: a body disappeared from, or appeared on, a list.
+
+Usage:
+    python robot/robot.py --data data            # AI on if ANTHROPIC_API_KEY is set
+    python robot/robot.py --data data --no-ai
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import hashlib
+import json
+import logging
+import os
+import re
+import sys
+import unicodedata
+import uuid
+from pathlib import Path
+from typing import Callable, Optional
+
+import requests
+from bs4 import BeautifulSoup
+
+log = logging.getLogger("get-robot")
+
+TERM_WARNING_DAYS = 45
+FAILURES_BEFORE_ALERT = 3
+MAX_PAGE_CHARS = 150_000  # longer pages are flagged for a person instead of sent to the AI
+USER_AGENT = "GET-directory-robot/1.0 (checks official pages once a week)"
+
+# ---------------------------------------------------------------- helpers
+
+def norm(text: str) -> str:
+    """Lowercase, strip accents and collapse spaces, for name comparisons."""
+    text = unicodedata.normalize("NFD", text or "")
+    text = "".join(c for c in text if unicodedata.category(c) != "Mn")
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def visible_text(html: str) -> str:
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(["script", "style", "noscript", "svg"]):
+        tag.decompose()
+    return re.sub(r"\s+", " ", soup.get_text(" ")).strip()
+
+
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def fetch_text(url: str) -> tuple[Optional[str], Optional[str]]:
+    """Return (visible text, None) or (None, error message)."""
+    try:
+        r = requests.get(url, timeout=30, headers={"User-Agent": USER_AGENT})
+        r.raise_for_status()
+    except requests.RequestException as e:
+        return None, str(e)
+    return visible_text(r.text), None
+
+
+def parse_date(value: str) -> Optional[dt.date]:
+    try:
+        return dt.date.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
+def load_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def save_json(path: Path, data: dict) -> None:
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------- AI extraction (optional)
+
+EXTRACTION_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "leader_name": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "leader_title": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "term_start": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "term_end": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "official_email": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "official_phone": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+        "evidence_quote": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+    },
+    "required": ["leader_name", "leader_title", "term_start", "term_end",
+                 "official_email", "official_phone", "evidence_quote"],
+    "additionalProperties": False,
+}
+
+EXTRACTION_PROMPT = """You read one page from the official website of a Masonic or para-Masonic body.
+
+Body: {name}
+Country: {country}
+Top officer we are looking for: {title}
+
+Report who currently holds that office according to THIS PAGE ONLY, and the body's
+official (institutional) contact email and phone if the page shows them.
+Rules:
+- Use only what the page states. If something is not on the page, return null.
+- Do not return personal phone numbers or personal emails; institutional ones only.
+- Dates as YYYY-MM-DD when the page gives them, otherwise null.
+- evidence_quote: copy, word for word, the short sentence from the page that names the officer.
+
+Page text:
+<page>
+{text}
+</page>"""
+
+
+def make_ai_extractor() -> Callable[[dict, str], Optional[dict]]:
+    """Build the Claude-based extractor. Needs ANTHROPIC_API_KEY."""
+    import anthropic
+
+    client = anthropic.Anthropic()
+    model = os.environ.get("GET_ROBOT_MODEL", "claude-opus-5-5")
+
+    def extract(body: dict, text: str) -> Optional[dict]:
+        prompt = EXTRACTION_PROMPT.format(
+            name=body["name"], country=body["country"],
+            title=body.get("leader", {}).get("title") or "top officer", text=text)
+        try:
+            response = client.beta.messages.create(
+                model=model,
+                max_tokens=16000,
+                betas=["server-side-fallback-2026-07-01"],
+                fallbacks="default",
+                output_config={"effort": "low", "format": {"type": "json_schema", "schema": EXTRACTION_SCHEMA}},
+                messages=[{"role": "user", "content": prompt}],
+            )
+        except anthropic.RateLimitError:
+            log.warning("AI rate limited for %s; will retry next run", body["id"])
+            return None
+        except anthropic.APIStatusError as e:
+            log.warning("AI error %s for %s: %s", e.status_code, body["id"], e.message)
+            return None
+        except anthropic.APIConnectionError:
+            log.warning("AI unreachable for %s", body["id"])
+            return None
+        if response.stop_reason != "end_turn":
+            log.warning("AI stopped with %s for %s", response.stop_reason, body["id"])
+            return None
+        raw = "".join(b.text for b in response.content if b.type == "text")
+        try:
+            return json.loads(raw)
+        except json.JSONDecodeError:
+            log.warning("AI returned invalid JSON for %s", body["id"])
+            return None
+
+    return extract
+
+
+# ---------------------------------------------------------------- the robot
+
+class Robot:
+    def __init__(self, data_dir: Path, today: dt.date,
+                 fetch: Callable[[str], tuple[Optional[str], Optional[str]]] = fetch_text,
+                 extractor: Optional[Callable[[dict, str], Optional[dict]]] = None):
+        self.data_dir = data_dir
+        self.today = today
+        self.fetch = fetch
+        self.extractor = extractor
+        self.directory = load_json(data_dir / "directory.json")
+        self.sources = load_json(data_dir / "recognition_sources.json")
+        self.queue = load_json(data_dir / "review_queue.json")
+        self.state = load_json(data_dir / "robot_state.json")
+        self.state.setdefault("pages", {})
+        self.state.setdefault("recognition", {})
+        self.added: list[dict] = []
+
+    # -- queue
+    def suggest(self, body: dict, kind: str, field: Optional[str] = None, current=None, proposed=None,
+                evidence_url: str = "", evidence_quote: str = "", source: str = "robot") -> None:
+        for item in self.queue["items"]:
+            if (item["status"] == "pending" and item["body_id"] == body["id"]
+                    and item["kind"] == kind and item.get("proposed") == proposed):
+                return  # already waiting for review
+        item = {
+            "id": uuid.uuid4().hex[:12], "created": self.today.isoformat(), "body_id": body["id"],
+            "kind": kind, "field": field, "current": current, "proposed": proposed,
+            "evidence_url": evidence_url, "evidence_quote": evidence_quote,
+            "source": source, "status": "pending",
+        }
+        self.queue["items"].append(item)
+        self.added.append(item)
+        log.info("suggestion: %s %s %s", body["id"], kind, proposed or "")
+
+    # -- 1. terms
+    def check_terms(self, body: dict) -> None:
+        leader = body.get("leader") or {}
+        end = parse_date(leader.get("term_end", ""))
+        if not end:
+            return
+        if end < self.today:
+            self.suggest(body, "term_expired", "leader.name", current=leader.get("name"))
+        elif (end - self.today).days <= TERM_WARNING_DAYS:
+            self.suggest(body, "term_expiring", "leader.name", current=leader.get("name"))
+
+    # -- 2. official sites
+    def check_site(self, body: dict) -> None:
+        url = body.get("watch_url") or body.get("website")
+        if not url:
+            return
+        page = self.state["pages"].setdefault(url, {"hash": None, "checked": None, "failures": 0})
+        text, error = self.fetch(url)
+        page["checked"] = self.today.isoformat()
+        if text is None:
+            page["failures"] += 1
+            log.info("could not load %s (%s)", url, error)
+            if page["failures"] >= FAILURES_BEFORE_ALERT:
+                self.suggest(body, "site_unreachable", evidence_url=url, evidence_quote=error or "")
+            return
+        page["failures"] = 0
+        new_hash = digest(text)
+        changed = page["hash"] is not None and page["hash"] != new_hash
+        first_look = page["hash"] is None
+        page["hash"] = new_hash
+        if not (changed or first_look):
+            return
+
+        if self.extractor is None or len(text) > MAX_PAGE_CHARS:
+            if changed:
+                self.suggest(body, "site_changed", evidence_url=url)
+            return
+
+        info = self.extractor(body, text)
+        if not info:
+            if changed:
+                self.suggest(body, "site_changed", evidence_url=url)
+            return
+        quote = info.get("evidence_quote") or ""
+        leader = body.get("leader") or {}
+        new_name = info.get("leader_name")
+        if new_name and norm(new_name) != norm(leader.get("name", "")):
+            self.suggest(body, "leader_change", "leader.name", current=leader.get("name") or None,
+                         proposed=new_name, evidence_url=url, evidence_quote=quote, source="robot+ai")
+        contact = body.get("contact") or {}
+        for key, field in (("official_email", "email"), ("official_phone", "phone")):
+            value = info.get(key)
+            if value and norm(value) != norm(contact.get(field, "")):
+                self.suggest(body, "contact_change", f"contact.{field}", current=contact.get(field) or None,
+                             proposed=value, evidence_url=url, evidence_quote=quote, source="robot+ai")
+
+    # -- 3. recognition lists
+    def check_recognition(self) -> None:
+        masonic = [b for b in self.directory["bodies"] if b.get("category") == "masonic" and not b.get("example")]
+        for source in self.sources["sources"]:
+            if not source.get("url"):
+                log.info("recognition source %s has no url yet; skipped", source["id"])
+                continue
+            text, error = self.fetch(source["url"])
+            if text is None:
+                log.warning("could not load recognition list %s (%s)", source["id"], error)
+                continue
+            self.state["recognition"][source["id"]] = {"hash": digest(text), "checked": self.today.isoformat()}
+            haystack = norm(text)
+            for body in masonic:
+                names = [body["name"], *body.get("aliases", [])]
+                present = any(norm(n) and norm(n) in haystack for n in names)
+                status = (body.get("recognition", {}).get(source["id"]) or {}).get("status", "unknown")
+                if status == "listed" and not present:
+                    self.suggest(body, "recognition_lost", f"recognition.{source['id']}", current="listed",
+                                 proposed="not_listed", evidence_url=source["url"])
+                elif status != "listed" and present:
+                    self.suggest(body, "recognition_found", f"recognition.{source['id']}", current=status,
+                                 proposed="listed", evidence_url=source["url"])
+
+    def run(self) -> list[dict]:
+        for body in self.directory["bodies"]:
+            if body.get("example"):
+                continue  # fictional placeholders: nothing real to check
+            self.check_terms(body)
+            self.check_site(body)
+        self.check_recognition()
+        save_json(self.data_dir / "review_queue.json", self.queue)
+        save_json(self.data_dir / "robot_state.json", self.state)
+        return self.added
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--data", default="data", type=Path)
+    ap.add_argument("--today", help="YYYY-MM-DD (default: today)")
+    ap.add_argument("--no-ai", action="store_true", help="never call the Anthropic API")
+    args = ap.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+
+    today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
+    use_ai = not args.no_ai and bool(os.environ.get("ANTHROPIC_API_KEY"))
+    log.info("AI extraction %s", "on" if use_ai else "off")
+    robot = Robot(args.data, today, extractor=make_ai_extractor() if use_ai else None)
+    added = robot.run()
+    log.info("%d new suggestion(s)", len(added))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
