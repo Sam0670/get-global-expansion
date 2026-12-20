@@ -153,3 +153,48 @@ def test_real_data_files_are_valid_and_robot_runs(tmp_path):
     for f in src.glob("*.json"):
         shutil.copy(f, tmp_path / f.name)
     R.Robot(tmp_path, TODAY, fetch=fake_fetch({})).run()
+
+
+# ---------------------------------------------------------------- SupabaseStore (fake HTTP)
+
+class FakeResponse:
+    def __init__(self, data=None, status=200):
+        self.data, self.status_code = data, status
+
+    def json(self):
+        return self.data
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise R.requests.HTTPError(str(self.status_code))
+
+
+class FakeSession:
+    def __init__(self, tables):
+        self.headers, self.tables, self.posts = {}, tables, []
+
+    def get(self, url, timeout):
+        table = url.rsplit("/", 1)[1].split("?")[0]
+        return FakeResponse(self.tables.get(table, []))
+
+    def post(self, url, json, headers, timeout):
+        self.posts.append((url.rsplit("/", 1)[1], json, headers["Prefer"]))
+        return FakeResponse()
+
+
+def test_supabase_store_reads_and_writes_suggestions():
+    sess = FakeSession({"bodies": [body(watch_url="", website="", leader={"name": "X", "term_end": "2026-12-01"})]})
+    store = R.SupabaseStore("https://abc.supabase.co", "legacy.jwt.key", session=sess)
+    assert sess.headers["Authorization"] == "Bearer legacy.jwt.key"
+    r = R.Robot(store, TODAY, fetch=fake_fetch({}))
+    r.run()
+    tables = [p[0] for p in sess.posts]
+    assert tables == ["review_items", "robot_state"]
+    assert sess.posts[0][1][0]["kind"] == "term_expired"
+    assert "merge-duplicates" in sess.posts[1][2]
+
+
+def test_supabase_new_secret_key_is_not_sent_as_bearer():
+    sess = FakeSession({})
+    R.SupabaseStore("https://abc.supabase.co", "sb_secret_xyz", session=sess)
+    assert sess.headers["apikey"] == "sb_secret_xyz" and "Authorization" not in sess.headers

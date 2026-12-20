@@ -1,0 +1,143 @@
+-- GET site database (Supabase / Postgres).
+-- Run once in Supabase: Dashboard -> SQL Editor -> New query -> paste this file -> Run.
+-- Then add yourself as the first admin (see README, "Set up the database").
+--
+-- Access rules (Row Level Security):
+--   * Only people listed in public.members can read anything.
+--   * admin and editor can change data; viewer can only read.
+--   * Only admins can add, change or remove members.
+--   * The weekly robot uses the service_role key, which bypasses these rules,
+--     and is the only one that can read or write robot_state.
+
+-- ---------------------------------------------------------------- team
+create table if not exists public.members (
+  email      text primary key check (email = lower(email)),
+  role       text not null check (role in ('admin', 'editor', 'viewer')),
+  name       text not null default '',
+  added_at   timestamptz not null default now()
+);
+
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select role from public.members where email = lower(coalesce(auth.jwt() ->> 'email', ''))
+$$;
+
+create or replace function public.can_read() returns boolean
+language sql stable as $$ select public.my_role() is not null $$;
+
+create or replace function public.can_edit() returns boolean
+language sql stable as $$ select public.my_role() in ('admin', 'editor') $$;
+
+create or replace function public.is_admin() returns boolean
+language sql stable as $$ select public.my_role() = 'admin' $$;
+
+-- ---------------------------------------------------------------- expansion tracker
+create table if not exists public.active_countries (
+  iso text primary key            -- ISO 3166 alpha-2 of countries where JDI already exists
+);
+
+create table if not exists public.jurisdictions (
+  id          text primary key,
+  iso         text not null,      -- country (ISO alpha-2)
+  sub         jsonb,              -- sub-national name per language, e.g. {"en": "Scotland", "pt": "Escócia"}
+  status      text not null check (status in ('study', 'paused')),
+  stage       int  not null check (stage between 0 and 4),
+  lat         double precision not null,
+  lon         double precision not null,
+  deputy      text not null default '',
+  paused      text not null default '',
+  cps         text[] not null,    -- 15 checkpoint codes: d p t u n
+  feas        jsonb not null default '{}'::jsonb,
+  updated     date not null default current_date,
+  updated_by  text
+);
+
+create table if not exists public.activity_log (
+  id               bigint generated always as identity primary key,
+  jurisdiction_id  text not null references public.jurisdictions(id) on delete cascade,
+  date             date not null default current_date,
+  text             text,
+  key              text,          -- for system entries with a translated text
+  author           text default lower(auth.jwt() ->> 'email'),
+  created_at       timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------- masonic directory
+create table if not exists public.bodies (
+  id           text primary key,
+  example      boolean not null default false,
+  country      text not null,
+  category     text not null check (category in ('masonic', 'paramasonic')),
+  type         text not null,
+  name         text not null,
+  aliases      text[] not null default '{}',
+  territory    text not null default '',
+  website      text not null default '',
+  watch_url    text not null default '',
+  leader       jsonb not null default '{}'::jsonb,
+  contact      jsonb not null default '{}'::jsonb,
+  recognition  jsonb not null default '{}'::jsonb,
+  verified     jsonb not null default '{}'::jsonb
+);
+
+create table if not exists public.recognition_sources (
+  id    text primary key,
+  name  text not null,
+  url   text not null default ''
+);
+
+create table if not exists public.review_items (
+  id              text primary key,
+  example         boolean not null default false,
+  created         date not null default current_date,
+  body_id         text not null references public.bodies(id) on delete cascade,
+  kind            text not null,
+  field           text,
+  current         text,
+  proposed        text,
+  evidence_url    text not null default '',
+  evidence_quote  text not null default '',
+  source          text not null default 'robot',
+  status          text not null default 'pending' check (status in ('pending', 'accepted', 'rejected')),
+  resolved        date,
+  resolved_by     text
+);
+
+create table if not exists public.robot_state (
+  key    text primary key,
+  value  jsonb not null
+);
+
+-- ---------------------------------------------------------------- row level security
+alter table public.members             enable row level security;
+alter table public.active_countries    enable row level security;
+alter table public.jurisdictions       enable row level security;
+alter table public.activity_log        enable row level security;
+alter table public.bodies              enable row level security;
+alter table public.recognition_sources enable row level security;
+alter table public.review_items        enable row level security;
+alter table public.robot_state         enable row level security;   -- no policies: robot (service_role) only
+
+drop policy if exists members_read  on public.members;
+drop policy if exists members_admin on public.members;
+create policy members_read  on public.members for select to authenticated using (public.can_read());
+create policy members_admin on public.members for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+
+do $$
+declare t text;
+begin
+  foreach t in array array['active_countries', 'jurisdictions', 'activity_log', 'bodies', 'recognition_sources', 'review_items']
+  loop
+    execute format('drop policy if exists %I on public.%I', t || '_read', t);
+    execute format('drop policy if exists %I on public.%I', t || '_insert', t);
+    execute format('drop policy if exists %I on public.%I', t || '_update', t);
+    execute format('drop policy if exists %I on public.%I', t || '_delete', t);
+    execute format('create policy %I on public.%I for select to authenticated using (public.can_read())', t || '_read', t);
+    execute format('create policy %I on public.%I for insert to authenticated with check (public.can_edit())', t || '_insert', t);
+    execute format('create policy %I on public.%I for update to authenticated using (public.can_edit()) with check (public.can_edit())', t || '_update', t);
+    execute format('create policy %I on public.%I for delete to authenticated using (public.can_edit())', t || '_delete', t);
+  end loop;
+end $$;
+
+-- Nobody signed out (anon) gets anything.
+revoke all on all tables in schema public from anon;

@@ -10,6 +10,10 @@ rejects on the site. Checks:
    new leader / official contact, quoting the sentence it relied on.
 3. Recognition lists: a body disappeared from, or appeared on, a list.
 
+Where it reads and writes:
+    * the shared database (Supabase) when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set;
+    * otherwise the JSON files in data/.
+
 Usage:
     python robot/robot.py --data data            # AI on if ANTHROPIC_API_KEY is set
     python robot/robot.py --data data --no-ai
@@ -164,20 +168,71 @@ def make_ai_extractor() -> Callable[[dict, str], Optional[dict]]:
     return extract
 
 
+# ---------------------------------------------------------------- storage
+
+class JsonStore:
+    """data/*.json files (used when no database is configured, and by the tests)."""
+
+    def __init__(self, data_dir: Path):
+        self.data_dir = Path(data_dir)
+
+    def load(self) -> tuple[dict, dict, dict, dict]:
+        d = self.data_dir
+        return (load_json(d / "directory.json"), load_json(d / "recognition_sources.json"),
+                load_json(d / "review_queue.json"), load_json(d / "robot_state.json"))
+
+    def save(self, queue: dict, new_items: list[dict], state: dict) -> None:
+        save_json(self.data_dir / "review_queue.json", queue)
+        save_json(self.data_dir / "robot_state.json", state)
+
+
+class SupabaseStore:
+    """The shared database, through its REST API, with the service role key (bypasses row level security)."""
+
+    STATE_KEY = "main"
+
+    def __init__(self, url: str, key: str, rest_base: Optional[str] = None, session: Optional[requests.Session] = None):
+        self.base = (rest_base or url.rstrip("/") + "/rest/v1").rstrip("/")
+        self.http = session or requests.Session()
+        self.http.headers.update({"apikey": key, "Content-Type": "application/json"})
+        if not key.startswith("sb_"):  # legacy JWT keys also go in Authorization; new sb_secret_ keys must not
+            self.http.headers["Authorization"] = f"Bearer {key}"
+
+    def _get(self, path: str) -> list:
+        r = self.http.get(f"{self.base}/{path}", timeout=30)
+        r.raise_for_status()
+        return r.json()
+
+    def _post(self, path: str, rows, prefer: str) -> None:
+        r = self.http.post(f"{self.base}/{path}", json=rows, headers={"Prefer": prefer}, timeout=30)
+        r.raise_for_status()
+
+    def load(self) -> tuple[dict, dict, dict, dict]:
+        state_rows = self._get(f"robot_state?key=eq.{self.STATE_KEY}&select=value")
+        return (
+            {"bodies": self._get("bodies?select=*")},
+            {"sources": self._get("recognition_sources?select=*")},
+            {"items": self._get("review_items?select=*&status=eq.pending")},
+            state_rows[0]["value"] if state_rows else {},
+        )
+
+    def save(self, queue: dict, new_items: list[dict], state: dict) -> None:
+        if new_items:
+            self._post("review_items", new_items, "return=minimal")
+        self._post("robot_state", {"key": self.STATE_KEY, "value": state}, "resolution=merge-duplicates,return=minimal")
+
+
 # ---------------------------------------------------------------- the robot
 
 class Robot:
-    def __init__(self, data_dir: Path, today: dt.date,
+    def __init__(self, store, today: dt.date,
                  fetch: Callable[[str], tuple[Optional[str], Optional[str]]] = fetch_text,
                  extractor: Optional[Callable[[dict, str], Optional[dict]]] = None):
-        self.data_dir = data_dir
+        self.store = store if hasattr(store, "load") else JsonStore(store)  # a folder path still works
         self.today = today
         self.fetch = fetch
         self.extractor = extractor
-        self.directory = load_json(data_dir / "directory.json")
-        self.sources = load_json(data_dir / "recognition_sources.json")
-        self.queue = load_json(data_dir / "review_queue.json")
-        self.state = load_json(data_dir / "robot_state.json")
+        self.directory, self.sources, self.queue, self.state = self.store.load()
         self.state.setdefault("pages", {})
         self.state.setdefault("recognition", {})
         self.added: list[dict] = []
@@ -286,8 +341,7 @@ class Robot:
             self.check_terms(body)
             self.check_site(body)
         self.check_recognition()
-        save_json(self.data_dir / "review_queue.json", self.queue)
-        save_json(self.data_dir / "robot_state.json", self.state)
+        self.store.save(self.queue, self.added, self.state)
         return self.added
 
 
@@ -302,7 +356,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     today = dt.date.fromisoformat(args.today) if args.today else dt.date.today()
     use_ai = not args.no_ai and bool(os.environ.get("ANTHROPIC_API_KEY"))
     log.info("AI extraction %s", "on" if use_ai else "off")
-    robot = Robot(args.data, today, extractor=make_ai_extractor() if use_ai else None)
+    url, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    store = SupabaseStore(url, key) if url and key else JsonStore(args.data)
+    log.info("storage: %s", "database (Supabase)" if url and key else f"JSON files in {args.data}")
+    robot = Robot(store, today, extractor=make_ai_extractor() if use_ai else None)
     added = robot.run()
     log.info("%d new suggestion(s)", len(added))
     return 0

@@ -24,6 +24,9 @@ jobs:
         env:
           # Optional. Without this secret the robot still runs, with AI extraction off.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The shared database. Without these two secrets the robot uses the JSON files in data/.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python robot/robot.py --data data
       - name: Rebuild the site with the new suggestions
         run: python build.py
