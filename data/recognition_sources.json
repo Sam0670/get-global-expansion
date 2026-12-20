@@ -1,0 +1,8 @@
+{
+  "_readme": "Official recognition lists. A Grand Lodge counts as recognized for a source only when the robot (or a person) finds it on that list. Fill each url with the official page of the list; while url is empty the robot skips that source.",
+  "sources": [
+    { "id": "CGMNA", "name": "Conference of Grand Masters of Masons in North America", "url": "" },
+    { "id": "CMI", "name": "Confederación Masónica Interamericana", "url": "" },
+    { "id": "UGLE", "name": "United Grand Lodge of England", "url": "" }
+  ]
+}
