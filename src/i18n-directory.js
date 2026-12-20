@@ -208,3 +208,72 @@ Object.assign(I18N.es, {
   "status.rejected": "rechazado",
   createdOn: "Encontrado el"
 });
+
+Object.assign(I18N.en, {
+  "tab.sources": "Recognition sources",
+  "srcIntro": "The lists that decide whether a Masonic body is recognized. Recognition comes from treaties between Grand Lodges: each source is the list of bodies that one Grand Lodge recognizes (such as UGLE), or the members of a group that recognize one another (such as a confederation of Grand Lodges). Each list counts only for the countries chosen for it (none chosen = every country). A body is \"Recognized\" when it appears on at least one list that covers its country. The robot reads every list once a week and suggests changes in Review.",
+  "srcNew": "New source",
+  "srcCode": "Abbreviation",
+  "srcName": "Who publishes the list (Grand Lodge or group)",
+  "srcUrl": "Link to the official list",
+  "srcCountries": "Counts for these countries",
+  "srcAddCountry": "+ Add a country",
+  "srcRemove": "Remove",
+  "srcNotes": "Notes (why this list for these countries)",
+  "srcAdd": "Add source",
+  "srcSave": "Save",
+  "srcDelete": "Delete source",
+  "srcDeleteConfirm": "Delete this source? Bodies will no longer count as recognized because of it.",
+  "srcOpen": "Open the list",
+  "srcNoUrl": "No link yet · the robot skips it",
+  "srcSaved": "Saved",
+  "srcCodeBad": "Abbreviation: use 2 to 20 letters, digits or hyphens.",
+  "srcCodeTaken": "This abbreviation is already in use.",
+  "srcNoneHere": "No recognition list covers this country yet."
+});
+
+Object.assign(I18N.pt, {
+  "tab.sources": "Fontes de reconhecimento",
+  "srcIntro": "As listas que decidem se uma potência é reconhecida. O reconhecimento vem de tratados entre potências: cada fonte é a lista das potências que uma Grande Loja reconhece (como a UGLE), ou os membros de um grupo que se reconhecem entre si (como uma confederação de Grandes Lojas). Cada lista vale só para os países escolhidos para ela (nenhum escolhido = todos os países). Uma potência fica \"Reconhecida\" quando aparece em pelo menos uma lista que vale para o país dela. O robô lê todas as listas uma vez por semana e sugere mudanças em Revisão.",
+  "srcNew": "Nova fonte",
+  "srcCode": "Sigla",
+  "srcName": "Quem publica a lista (Grande Loja ou grupo)",
+  "srcUrl": "Link da lista oficial",
+  "srcCountries": "Vale para estes países",
+  "srcAddCountry": "+ Adicionar país",
+  "srcRemove": "Remover",
+  "srcNotes": "Observações (por que esta lista para estes países)",
+  "srcAdd": "Adicionar fonte",
+  "srcSave": "Salvar",
+  "srcDelete": "Excluir fonte",
+  "srcDeleteConfirm": "Excluir esta fonte? As potências deixam de contar como reconhecidas por ela.",
+  "srcOpen": "Abrir a lista",
+  "srcNoUrl": "Sem link ainda · o robô ignora",
+  "srcSaved": "Salvo",
+  "srcCodeBad": "Sigla: use de 2 a 20 letras, números ou hífens.",
+  "srcCodeTaken": "Esta sigla já está em uso.",
+  "srcNoneHere": "Nenhuma lista de reconhecimento vale para este país ainda."
+});
+
+Object.assign(I18N.es, {
+  "tab.sources": "Fuentes de reconocimiento",
+  "srcIntro": "Las listas que deciden si un cuerpo masónico está reconocido. El reconocimiento viene de tratados entre potencias: cada fuente es la lista de cuerpos que reconoce una Gran Logia (como la UGLE), o los miembros de un grupo que se reconocen entre sí (como una confederación de Grandes Logias). Cada lista vale solo para los países elegidos para ella (ninguno elegido = todos los países). Un cuerpo queda \"Reconocido\" cuando aparece en al menos una lista que vale para su país. El robot lee todas las listas una vez por semana y sugiere cambios en Revisión.",
+  "srcNew": "Nueva fuente",
+  "srcCode": "Sigla",
+  "srcName": "Quién publica la lista (Gran Logia o grupo)",
+  "srcUrl": "Enlace a la lista oficial",
+  "srcCountries": "Vale para estos países",
+  "srcAddCountry": "+ Agregar país",
+  "srcRemove": "Quitar",
+  "srcNotes": "Notas (por qué esta lista para estos países)",
+  "srcAdd": "Agregar fuente",
+  "srcSave": "Guardar",
+  "srcDelete": "Eliminar fuente",
+  "srcDeleteConfirm": "¿Eliminar esta fuente? Los cuerpos dejarán de contar como reconocidos por ella.",
+  "srcOpen": "Abrir la lista",
+  "srcNoUrl": "Sin enlace aún · el robot la omite",
+  "srcSaved": "Guardado",
+  "srcCodeBad": "Sigla: use de 2 a 20 letras, números o guiones.",
+  "srcCodeTaken": "Esta sigla ya está en uso.",
+  "srcNoneHere": "Ninguna lista de reconocimiento vale para este país todavía."
+});

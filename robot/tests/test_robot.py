@@ -141,6 +141,18 @@ def test_recognition_lost_and_found(data_dir):
     assert {(i["body_id"], i["kind"]) for i in r.added} == {("gone", "recognition_lost"), ("new", "recognition_found")}
 
 
+def test_source_only_checks_its_countries(data_dir):
+    src = [{"id": "GLX", "url": "https://list.test", "countries": ["CO", "EC"]}]
+    d = data_dir([
+        body(id="co", country="CO", name="Gran Logia de Colombia", aliases=[], watch_url="", website="", recognition={}),
+        body(id="de", country="DE", name="Grand Lodge of Germany", aliases=[], watch_url="", website="", recognition={}),
+    ], sources=src)
+    page = "<p>Gran Logia de Colombia</p><p>Grand Lodge of Germany</p>"
+    r = R.Robot(d, TODAY, fetch=fake_fetch({"https://list.test": page}))
+    r.run()
+    assert [(i["body_id"], i["kind"]) for i in r.added] == [("co", "recognition_found")]
+
+
 def test_source_without_url_is_skipped(data_dir):
     d = data_dir([body(watch_url="", website="")], sources=[{"id": "CMI", "url": ""}])
     assert R.Robot(d, TODAY, fetch=fake_fetch({})).run() == []

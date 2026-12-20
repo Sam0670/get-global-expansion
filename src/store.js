@@ -19,10 +19,12 @@ window.createStore = function () {
       async load() {
         try { state = storage && JSON.parse(storage.getItem(LOCAL_KEY)); } catch { state = null; }
         state = state || makeSeedState();
+        if (!state.sources) state.sources = seedSources(); // saved before sources existed
         return state;
       },
       reset() { state = makeSeedState(); saveAll(); return state; },
       saveJur: saveAll, addLog: saveAll, saveBody: saveAll, saveItem: saveAll,
+      saveSource: async () => saveAll(), removeSource: async () => saveAll(),
       pending: () => false
     };
   }
@@ -56,6 +58,7 @@ window.createStore = function () {
     "watch_url", "leader", "contact", "recognition", "verified"];
   const ITEM_FIELDS = ["id", "example", "created", "body_id", "kind", "field", "current", "proposed",
     "evidence_url", "evidence_quote", "source", "status", "resolved", "resolved_by"];
+  const SOURCE_FIELDS = ["id", "name", "url", "countries", "notes"];
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
   return {
@@ -87,17 +90,19 @@ window.createStore = function () {
     async signOut() { await sb.auth.signOut(); },
 
     async load() {
-      const [active, jur, log, dir, queue] = await Promise.all([
+      const [active, jur, log, dir, queue, sources] = await Promise.all([
         run(sb.from("active_countries").select("iso"), "load"),
         run(sb.from("jurisdictions").select("*"), "load"),
         run(sb.from("activity_log").select("jurisdiction_id,date,text,key,author,created_at").order("created_at"), "load"),
         run(sb.from("bodies").select("*"), "load"),
-        run(sb.from("review_items").select("*").order("created"), "load")
+        run(sb.from("review_items").select("*").order("created"), "load"),
+        run(sb.from("recognition_sources").select("*").order("id"), "load")
       ]);
       return {
         active: active.map(r => r.iso),
         jur: jur.map(r => ({ ...r, log: log.filter(l => l.jurisdiction_id === r.id).map(l => ({ date: l.date, text: l.text, key: l.key, author: l.author })) })),
-        dir, queue
+        dir, queue,
+        sources: sources.map(r => ({ ...r, countries: r.countries || [], notes: r.notes || "", url: r.url || "" }))
       };
     },
 
@@ -108,7 +113,7 @@ window.createStore = function () {
       const logs = seed.jur.flatMap(j => j.log.map(l => ({ jurisdiction_id: j.id, date: l.date, text: l.text || null, key: l.key || null })));
       if (logs.length) await run(sb.from("activity_log").insert(logs), "import");
       await run(sb.from("bodies").upsert(seed.dir.map(b => pick(b, BODY_FIELDS))), "import");
-      await run(sb.from("recognition_sources").upsert(((window.RECOGNITION_DATA || {}).sources || []).map(r => pick(r, ["id", "name", "url"]))), "import");
+      await run(sb.from("recognition_sources").upsert(seed.sources.map(r => pick(r, SOURCE_FIELDS))), "import");
       await run(sb.from("review_items").upsert(seed.queue.map(i => pick(i, ITEM_FIELDS))), "import");
     },
 
@@ -128,6 +133,8 @@ window.createStore = function () {
     saveItem(i) {
       return run(sb.from("review_items").update({ status: i.status, resolved: i.resolved, resolved_by: me }).eq("id", i.id), "save").catch(() => {});
     },
+    saveSource(s) { return run(sb.from("recognition_sources").upsert(pick(s, SOURCE_FIELDS)), "save"); },
+    removeSource(id) { return run(sb.from("recognition_sources").delete().eq("id", id), "save"); },
     pending: () => inFlight > 0,
     me: () => me,
 

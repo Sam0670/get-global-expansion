@@ -334,6 +334,24 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #c9b6ea; b
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 40px); opacity: 0; transition: .25s; background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: .9rem; box-shadow: 0 10px 30px rgba(0,0,0,.3); z-index: 50; max-width: 90vw; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* recognition sources */
+.srclist { display: grid; gap: 14px; margin: 16px 0; }
+.srcform { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.srcform.srcnew { border-style: dashed; margin-top: 8px; }
+.srcform h3 { margin: 0; font-size: 1.05rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.srchead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.srcgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-top: 10px; }
+.srcgrid label, .srcgrid .lbl { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); }
+.srcgrid .wide { grid-column: 1 / -1; }
+.srcgrid input, .srcgrid textarea, .srcgrid select { font: inherit; font-size: .9rem; color: var(--ink); padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.cchips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.cchip { background: #ece8f4; border-radius: 999px; padding: 3px 10px; font-size: .82rem; color: var(--ink); }
+.cchip.all { background: #e3f1e6; }
+.cchip .link { text-decoration: none; margin-left: 2px; font-weight: 700; }
+.srcactions { display: flex; gap: 16px; align-items: center; margin-top: 12px; }
+.srcactions .btn { margin: 0; }
+@media (max-width: 640px) { .srcgrid { grid-template-columns: 1fr; } }
+
 </style>
 </head>
 <body>
@@ -518,11 +536,29 @@ window.REVIEW_DATA = {
 }
 ;
 window.RECOGNITION_DATA = {
-  "_readme": "Official recognition lists. A Grand Lodge counts as recognized for a source only when the robot (or a person) finds it on that list. Fill each url with the official page of the list; while url is empty the robot skips that source.",
+  "_readme": "Official recognition lists. Each source applies to the countries in 'countries' (empty = every country). A Grand Lodge counts as recognized only when it is on a list that applies to its country. While url is empty the robot skips that source. In the shared database these are edited on the site (Directory > Recognition sources).",
   "sources": [
-    { "id": "CGMNA", "name": "Conference of Grand Masters of Masons in North America", "url": "" },
-    { "id": "CMI", "name": "Confederación Masónica Interamericana", "url": "" },
-    { "id": "UGLE", "name": "United Grand Lodge of England", "url": "" }
+    {
+      "id": "UGLE",
+      "name": "United Grand Lodge of England",
+      "url": "https://www.ugle.org.uk/about-us/foreign-grand-lodges",
+      "countries": [],
+      "notes": "General reference: the list of Grand Lodges UGLE recognises as regular."
+    },
+    {
+      "id": "CGMNA",
+      "name": "Conference of Grand Masters of Masons in North America",
+      "url": "",
+      "countries": [],
+      "notes": "The Commission publishes yearly reports, not one list; replace with the list of a specific Grand Lodge if needed."
+    },
+    {
+      "id": "CMI",
+      "name": "Confederación Masónica Interamericana",
+      "url": "",
+      "countries": [],
+      "notes": "Membership in the CMI is not, by itself, recognition of regularity."
+    }
   ]
 }
 ;
@@ -1188,6 +1224,75 @@ Object.assign(I18N.es, {
   createdOn: "Encontrado el"
 });
 
+Object.assign(I18N.en, {
+  "tab.sources": "Recognition sources",
+  "srcIntro": "The lists that decide whether a Masonic body is recognized. Recognition comes from treaties between Grand Lodges: each source is the list of bodies that one Grand Lodge recognizes (such as UGLE), or the members of a group that recognize one another (such as a confederation of Grand Lodges). Each list counts only for the countries chosen for it (none chosen = every country). A body is \"Recognized\" when it appears on at least one list that covers its country. The robot reads every list once a week and suggests changes in Review.",
+  "srcNew": "New source",
+  "srcCode": "Abbreviation",
+  "srcName": "Who publishes the list (Grand Lodge or group)",
+  "srcUrl": "Link to the official list",
+  "srcCountries": "Counts for these countries",
+  "srcAddCountry": "+ Add a country",
+  "srcRemove": "Remove",
+  "srcNotes": "Notes (why this list for these countries)",
+  "srcAdd": "Add source",
+  "srcSave": "Save",
+  "srcDelete": "Delete source",
+  "srcDeleteConfirm": "Delete this source? Bodies will no longer count as recognized because of it.",
+  "srcOpen": "Open the list",
+  "srcNoUrl": "No link yet · the robot skips it",
+  "srcSaved": "Saved",
+  "srcCodeBad": "Abbreviation: use 2 to 20 letters, digits or hyphens.",
+  "srcCodeTaken": "This abbreviation is already in use.",
+  "srcNoneHere": "No recognition list covers this country yet."
+});
+
+Object.assign(I18N.pt, {
+  "tab.sources": "Fontes de reconhecimento",
+  "srcIntro": "As listas que decidem se uma potência é reconhecida. O reconhecimento vem de tratados entre potências: cada fonte é a lista das potências que uma Grande Loja reconhece (como a UGLE), ou os membros de um grupo que se reconhecem entre si (como uma confederação de Grandes Lojas). Cada lista vale só para os países escolhidos para ela (nenhum escolhido = todos os países). Uma potência fica \"Reconhecida\" quando aparece em pelo menos uma lista que vale para o país dela. O robô lê todas as listas uma vez por semana e sugere mudanças em Revisão.",
+  "srcNew": "Nova fonte",
+  "srcCode": "Sigla",
+  "srcName": "Quem publica a lista (Grande Loja ou grupo)",
+  "srcUrl": "Link da lista oficial",
+  "srcCountries": "Vale para estes países",
+  "srcAddCountry": "+ Adicionar país",
+  "srcRemove": "Remover",
+  "srcNotes": "Observações (por que esta lista para estes países)",
+  "srcAdd": "Adicionar fonte",
+  "srcSave": "Salvar",
+  "srcDelete": "Excluir fonte",
+  "srcDeleteConfirm": "Excluir esta fonte? As potências deixam de contar como reconhecidas por ela.",
+  "srcOpen": "Abrir a lista",
+  "srcNoUrl": "Sem link ainda · o robô ignora",
+  "srcSaved": "Salvo",
+  "srcCodeBad": "Sigla: use de 2 a 20 letras, números ou hífens.",
+  "srcCodeTaken": "Esta sigla já está em uso.",
+  "srcNoneHere": "Nenhuma lista de reconhecimento vale para este país ainda."
+});
+
+Object.assign(I18N.es, {
+  "tab.sources": "Fuentes de reconocimiento",
+  "srcIntro": "Las listas que deciden si un cuerpo masónico está reconocido. El reconocimiento viene de tratados entre potencias: cada fuente es la lista de cuerpos que reconoce una Gran Logia (como la UGLE), o los miembros de un grupo que se reconocen entre sí (como una confederación de Grandes Logias). Cada lista vale solo para los países elegidos para ella (ninguno elegido = todos los países). Un cuerpo queda \"Reconocido\" cuando aparece en al menos una lista que vale para su país. El robot lee todas las listas una vez por semana y sugiere cambios en Revisión.",
+  "srcNew": "Nueva fuente",
+  "srcCode": "Sigla",
+  "srcName": "Quién publica la lista (Gran Logia o grupo)",
+  "srcUrl": "Enlace a la lista oficial",
+  "srcCountries": "Vale para estos países",
+  "srcAddCountry": "+ Agregar país",
+  "srcRemove": "Quitar",
+  "srcNotes": "Notas (por qué esta lista para estos países)",
+  "srcAdd": "Agregar fuente",
+  "srcSave": "Guardar",
+  "srcDelete": "Eliminar fuente",
+  "srcDeleteConfirm": "¿Eliminar esta fuente? Los cuerpos dejarán de contar como reconocidos por ella.",
+  "srcOpen": "Abrir la lista",
+  "srcNoUrl": "Sin enlace aún · el robot la omite",
+  "srcSaved": "Guardado",
+  "srcCodeBad": "Sigla: use de 2 a 20 letras, números o guiones.",
+  "srcCodeTaken": "Esta sigla ya está en uso.",
+  "srcNoneHere": "Ninguna lista de reconocimiento vale para este país todavía."
+});
+
 </script>
   <script>
 // Strings for sign-in, access levels and the Team screen.
@@ -1337,8 +1442,16 @@ window.makeSeedState = function () {
     })),
     // Directory and review queue come from data/*.json (bundled by build.py)
     dir: JSON.parse(JSON.stringify(DIRECTORY_DATA.bodies)),
-    queue: JSON.parse(JSON.stringify(REVIEW_DATA.items))
+    queue: JSON.parse(JSON.stringify(REVIEW_DATA.items)),
+    sources: seedSources()
   };
+};
+
+// Recognition lists (data/recognition_sources.json). countries: [] means every country.
+window.seedSources = function () {
+  return ((window.RECOGNITION_DATA || {}).sources || []).map(r => ({
+    id: r.id, name: r.name, url: r.url || "", countries: [...(r.countries || [])], notes: r.notes || ""
+  }));
 };
 
 </script>
@@ -1364,10 +1477,12 @@ window.createStore = function () {
       async load() {
         try { state = storage && JSON.parse(storage.getItem(LOCAL_KEY)); } catch { state = null; }
         state = state || makeSeedState();
+        if (!state.sources) state.sources = seedSources(); // saved before sources existed
         return state;
       },
       reset() { state = makeSeedState(); saveAll(); return state; },
       saveJur: saveAll, addLog: saveAll, saveBody: saveAll, saveItem: saveAll,
+      saveSource: async () => saveAll(), removeSource: async () => saveAll(),
       pending: () => false
     };
   }
@@ -1401,6 +1516,7 @@ window.createStore = function () {
     "watch_url", "leader", "contact", "recognition", "verified"];
   const ITEM_FIELDS = ["id", "example", "created", "body_id", "kind", "field", "current", "proposed",
     "evidence_url", "evidence_quote", "source", "status", "resolved", "resolved_by"];
+  const SOURCE_FIELDS = ["id", "name", "url", "countries", "notes"];
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
   return {
@@ -1432,17 +1548,19 @@ window.createStore = function () {
     async signOut() { await sb.auth.signOut(); },
 
     async load() {
-      const [active, jur, log, dir, queue] = await Promise.all([
+      const [active, jur, log, dir, queue, sources] = await Promise.all([
         run(sb.from("active_countries").select("iso"), "load"),
         run(sb.from("jurisdictions").select("*"), "load"),
         run(sb.from("activity_log").select("jurisdiction_id,date,text,key,author,created_at").order("created_at"), "load"),
         run(sb.from("bodies").select("*"), "load"),
-        run(sb.from("review_items").select("*").order("created"), "load")
+        run(sb.from("review_items").select("*").order("created"), "load"),
+        run(sb.from("recognition_sources").select("*").order("id"), "load")
       ]);
       return {
         active: active.map(r => r.iso),
         jur: jur.map(r => ({ ...r, log: log.filter(l => l.jurisdiction_id === r.id).map(l => ({ date: l.date, text: l.text, key: l.key, author: l.author })) })),
-        dir, queue
+        dir, queue,
+        sources: sources.map(r => ({ ...r, countries: r.countries || [], notes: r.notes || "", url: r.url || "" }))
       };
     },
 
@@ -1453,7 +1571,7 @@ window.createStore = function () {
       const logs = seed.jur.flatMap(j => j.log.map(l => ({ jurisdiction_id: j.id, date: l.date, text: l.text || null, key: l.key || null })));
       if (logs.length) await run(sb.from("activity_log").insert(logs), "import");
       await run(sb.from("bodies").upsert(seed.dir.map(b => pick(b, BODY_FIELDS))), "import");
-      await run(sb.from("recognition_sources").upsert(((window.RECOGNITION_DATA || {}).sources || []).map(r => pick(r, ["id", "name", "url"]))), "import");
+      await run(sb.from("recognition_sources").upsert(seed.sources.map(r => pick(r, SOURCE_FIELDS))), "import");
       await run(sb.from("review_items").upsert(seed.queue.map(i => pick(i, ITEM_FIELDS))), "import");
     },
 
@@ -1473,6 +1591,8 @@ window.createStore = function () {
     saveItem(i) {
       return run(sb.from("review_items").update({ status: i.status, resolved: i.resolved, resolved_by: me }).eq("id", i.id), "save").catch(() => {});
     },
+    saveSource(s) { return run(sb.from("recognition_sources").upsert(pick(s, SOURCE_FIELDS)), "save"); },
+    removeSource(id) { return run(sb.from("recognition_sources").delete().eq("id", id), "save"); },
     pending: () => inFlight > 0,
     me: () => me,
 
@@ -1657,7 +1777,7 @@ window.createStore = function () {
   // ---------- state ----------
   const storage = (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return localStorage; } catch { return null; } })();
   const store = createStore();          // Supabase when src/config.js is filled in, else this browser only
-  let state = { active: [], jur: [], dir: [], queue: [] };
+  let state = { active: [], jur: [], dir: [], queue: [], sources: [] };
   let lang = (storage && storage.getItem(LANG_KEY)) || guessLang();
   let globe = null;
   let screen = "loading";               // loading | login | noaccess | import | app
@@ -1768,7 +1888,8 @@ window.createStore = function () {
     if (h === "pipeline") return { name: "pipeline" };
     if (h.startsWith("directory")) {
       const q = new URLSearchParams(h.split("?")[1] || "");
-      return { name: "directory", tab: q.get("tab") === "paramasonic" ? "paramasonic" : "masonic", country: q.get("c") || "" };
+      const tab = ["paramasonic", "sources"].includes(q.get("tab")) ? q.get("tab") : "masonic";
+      return { name: "directory", tab, country: q.get("c") || "" };
     }
     if (h === "review") return { name: "review" };
     if (h === "team") return { name: "team" };
@@ -2079,7 +2200,10 @@ window.createStore = function () {
   // ---------- directory ----------
   const TERM_WARNING_DAYS = 45;
   const bodyById = id => state.dir.find(b => b.id === id);
-  const isRecognized = b => Object.values(b.recognition || {}).some(r => r.status === "listed");
+  // A recognition list counts only for the countries it was set to cover (none set = every country).
+  const sourceApplies = (s, iso) => !(s.countries || []).length || s.countries.includes(iso);
+  const sourcesFor = iso => (state.sources || []).filter(s => sourceApplies(s, iso));
+  const isRecognized = b => sourcesFor(b.country).some(s => ((b.recognition || {})[s.id] || {}).status === "listed");
   const pendingFor = b => state.queue.filter(i => i.status === "pending" && i.body_id === b.id);
   function pendingCount() { return state.queue.filter(i => i.status === "pending").length; }
   function termStatus(b) {
@@ -2113,7 +2237,7 @@ window.createStore = function () {
     const ts = termStatus(b);
     const L = b.leader || {}, C = b.contact || {};
     const pend = pendingFor(b).length;
-    const recs = Object.entries(b.recognition || {});
+    const recs = sourcesFor(b.country).map(s => [s, (b.recognition || {})[s.id] || { status: "unknown" }]);
     const icon = { listed: "✓", not_listed: "✗", unknown: "?" };
     return `
     <article class="bcard ${b.category === "masonic" ? (isRecognized(b) ? "b-ok" : "b-no") : ""}" id="b-${esc(b.id)}">
@@ -2122,9 +2246,9 @@ window.createStore = function () {
           <small class="muted">${esc(t("type." + b.type))} · ${esc(b.territory || t("national"))}</small></div>
       </div>
       ${b.category === "masonic" ? `<div>${safety(b)}</div>
-        <div class="recs">${recs.map(([src, r]) => {
-          const label = `${icon[r.status] || "?"} ${esc(src)}`;
-          const tip = `${esc(t("rec." + r.status))}${r.checked ? " · " + esc(fmtDate(r.checked)) : ""}`;
+        <div class="recs">${recs.length ? "" : `<span class="small muted">${esc(t("srcNoneHere"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></span>`}${recs.map(([src, r]) => {
+          const label = `${icon[r.status] || "?"} ${esc(src.id)}`;
+          const tip = `${esc(src.name)} · ${esc(t("rec." + r.status))}${r.checked ? " · " + esc(fmtDate(r.checked)) : ""}`;
           return r.source ? `<a class="rec rec-${r.status}" href="${esc(r.source)}" target="_blank" rel="noopener" title="${tip}">${label}</a>`
             : `<span class="rec rec-${r.status}" title="${tip}">${label}</span>`;
         }).join("")}</div>` : ""}
@@ -2144,6 +2268,7 @@ window.createStore = function () {
   }
 
   function directoryView(r) {
+    if (r.tab === "sources") return sourcesView();
     const inTab = state.dir.filter(b => b.category === r.tab);
     const countries = [...new Set(state.dir.map(b => b.country))].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
     const shown = r.country ? inTab.filter(b => b.country === r.country) : inTab;
@@ -2159,6 +2284,7 @@ window.createStore = function () {
         <div class="tabs">
           <a href="${link("masonic", r.country)}" class="${r.tab === "masonic" ? "on" : ""}">${esc(t("tab.masonic"))}</a>
           <a href="${link("paramasonic", r.country)}" class="${r.tab === "paramasonic" ? "on" : ""}">${esc(t("tab.paramasonic"))}</a>
+          <a href="#/directory?tab=sources">${esc(t("tab.sources"))}</a>
         </div>
         <select data-dir-country data-tab="${r.tab}">
           <option value="">${esc(t("allCountries"))}</option>
@@ -2172,6 +2298,125 @@ window.createStore = function () {
       }).join("") : `<p class="muted">${esc(t("noBodies"))}</p>`}
     </section>`;
   }
+
+  // ---------- recognition sources ----------
+  // Which official lists count, and for which countries. Edited by admins and editors.
+  const NOT_COUNTRIES = new Set(["EU", "EZ", "UN", "QO", "ZZ", "XA", "XB"]);
+  let allIsoCache = null;
+  function allCountryCodes() {
+    if (!allIsoCache) {
+      const names = (() => { try { return new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }); } catch { return null; } })();
+      const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", out = new Set(Object.values(NUM2ISO));
+      if (names) for (const a of A) for (const b of A) { const c = a + b; if (!NOT_COUNTRIES.has(c) && names.of(c)) out.add(c); }
+      out.add("XK");
+      allIsoCache = [...out];
+    }
+    return [...allIsoCache].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
+  }
+  const srcDrafts = {};   // unsaved edits, by source id ("" = the new-source form)
+  const draftOf = id => srcDrafts[id] || (srcDrafts[id] = id
+    ? JSON.parse(JSON.stringify(state.sources.find(s => s.id === id)))
+    : { id: "", name: "", url: "", countries: [], notes: "" });
+
+  function sourceForm(id) {
+    const d = draftOf(id), isNew = !id, ro = canEdit() ? "" : "disabled";
+    const chosen = new Set(d.countries);
+    return `
+    <form class="srcform ${isNew ? "srcnew" : ""}" data-src="${esc(id)}">
+      ${isNew ? `<h3>${esc(t("srcNew"))}</h3>` : `<div class="srchead"><h3><span class="rec rec-listed">${esc(d.id)}</span> ${esc(d.name)}</h3>
+        ${d.url ? `<a class="small" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t("srcOpen"))} ↗</a>` : `<span class="small warn-text">${esc(t("srcNoUrl"))}</span>`}</div>`}
+      <div class="srcgrid">
+        ${isNew ? `<label>${esc(t("srcCode"))}<input name="id" required maxlength="20" placeholder="GLCOL" value="${esc(d.id)}" ${ro}></label>` : ""}
+        <label>${esc(t("srcName"))}<input name="name" required value="${esc(d.name)}" ${ro}></label>
+        <label class="wide">${esc(t("srcUrl"))}<input name="url" type="url" placeholder="https://" value="${esc(d.url)}" ${ro}></label>
+        <div class="wide"><span class="lbl">${esc(t("srcCountries"))}</span>
+          <div class="cchips">
+            ${d.countries.length ? d.countries.map(c => `<span class="cchip">${esc(countryName(c))}${ro ? "" : ` <button type="button" class="link" data-src-uncountry="${esc(c)}" aria-label="${esc(t("srcRemove"))}">×</button>`}</span>`).join("")
+              : `<span class="cchip all">${esc(t("allCountries"))}</span>`}
+            ${ro ? "" : `<select data-src-country><option value="">${esc(t("srcAddCountry"))}</option>
+              ${allCountryCodes().filter(c => !chosen.has(c)).map(c => `<option value="${c}">${esc(countryName(c))}</option>`).join("")}</select>`}
+          </div></div>
+        <label class="wide">${esc(t("srcNotes"))}<textarea name="notes" rows="2" ${ro}>${esc(d.notes)}</textarea></label>
+      </div>
+      ${ro ? "" : `<div class="srcactions">
+        <button class="btn" type="submit">${esc(isNew ? t("srcAdd") : t("srcSave"))}</button>
+        ${isNew ? "" : `<button type="button" class="link danger" data-src-delete="${esc(id)}">${esc(t("srcDelete"))}</button>`}
+      </div>`}
+    </form>`;
+  }
+
+  function sourcesView() {
+    return `
+    <section class="dir">
+      <h1>${esc(t("dirTitle"))}</h1>
+      <div class="dir-tools"><div class="tabs">
+        <a href="#/directory?tab=masonic">${esc(t("tab.masonic"))}</a>
+        <a href="#/directory?tab=paramasonic">${esc(t("tab.paramasonic"))}</a>
+        <a href="#/directory?tab=sources" class="on">${esc(t("tab.sources"))}</a>
+      </div></div>
+      <p class="muted">${esc(t("srcIntro"))}</p>
+      <div class="srclist">${(state.sources || []).map(s => sourceForm(s.id)).join("")}</div>
+      ${canEdit() ? sourceForm("") : ""}
+    </section>`;
+  }
+
+  function rerenderKeepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+  const srcFormOf = el => el.closest("form.srcform");
+
+  document.addEventListener("input", ev => {
+    const form = srcFormOf(ev.target), name = ev.target.name;
+    if (!form || !canEdit() || !["id", "name", "url", "notes"].includes(name)) return;
+    draftOf(form.dataset.src)[name] = ev.target.value;
+  });
+  document.addEventListener("change", ev => {
+    const el = ev.target, form = srcFormOf(el);
+    if (!form || !el.hasAttribute("data-src-country") || !el.value || !canEdit()) return;
+    const d = draftOf(form.dataset.src);
+    if (!d.countries.includes(el.value)) d.countries.push(el.value);
+    rerenderKeepScroll();
+  });
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-src-uncountry], [data-src-delete]");
+    if (!el || !canEdit()) return;
+    if (el.dataset.srcUncountry) {
+      const d = draftOf(srcFormOf(el).dataset.src);
+      d.countries = d.countries.filter(c => c !== el.dataset.srcUncountry);
+      rerenderKeepScroll();
+      return;
+    }
+    const id = el.dataset.srcDelete;
+    if (!confirm(t("srcDeleteConfirm"))) return;
+    Promise.resolve(store.removeSource(id)).then(() => {
+      state.sources = state.sources.filter(s => s.id !== id);
+      delete srcDrafts[id];
+      rerenderKeepScroll();
+    }).catch(() => {});
+  });
+  document.addEventListener("submit", ev => {
+    const form = ev.target;
+    if (!form.matches || !form.matches("form.srcform")) return;
+    ev.preventDefault();
+    if (!canEdit()) return;
+    const key = form.dataset.src, d = draftOf(key);
+    const row = {
+      id: key || String(d.id || "").trim().toUpperCase(),
+      name: String(d.name || "").trim(), url: String(d.url || "").trim(),
+      countries: [...d.countries], notes: String(d.notes || "").trim()
+    };
+    if (!key) {
+      if (!/^[A-Z0-9-]{2,20}$/.test(row.id)) { toast(t("srcCodeBad")); return; }
+      if (state.sources.some(s => s.id === row.id)) { toast(t("srcCodeTaken")); return; }
+    }
+    if (!row.name) return;
+    const i = state.sources.findIndex(s => s.id === row.id);
+    const before = state.sources.slice();
+    if (i >= 0) state.sources[i] = row; else state.sources.push(row);
+    Promise.resolve(store.saveSource(row)).then(() => {
+      delete srcDrafts[key];
+      toast(t("srcSaved"));
+      rerenderKeepScroll();
+    }).catch(() => { state.sources = before; });
+  });
 
   // ---------- review queue ----------
   function reviewItem(i) {

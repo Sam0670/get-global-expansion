@@ -323,7 +323,11 @@ class Robot:
                 continue
             self.state["recognition"][source["id"]] = {"hash": digest(text), "checked": self.today.isoformat()}
             haystack = norm(text)
+            # A source may apply only to some countries (empty list = every country).
+            countries = set(source.get("countries") or [])
             for body in masonic:
+                if countries and body.get("country") not in countries:
+                    continue
                 names = [body["name"], *body.get("aliases", [])]
                 present = any(norm(n) and norm(n) in haystack for n in names)
                 status = (body.get("recognition", {}).get(source["id"]) or {}).get("status", "unknown")
