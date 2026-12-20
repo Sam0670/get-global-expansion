@@ -6,7 +6,9 @@ kept up to date by a weekly robot.
 
 ## Open it
 
-`dist/get-prototype.html` is the whole site in one file: open it in a browser. In this prototype,
+**Live site:** https://sam0670.github.io/get-global-expansion/
+
+`dist/get-prototype.html` is the whole site in one file: it also works when opened straight from disk. In this prototype,
 changes are saved only in that browser.
 
 ## Layout
