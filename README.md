@@ -24,7 +24,8 @@ changes are saved only in that browser.
 | `src/store.js` | Reads and saves data: Supabase when configured, else this browser only |
 | `supabase/schema.sql` | Database tables and access rules |
 | `data/directory.json` | Masonic / para-Masonic bodies per country (**entries with `example: true` are fictional**) |
-| `data/recognition_sources.json` | Official recognition lists (CGMNA, CMI, UGLE): fill in each `url` |
+| `data/recognition_sources.json` | Recognition sources: each one's official site (or list address) and the countries it counts for |
+| `data/recognition_entries.json` | Written by the robot: every body found on each list, with its country |
 | `data/review_queue.json` | Suggestions written by the robot, waiting for a person |
 | `robot/` | The weekly robot (Python) and its tests |
 | `.github/workflows/robot.yml` | Runs the robot every Monday on GitHub Actions |
@@ -36,7 +37,9 @@ It **never changes the directory by itself**. Every week it adds suggestions to 
 
 - a leader's term has ended or ends within 45 days;
 - an official page changed, or failed to load 3 weeks in a row;
-- a body left or joined a recognition list;
+- each recognition source: it finds the list on the source's official site, reads every Masonic body
+  on it and works out its country (`robot/recognition.py`, no AI), so the site shows, per country,
+  the recognized bodies; and a body of the directory that left or joined a list becomes a suggestion;
 - with an Anthropic API key (repository secret `ANTHROPIC_API_KEY`): who the leader is now and the
   official contact, read from the changed page, with the sentence quoted as evidence.
 

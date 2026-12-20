@@ -8,7 +8,10 @@ rejects on the site. Checks:
 2. Official sites: the watched page changed, or keeps failing to load.
    With an Anthropic API key, Claude reads a changed page and suggests the
    new leader / official contact, quoting the sentence it relied on.
-3. Recognition lists: a body disappeared from, or appeared on, a list.
+3. Recognition lists: from each source's official site (or the list's own
+   address) it finds the list, reads every Masonic body on it with its country
+   (recognition.py), and saves that map. A body of the directory that leaves,
+   or joins, a list that covers its country becomes a suggestion.
 
 Where it reads and writes:
     * the shared database (Supabase) when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set;
@@ -28,13 +31,18 @@ import logging
 import os
 import re
 import sys
+import time
 import unicodedata
+import urllib.robotparser
 import uuid
 from pathlib import Path
 from typing import Callable, Optional
 
 import requests
 from bs4 import BeautifulSoup
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import recognition as rec  # noqa: E402
 
 log = logging.getLogger("get-robot")
 
@@ -71,6 +79,37 @@ def fetch_text(url: str) -> tuple[Optional[str], Optional[str]]:
     except requests.RequestException as e:
         return None, str(e)
     return visible_text(r.text), None
+
+
+_robots: dict[str, urllib.robotparser.RobotFileParser] = {}
+
+
+def _allowed(url: str) -> bool:
+    """Respect the site's robots.txt."""
+    from urllib.parse import urlparse
+    root = "{0.scheme}://{0.netloc}".format(urlparse(url))
+    if root not in _robots:
+        rp = urllib.robotparser.RobotFileParser()
+        try:
+            r = requests.get(root + "/robots.txt", timeout=15, headers={"User-Agent": USER_AGENT})
+            rp.parse(r.text.splitlines() if r.status_code == 200 else [])
+        except requests.RequestException:
+            rp.parse([])
+        _robots[root] = rp
+    return _robots[root].can_fetch(USER_AGENT, url)
+
+
+def fetch_raw(url: str) -> tuple[Optional[bytes], str]:
+    """Return (bytes, content type) or (None, error message). Pauses 1 s between requests."""
+    if not _allowed(url):
+        return None, "blocked by robots.txt"
+    time.sleep(1)
+    try:
+        r = requests.get(url, timeout=30, headers={"User-Agent": USER_AGENT})
+        r.raise_for_status()
+    except requests.RequestException as e:
+        return None, str(e)
+    return r.content[:15_000_000], r.headers.get("Content-Type", "").lower()
 
 
 def parse_date(value: str) -> Optional[dt.date]:
@@ -176,14 +215,31 @@ class JsonStore:
     def __init__(self, data_dir: Path):
         self.data_dir = Path(data_dir)
 
-    def load(self) -> tuple[dict, dict, dict, dict]:
+    def load(self) -> tuple[dict, dict, dict, dict, list]:
         d = self.data_dir
+        entries = d / "recognition_entries.json"
         return (load_json(d / "directory.json"), load_json(d / "recognition_sources.json"),
-                load_json(d / "review_queue.json"), load_json(d / "robot_state.json"))
+                load_json(d / "review_queue.json"), load_json(d / "robot_state.json"),
+                load_json(entries)["entries"] if entries.exists() else [])
 
-    def save(self, queue: dict, new_items: list[dict], state: dict) -> None:
+    def save(self, queue: dict, new_items: list[dict], state: dict, mapped: Optional[dict] = None) -> None:
         save_json(self.data_dir / "review_queue.json", queue)
         save_json(self.data_dir / "robot_state.json", state)
+        if not mapped:
+            return
+        path = self.data_dir / "recognition_sources.json"
+        sources = load_json(path)
+        for s in sources["sources"]:
+            if s["id"] in mapped:
+                s.update(mapped[s["id"]]["meta"])
+        save_json(path, sources)
+        path = self.data_dir / "recognition_entries.json"
+        entries = load_json(path)["entries"] if path.exists() else []
+        for sid, m in mapped.items():
+            if m["entries"] is not None:
+                entries = [e for e in entries if e["source_id"] != sid] + m["entries"]
+        save_json(path, {"_readme": "Written by the robot: every body found on each recognition list, with its country.",
+                         "entries": entries})
 
 
 class SupabaseStore:
@@ -207,19 +263,32 @@ class SupabaseStore:
         r = self.http.post(f"{self.base}/{path}", json=rows, headers={"Prefer": prefer}, timeout=30)
         r.raise_for_status()
 
-    def load(self) -> tuple[dict, dict, dict, dict]:
+    def load(self) -> tuple[dict, dict, dict, dict, list]:
         state_rows = self._get(f"robot_state?key=eq.{self.STATE_KEY}&select=value")
         return (
             {"bodies": self._get("bodies?select=*")},
             {"sources": self._get("recognition_sources?select=*")},
             {"items": self._get("review_items?select=*&status=eq.pending")},
             state_rows[0]["value"] if state_rows else {},
+            self._get("recognition_entries?select=*"),
         )
 
-    def save(self, queue: dict, new_items: list[dict], state: dict) -> None:
+    def save(self, queue: dict, new_items: list[dict], state: dict, mapped: Optional[dict] = None) -> None:
         if new_items:
             self._post("review_items", new_items, "return=minimal")
         self._post("robot_state", {"key": self.STATE_KEY, "value": state}, "resolution=merge-duplicates,return=minimal")
+        for sid, m in (mapped or {}).items():
+            r = self.http.patch(f"{self.base}/recognition_sources", params={"id": f"eq.{sid}"}, json=m["meta"], timeout=30)
+            r.raise_for_status()
+            if m["entries"] is None:
+                continue
+            if m["entries"]:
+                self._post("recognition_entries?on_conflict=source_id,country,name", m["entries"],
+                           "resolution=merge-duplicates,return=minimal")
+            today = m["meta"]["checked"]
+            r = self.http.delete(f"{self.base}/recognition_entries",
+                                 params={"source_id": f"eq.{sid}", "last_seen": f"lt.{today}"}, timeout=30)
+            r.raise_for_status()
 
 
 # ---------------------------------------------------------------- the robot
@@ -227,12 +296,15 @@ class SupabaseStore:
 class Robot:
     def __init__(self, store, today: dt.date,
                  fetch: Callable[[str], tuple[Optional[str], Optional[str]]] = fetch_text,
-                 extractor: Optional[Callable[[dict, str], Optional[dict]]] = None):
+                 extractor: Optional[Callable[[dict, str], Optional[dict]]] = None,
+                 fetch_bytes: Callable[[str], tuple[Optional[bytes], str]] = fetch_raw):
         self.store = store if hasattr(store, "load") else JsonStore(store)  # a folder path still works
         self.today = today
         self.fetch = fetch
         self.extractor = extractor
-        self.directory, self.sources, self.queue, self.state = self.store.load()
+        self.fetch_bytes = fetch_bytes
+        self.directory, self.sources, self.queue, self.state, self.entries = self.store.load()
+        self.mapped: dict[str, dict] = {}
         self.state.setdefault("pages", {})
         self.state.setdefault("recognition", {})
         self.added: list[dict] = []
@@ -311,32 +383,69 @@ class Robot:
                              proposed=value, evidence_url=url, evidence_quote=quote, source="robot+ai")
 
     # -- 3. recognition lists
+    def map_sources(self) -> None:
+        """Find and read each source's list; keep the old map when the new one looks wrong."""
+        today = self.today.isoformat()
+        for source in self.sources["sources"]:
+            sid, url, site = source["id"], source.get("url") or "", source.get("site") or ""
+            if not (url or site):
+                log.info("recognition source %s has no site or list address yet; skipped", sid)
+                continue
+            result = rec.read_list(url, self.fetch_bytes) if url else rec.find_list(site, self.fetch_bytes)
+            previous = [e for e in self.entries if e["source_id"] == sid]
+            meta = {"checked": today, "found_url": result["url"] or source.get("found_url") or ""}
+            new_entries = None
+            if not result["entries"]:
+                meta["map_status"] = "unreachable" if result["error"] else "not_found"
+                log.warning("recognition source %s: no list found (%s)", sid, result["error"] or f"{result['pages_read']} pages read")
+            elif previous and len(result["entries"]) < len(previous) / 2:
+                meta["map_status"] = "shrunk"
+                log.warning("recognition source %s: list shrank from %d to %d; kept the old one",
+                            sid, len(previous), len(result["entries"]))
+            else:
+                meta["map_status"] = "ok"
+                first = {(e["country"], e["name"]): e.get("first_seen") or today for e in previous}
+                new_entries = [{"source_id": sid, "country": e["country"], "name": e["name"],
+                                "first_seen": first.get((e["country"], e["name"]), today), "last_seen": today}
+                               for e in result["entries"]]
+                self.entries = [e for e in self.entries if e["source_id"] != sid] + new_entries
+                log.info("recognition source %s: %d bodies on %s", sid, len(new_entries), result["url"])
+            meta["entry_count"] = len(new_entries if new_entries is not None else previous)
+            self.mapped[sid] = {"meta": meta, "entries": new_entries}
+            source.update(meta)
+
     def check_recognition(self) -> None:
         masonic = [b for b in self.directory["bodies"] if b.get("category") == "masonic" and not b.get("example")]
         for source in self.sources["sources"]:
-            if not source.get("url"):
-                log.info("recognition source %s has no url yet; skipped", source["id"])
-                continue
-            text, error = self.fetch(source["url"])
-            if text is None:
-                log.warning("could not load recognition list %s (%s)", source["id"], error)
-                continue
-            self.state["recognition"][source["id"]] = {"hash": digest(text), "checked": self.today.isoformat()}
-            haystack = norm(text)
-            # A source may apply only to some countries (empty list = every country).
-            countries = set(source.get("countries") or [])
+            sid = source["id"]
+            countries = set(source.get("countries") or [])  # empty = every country
+            entries = [e for e in self.entries if e["source_id"] == sid]
+            evidence = source.get("found_url") or source.get("url") or source.get("site") or ""
+            haystack = None
+            if not entries:
+                if not source.get("url"):
+                    continue
+                text, error = self.fetch(source["url"])
+                if text is None:
+                    log.warning("could not load recognition list %s (%s)", sid, error)
+                    continue
+                haystack = norm(text)
             for body in masonic:
                 if countries and body.get("country") not in countries:
                     continue
                 names = [body["name"], *body.get("aliases", [])]
-                present = any(norm(n) and norm(n) in haystack for n in names)
-                status = (body.get("recognition", {}).get(source["id"]) or {}).get("status", "unknown")
+                if entries:
+                    present = any(rec.same_body(n, e["name"]) for n in names for e in entries
+                                  if e["country"] in (body.get("country"), ""))
+                else:
+                    present = any(norm(n) and norm(n) in haystack for n in names)
+                status = (body.get("recognition", {}).get(sid) or {}).get("status", "unknown")
                 if status == "listed" and not present:
-                    self.suggest(body, "recognition_lost", f"recognition.{source['id']}", current="listed",
-                                 proposed="not_listed", evidence_url=source["url"])
+                    self.suggest(body, "recognition_lost", f"recognition.{sid}", current="listed",
+                                 proposed="not_listed", evidence_url=evidence)
                 elif status != "listed" and present:
-                    self.suggest(body, "recognition_found", f"recognition.{source['id']}", current=status,
-                                 proposed="listed", evidence_url=source["url"])
+                    self.suggest(body, "recognition_found", f"recognition.{sid}", current=status,
+                                 proposed="listed", evidence_url=evidence)
 
     def run(self) -> list[dict]:
         for body in self.directory["bodies"]:
@@ -344,8 +453,9 @@ class Robot:
                 continue  # fictional placeholders: nothing real to check
             self.check_terms(body)
             self.check_site(body)
+        self.map_sources()
         self.check_recognition()
-        self.store.save(self.queue, self.added, self.state)
+        self.store.save(self.queue, self.added, self.state, self.mapped)
         return self.added
 
 

@@ -88,6 +88,22 @@ create table if not exists public.recognition_sources (
 -- Which countries a source applies to (empty = every country), and why.
 alter table public.recognition_sources add column if not exists countries text[] not null default '{}';
 alter table public.recognition_sources add column if not exists notes text not null default '';
+-- Where the list is, and what the robot found there.
+alter table public.recognition_sources add column if not exists site        text not null default '';  -- official site: the robot looks for the list
+alter table public.recognition_sources add column if not exists found_url   text not null default '';  -- written by the robot
+alter table public.recognition_sources add column if not exists checked     date;
+alter table public.recognition_sources add column if not exists entry_count integer not null default 0;
+alter table public.recognition_sources add column if not exists map_status  text not null default '';
+
+-- Every body found on each list, with its country ('' = not identified). Written by the robot only.
+create table if not exists public.recognition_entries (
+  source_id   text not null references public.recognition_sources(id) on delete cascade on update cascade,
+  country     text not null default '',
+  name        text not null,
+  first_seen  date not null default current_date,
+  last_seen   date not null default current_date,
+  primary key (source_id, country, name)
+);
 
 create table if not exists public.review_items (
   id              text primary key,
@@ -120,6 +136,9 @@ alter table public.bodies              enable row level security;
 alter table public.recognition_sources enable row level security;
 alter table public.review_items        enable row level security;
 alter table public.robot_state         enable row level security;   -- no policies: robot (service_role) only
+alter table public.recognition_entries enable row level security;   -- members read; only the robot writes
+drop policy if exists recognition_entries_read on public.recognition_entries;
+create policy recognition_entries_read on public.recognition_entries for select to authenticated using (public.can_read());
 
 drop policy if exists members_read  on public.members;
 drop policy if exists members_admin on public.members;
@@ -153,6 +172,7 @@ grant select, insert, update, delete on
   public.activity_log, public.bodies, public.recognition_sources,
   public.review_items
   to authenticated;
+grant select on public.recognition_entries to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 grant execute on function public.my_role(), public.can_read(),
   public.can_edit(), public.is_admin() to authenticated;

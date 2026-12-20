@@ -16,7 +16,7 @@
   // ---------- state ----------
   const storage = (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return localStorage; } catch { return null; } })();
   const store = createStore();          // Supabase when src/config.js is filled in, else this browser only
-  let state = { active: [], jur: [], dir: [], queue: [], sources: [] };
+  let state = { active: [], jur: [], dir: [], queue: [], sources: [], entries: [] };
   let lang = (storage && storage.getItem(LANG_KEY)) || guessLang();
   let globe = null;
   let screen = "loading";               // loading | login | noaccess | import | app
@@ -442,7 +442,35 @@
   // A recognition list counts only for the countries it was set to cover (none set = every country).
   const sourceApplies = (s, iso) => !(s.countries || []).length || s.countries.includes(iso);
   const sourcesFor = iso => (state.sources || []).filter(s => sourceApplies(s, iso));
-  const isRecognized = b => sourcesFor(b.country).some(s => ((b.recognition || {})[s.id] || {}).status === "listed");
+  // Same body? Exact name, or one name inside the other (long names only). Mirrors robot/recognition.py.
+  function sameBody(a, b) {
+    const x = norm(a).replace(/\s+/g, " "), y = norm(b).replace(/\s+/g, " ");
+    if (!x || !y) return false;
+    if (x === y) return true;
+    const [s, l] = x.length <= y.length ? [x, y] : [y, x];
+    return s.length >= 15 && l.includes(s);
+  }
+  const entriesOf = sid => (state.entries || []).filter(e => e.source_id === sid);
+  const bodyNames = b => [b.name, ...(b.aliases || [])];
+  // Lists the robot has mapped decide by themselves; the others use what a person recorded.
+  function recStatus(b, s) {
+    const es = entriesOf(s.id);
+    if (es.length) return es.some(e => (e.country === b.country || !e.country) && bodyNames(b).some(n => sameBody(n, e.name))) ? "listed" : "not_listed";
+    return ((b.recognition || {})[s.id] || {}).status || "unknown";
+  }
+  const isRecognized = b => sourcesFor(b.country).some(s => recStatus(b, s) === "listed");
+  // Bodies found on the lists that count for this country.
+  function listedIn(iso) {
+    const byName = new Map();
+    for (const s of sourcesFor(iso)) for (const e of entriesOf(s.id)) {
+      if (e.country !== iso) continue;
+      const key = norm(e.name);
+      const row = byName.get(key) || { name: e.name, sources: [] };
+      row.sources.push(s);
+      byName.set(key, row);
+    }
+    return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name, lang));
+  }
   const pendingFor = b => state.queue.filter(i => i.status === "pending" && i.body_id === b.id);
   function pendingCount() { return state.queue.filter(i => i.status === "pending").length; }
   function termStatus(b) {
@@ -476,7 +504,11 @@
     const ts = termStatus(b);
     const L = b.leader || {}, C = b.contact || {};
     const pend = pendingFor(b).length;
-    const recs = sourcesFor(b.country).map(s => [s, (b.recognition || {})[s.id] || { status: "unknown" }]);
+    const recs = sourcesFor(b.country).map(s => {
+      const manual = (b.recognition || {})[s.id] || {};
+      const mapped = entriesOf(s.id).length > 0;
+      return [s, mapped ? { status: recStatus(b, s), checked: s.checked, source: s.found_url || s.url } : { status: "unknown", ...manual }];
+    });
     const icon = { listed: "✓", not_listed: "✗", unknown: "?" };
     return `
     <article class="bcard ${b.category === "masonic" ? (isRecognized(b) ? "b-ok" : "b-no") : ""}" id="b-${esc(b.id)}">
@@ -509,7 +541,7 @@
   function directoryView(r) {
     if (r.tab === "sources") return sourcesView();
     const inTab = state.dir.filter(b => b.category === r.tab);
-    const countries = [...new Set(state.dir.map(b => b.country))].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
+    const countries = [...new Set([...state.dir.map(b => b.country), ...(state.entries || []).map(e => e.country).filter(Boolean)])].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
     const shown = r.country ? inTab.filter(b => b.country === r.country) : inTab;
     const groups = [...new Set(shown.map(b => b.country))].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
     const link = (tab, c) => `#/directory?tab=${tab}${c ? "&c=" + c : ""}`;
@@ -530,13 +562,58 @@
           ${countries.map(c => `<option value="${c}" ${c === r.country ? "selected" : ""}>${esc(countryName(c))}</option>`).join("")}
         </select>
       </div>
+      ${r.tab === "masonic" ? listsBlock(r.country) : ""}
       ${groups.length ? groups.map(c => {
         const j = state.jur.find(x => x.iso === c && !x.sub);
         return `<h2>${esc(countryName(c))} ${j ? `<a class="small" href="#/j/${j.id}">${esc(t("openDetails"))} →</a>` : ""}</h2>
           <div class="bgrid">${shown.filter(b => b.country === c).map(bodyCard).join("")}</div>`;
-      }).join("") : `<p class="muted">${esc(t("noBodies"))}</p>`}
+      }).join("") : (r.tab === "masonic" && r.country ? "" : `<p class="muted">${esc(t("noBodies"))}</p>`)}
     </section>`;
   }
+
+  // "On the recognition lists": what the robot found for a country, and a button to add it to the directory.
+  function listsBlock(iso) {
+    const mapped = (state.entries || []).length;
+    if (!iso) return mapped
+      ? `<p class="small muted">${esc(t("listsSummary").replace("{n}", mapped).replace("{c}", new Set(state.entries.map(e => e.country).filter(Boolean)).size))}</p>` : "";
+    const rows = listedIn(iso);
+    const mine = state.dir.filter(b => b.country === iso && b.category === "masonic");
+    const noSource = !sourcesFor(iso).length;
+    return `
+    <div class="lists">
+      <h2>${esc(t("listsTitle"))} · ${esc(countryName(iso))}</h2>
+      ${noSource ? `<p class="small muted">${esc(t("srcNoneHere"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></p>`
+        : !rows.length ? `<p class="small muted">${esc(t("listsNone"))}</p>`
+        : `<ul class="lrows">${rows.map(row => {
+            const inDir = mine.find(b => bodyNames(b).some(n => sameBody(n, row.name)));
+            return `<li><span><strong>${esc(row.name)}</strong>
+              ${row.sources.map(s => `<a class="rec rec-listed" href="${esc(s.found_url || s.url || s.site)}" target="_blank" rel="noopener" title="${esc(s.name)}">✓ ${esc(s.id)}</a>`).join("")}</span>
+              ${inDir ? `<a class="small" href="#b-${esc(inDir.id)}">${esc(t("listsInDir"))}</a>`
+                : canEdit() ? `<button class="btn ghost small" data-add-entry="${esc(row.name)}" data-iso="${iso}">+ ${esc(t("listsAdd"))}</button>` : ""}
+            </li>`;
+          }).join("")}</ul>`}
+    </div>`;
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-add-entry]");
+    if (!el || !canEdit()) return;
+    const iso = el.dataset.iso, name = el.dataset.addEntry;
+    const row = listedIn(iso).find(r => r.name === name);
+    if (!row) return;
+    const slug = norm(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+    const b = {
+      id: `${iso.toLowerCase()}-${slug}-${Math.random().toString(36).slice(2, 6)}`, example: false,
+      country: iso, category: "masonic", type: /orient|oriente/i.test(name) ? "grand_orient" : "grand_lodge",
+      name, aliases: [], territory: "", website: "", watch_url: "", leader: {}, contact: {},
+      recognition: Object.fromEntries(row.sources.map(s => [s.id, { status: "listed", checked: today(), source: s.found_url || s.url || "" }])),
+      verified: {}
+    };
+    state.dir.push(b);
+    store.saveBody(b);
+    toast(t("listsAdded"));
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
 
   // ---------- recognition sources ----------
   // Which official lists count, and for which countries. Edited by admins and editors.
@@ -555,7 +632,7 @@
   const srcDrafts = {};   // unsaved edits, by source id ("" = the new-source form)
   const draftOf = id => srcDrafts[id] || (srcDrafts[id] = id
     ? JSON.parse(JSON.stringify(state.sources.find(s => s.id === id)))
-    : { id: "", name: "", url: "", countries: [], notes: "" });
+    : { id: "", name: "", url: "", site: "", countries: [], notes: "" });
 
   function sourceForm(id) {
     const d = draftOf(id), isNew = !id, ro = canEdit() ? "" : "disabled";
@@ -563,10 +640,11 @@
     return `
     <form class="srcform ${isNew ? "srcnew" : ""}" data-src="${esc(id)}">
       ${isNew ? `<h3>${esc(t("srcNew"))}</h3>` : `<div class="srchead"><h3><span class="rec rec-listed">${esc(d.id)}</span> ${esc(d.name)}</h3>
-        ${d.url ? `<a class="small" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t("srcOpen"))} ↗</a>` : `<span class="small warn-text">${esc(t("srcNoUrl"))}</span>`}</div>`}
+        ${d.url || d.site ? "" : `<span class="small warn-text">${esc(t("srcNoUrl"))}</span>`}</div>${isNew ? "" : sourceStatus(state.sources.find(s => s.id === id))}`}
       <div class="srcgrid">
         ${isNew ? `<label>${esc(t("srcCode"))}<input name="id" required maxlength="20" placeholder="GLCOL" value="${esc(d.id)}" ${ro}></label>` : ""}
         <label>${esc(t("srcName"))}<input name="name" required value="${esc(d.name)}" ${ro}></label>
+        <label class="wide">${esc(t("srcSite"))}<input name="site" type="url" placeholder="https://" value="${esc(d.site || "")}" ${ro}></label>
         <label class="wide">${esc(t("srcUrl"))}<input name="url" type="url" placeholder="https://" value="${esc(d.url)}" ${ro}></label>
         <div class="wide"><span class="lbl">${esc(t("srcCountries"))}</span>
           <div class="cchips">
@@ -582,6 +660,28 @@
         ${isNew ? "" : `<button type="button" class="link danger" data-src-delete="${esc(id)}">${esc(t("srcDelete"))}</button>`}
       </div>`}
     </form>`;
+  }
+
+  // What the robot found for a source, and the bodies it mapped (by country).
+  function sourceStatus(s) {
+    if (!s) return "";
+    const es = entriesOf(s.id);
+    const when = s.checked ? ` · ${esc(t("srcChecked"))} ${esc(fmtDate(s.checked))}` : "";
+    let line;
+    if (!s.checked) line = `<p class="srcstat wait">⏳ ${esc(t((s.url || s.site) ? "srcWaiting" : "srcNoUrl"))}</p>`;
+    else if (s.map_status === "ok" || (es.length && s.map_status !== "shrunk")) line = `<p class="srcstat ok">✓ ${esc(t("srcFound").replace("{n}", es.length).replace("{c}", new Set(es.map(e => e.country).filter(Boolean)).size))}
+      ${s.found_url ? `<a href="${esc(s.found_url)}" target="_blank" rel="noopener">${esc(t("srcOpen"))} ↗</a>` : ""}${when}</p>`;
+    else if (s.map_status === "shrunk") line = `<p class="srcstat warn">⚠️ ${esc(t("srcShrunk"))}${when}</p>`;
+    else if (s.map_status === "unreachable") line = `<p class="srcstat warn">⚠️ ${esc(t("srcUnreachable"))}${when}</p>`;
+    else line = `<p class="srcstat warn">⚠️ ${esc(t("srcNotFound"))}${when}</p>`;
+    if (!es.length) return line;
+    const byCountry = {};
+    for (const e of es) (byCountry[e.country] = byCountry[e.country] || []).push(e);
+    const order = Object.keys(byCountry).sort((a, b) => (a ? countryName(a) : "~").localeCompare(b ? countryName(b) : "~", lang));
+    return line + `<details class="srcmap"><summary>${esc(t("srcSeeMap"))}</summary>
+      ${order.map(c => `<div class="srcc"><strong>${c ? `<a href="#/directory?tab=masonic&c=${c}">${esc(countryName(c))}</a>` : esc(t("srcNoCountry"))}</strong>
+        <ul>${byCountry[c].map(e => `<li>${esc(e.name)}</li>`).join("")}</ul></div>`).join("")}
+    </details>`;
   }
 
   function sourcesView() {
@@ -604,7 +704,7 @@
 
   document.addEventListener("input", ev => {
     const form = srcFormOf(ev.target), name = ev.target.name;
-    if (!form || !canEdit() || !["id", "name", "url", "notes"].includes(name)) return;
+    if (!form || !canEdit() || !["id", "name", "url", "site", "notes"].includes(name)) return;
     draftOf(form.dataset.src)[name] = ev.target.value;
   });
   document.addEventListener("change", ev => {
@@ -639,7 +739,7 @@
     const key = form.dataset.src, d = draftOf(key);
     const row = {
       id: key || String(d.id || "").trim().toUpperCase(),
-      name: String(d.name || "").trim(), url: String(d.url || "").trim(),
+      name: String(d.name || "").trim(), url: String(d.url || "").trim(), site: String(d.site || "").trim(),
       countries: [...d.countries], notes: String(d.notes || "").trim()
     };
     if (!key) {
@@ -649,7 +749,7 @@
     if (!row.name) return;
     const i = state.sources.findIndex(s => s.id === row.id);
     const before = state.sources.slice();
-    if (i >= 0) state.sources[i] = row; else state.sources.push(row);
+    if (i >= 0) state.sources[i] = { ...state.sources[i], ...row }; else state.sources.push(row);
     Promise.resolve(store.saveSource(row)).then(() => {
       delete srcDrafts[key];
       toast(t("srcSaved"));

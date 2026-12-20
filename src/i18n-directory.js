@@ -277,3 +277,66 @@ Object.assign(I18N.es, {
   "srcCodeTaken": "Esta sigla ya está en uso.",
   "srcNoneHere": "Ninguna lista de reconocimiento vale para este país todavía."
 });
+
+Object.assign(I18N.en, {
+  "srcIntro": "Recognition comes from treaties between Masonic bodies: each Grand Lodge (or group of Grand Lodges that recognize one another) publishes the list of bodies it recognizes. Give each source its official site: once a week the robot finds the list on it, reads every body on it with its country, and shows them here and in each country of the directory. Each source counts only for the countries chosen for it (none chosen = every country).",
+  "srcSite": "Official site (the robot looks for the list there)",
+  "srcUrl": "Direct link to the list (optional: only if the robot does not find it)",
+  "srcNoUrl": "No site or link yet · the robot skips it",
+  "srcWaiting": "Waiting for the robot. It runs every Monday; to run it now, open GitHub > Actions > Directory robot > Run workflow.",
+  "srcFound": "List found: {n} bodies in {c} countries.",
+  "srcChecked": "checked on",
+  "srcShrunk": "The list shrank a lot on the last check; the previous version was kept. Check the site.",
+  "srcUnreachable": "The site could not be reached on the last check.",
+  "srcNotFound": "The robot did not find a recognition list on this site. Paste the direct link to the list.",
+  "srcSeeMap": "See the mapped list by country",
+  "srcNoCountry": "Country not identified",
+  "listsTitle": "On the recognition lists",
+  "listsNone": "No body of this country was found on the lists that count for it.",
+  "listsInDir": "In the directory ✓",
+  "listsAdd": "Add to directory",
+  "listsAdded": "Added to the directory. Fill in its site and leader in the directory data.",
+  "listsSummary": "The robot mapped {n} recognized bodies in {c} countries. Choose a country to see them."
+});
+
+Object.assign(I18N.pt, {
+  "srcIntro": "O reconhecimento vem de tratados entre potências: cada Grande Loja (ou grupo de Grandes Lojas que se reconhecem entre si) publica a lista das potências que reconhece. Informe o site oficial de cada fonte: uma vez por semana o robô encontra a lista lá, lê todas as potências com o país de cada uma e mostra aqui e em cada país do diretório. Cada fonte vale só para os países escolhidos para ela (nenhum escolhido = todos os países).",
+  "srcSite": "Site oficial (o robô procura a lista lá)",
+  "srcUrl": "Link direto da lista (opcional: só se o robô não achar)",
+  "srcNoUrl": "Sem site nem link ainda · o robô ignora",
+  "srcWaiting": "Aguardando o robô. Ele roda toda segunda-feira; para rodar agora, abra GitHub > Actions > Directory robot > Run workflow.",
+  "srcFound": "Lista encontrada: {n} potências em {c} países.",
+  "srcChecked": "verificada em",
+  "srcShrunk": "A lista encolheu muito na última verificação; mantive a versão anterior. Confira o site.",
+  "srcUnreachable": "O site não respondeu na última verificação.",
+  "srcNotFound": "O robô não achou uma lista de reconhecimento neste site. Cole o link direto da lista.",
+  "srcSeeMap": "Ver a lista mapeada por país",
+  "srcNoCountry": "País não identificado",
+  "listsTitle": "Nas listas de reconhecimento",
+  "listsNone": "Nenhuma potência deste país foi encontrada nas listas que valem para ele.",
+  "listsInDir": "No diretório ✓",
+  "listsAdd": "Adicionar ao diretório",
+  "listsAdded": "Adicionada ao diretório. Falta preencher site e Grão-Mestre.",
+  "listsSummary": "O robô mapeou {n} potências reconhecidas em {c} países. Escolha um país para ver."
+});
+
+Object.assign(I18N.es, {
+  "srcIntro": "El reconocimiento viene de tratados entre potencias: cada Gran Logia (o grupo de Grandes Logias que se reconocen entre sí) publica la lista de los cuerpos que reconoce. Indique el sitio oficial de cada fuente: una vez por semana el robot encuentra la lista allí, lee todos los cuerpos con su país y los muestra aquí y en cada país del directorio. Cada fuente vale solo para los países elegidos para ella (ninguno elegido = todos los países).",
+  "srcSite": "Sitio oficial (el robot busca la lista allí)",
+  "srcUrl": "Enlace directo a la lista (opcional: solo si el robot no la encuentra)",
+  "srcNoUrl": "Sin sitio ni enlace aún · el robot la omite",
+  "srcWaiting": "Esperando al robot. Corre todos los lunes; para correrlo ahora, abra GitHub > Actions > Directory robot > Run workflow.",
+  "srcFound": "Lista encontrada: {n} cuerpos en {c} países.",
+  "srcChecked": "verificada el",
+  "srcShrunk": "La lista se redujo mucho en la última verificación; se mantuvo la versión anterior. Revise el sitio.",
+  "srcUnreachable": "El sitio no respondió en la última verificación.",
+  "srcNotFound": "El robot no encontró una lista de reconocimiento en este sitio. Pegue el enlace directo a la lista.",
+  "srcSeeMap": "Ver la lista mapeada por país",
+  "srcNoCountry": "País no identificado",
+  "listsTitle": "En las listas de reconocimiento",
+  "listsNone": "No se encontró ningún cuerpo de este país en las listas que valen para él.",
+  "listsInDir": "En el directorio ✓",
+  "listsAdd": "Agregar al directorio",
+  "listsAdded": "Agregado al directorio. Falta completar sitio y Gran Maestro.",
+  "listsSummary": "El robot mapeó {n} cuerpos reconocidos en {c} países. Elija un país para verlos."
+});

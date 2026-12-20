@@ -20,6 +20,7 @@ window.createStore = function () {
         try { state = storage && JSON.parse(storage.getItem(LOCAL_KEY)); } catch { state = null; }
         state = state || makeSeedState();
         if (!state.sources) state.sources = seedSources(); // saved before sources existed
+        if (!state.entries) state.entries = JSON.parse(JSON.stringify((window.RECOGNITION_ENTRIES || {}).entries || []));
         return state;
       },
       reset() { state = makeSeedState(); saveAll(); return state; },
@@ -49,6 +50,16 @@ window.createStore = function () {
     } finally { inFlight--; }
   }
 
+  // The database returns at most 1000 rows per request: read long tables page by page.
+  async function allRows(query) {
+    let rows = [];
+    for (let from = 0; ; from += 1000) {
+      const page = await run(query().range(from, from + 999), "load");
+      rows = rows.concat(page);
+      if (page.length < 1000) return rows;
+    }
+  }
+
   const jurRow = j => ({
     id: j.id, iso: j.iso, sub: j.sub, status: j.status, stage: j.stage, lat: j.lat, lon: j.lon,
     deputy: j.deputy || "", paused: j.paused || "", cps: j.cps, feas: j.feas,
@@ -58,7 +69,7 @@ window.createStore = function () {
     "watch_url", "leader", "contact", "recognition", "verified"];
   const ITEM_FIELDS = ["id", "example", "created", "body_id", "kind", "field", "current", "proposed",
     "evidence_url", "evidence_quote", "source", "status", "resolved", "resolved_by"];
-  const SOURCE_FIELDS = ["id", "name", "url", "countries", "notes"];
+  const SOURCE_FIELDS = ["id", "name", "url", "site", "countries", "notes"];
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
   return {
@@ -90,19 +101,21 @@ window.createStore = function () {
     async signOut() { await sb.auth.signOut(); },
 
     async load() {
-      const [active, jur, log, dir, queue, sources] = await Promise.all([
+      const [active, jur, log, dir, queue, sources, entries] = await Promise.all([
         run(sb.from("active_countries").select("iso"), "load"),
         run(sb.from("jurisdictions").select("*"), "load"),
         run(sb.from("activity_log").select("jurisdiction_id,date,text,key,author,created_at").order("created_at"), "load"),
         run(sb.from("bodies").select("*"), "load"),
         run(sb.from("review_items").select("*").order("created"), "load"),
-        run(sb.from("recognition_sources").select("*").order("id"), "load")
+        run(sb.from("recognition_sources").select("*").order("id"), "load"),
+        allRows(() => sb.from("recognition_entries").select("source_id,country,name,first_seen").order("source_id").order("country").order("name"))
       ]);
       return {
         active: active.map(r => r.iso),
         jur: jur.map(r => ({ ...r, log: log.filter(l => l.jurisdiction_id === r.id).map(l => ({ date: l.date, text: l.text, key: l.key, author: l.author })) })),
         dir, queue,
-        sources: sources.map(r => ({ ...r, countries: r.countries || [], notes: r.notes || "", url: r.url || "" }))
+        sources: sources.map(r => ({ ...r, countries: r.countries || [], notes: r.notes || "", url: r.url || "", site: r.site || "" })),
+        entries
       };
     },
 

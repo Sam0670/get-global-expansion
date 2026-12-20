@@ -146,29 +146,37 @@ window.REVIEW_DATA = {
 }
 ;
 window.RECOGNITION_DATA = {
-  "_readme": "Official recognition lists. Each source applies to the countries in 'countries' (empty = every country). A Grand Lodge counts as recognized only when it is on a list that applies to its country. While url is empty the robot skips that source. In the shared database these are edited on the site (Directory > Recognition sources).",
+  "_readme": "Recognition lists. Give each source its official site (the robot finds the list there) or the list's own address in url. 'countries' = where the source counts (empty = every country). found_url, checked, entry_count and map_status are written by the robot. In the shared database these are edited on the site (Directory > Recognition sources).",
   "sources": [
     {
       "id": "UGLE",
       "name": "United Grand Lodge of England",
       "url": "https://www.ugle.org.uk/about-us/foreign-grand-lodges",
       "countries": [],
-      "notes": "General reference: the list of Grand Lodges UGLE recognises as regular."
+      "notes": "General reference: the list of Grand Lodges UGLE recognises as regular.",
+      "site": "https://www.ugle.org.uk/"
     },
     {
       "id": "CGMNA",
       "name": "Conference of Grand Masters of Masons in North America",
       "url": "",
       "countries": [],
-      "notes": "The Commission publishes yearly reports, not one list; replace with the list of a specific Grand Lodge if needed."
+      "notes": "The Commission publishes yearly reports, not one list; replace with the list of a specific Grand Lodge if needed.",
+      "site": ""
     },
     {
       "id": "CMI",
       "name": "Confederación Masónica Interamericana",
       "url": "",
       "countries": [],
-      "notes": "Membership in the CMI is not, by itself, recognition of regularity."
+      "notes": "Membership in the CMI is not, by itself, recognition of regularity.",
+      "site": ""
     }
   ]
+}
+;
+window.RECOGNITION_ENTRIES = {
+  "_readme": "Written by the robot: every body found on each recognition list, with its country.",
+  "entries": []
 }
 ;
