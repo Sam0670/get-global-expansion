@@ -141,3 +141,17 @@ end $$;
 
 -- Nobody signed out (anon) gets anything.
 revoke all on all tables in schema public from anon;
+
+-- Table privileges. Newer Supabase projects no longer grant these
+-- automatically; Row Level Security above still decides which rows.
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on
+  public.members, public.active_countries, public.jurisdictions,
+  public.activity_log, public.bodies, public.recognition_sources,
+  public.review_items
+  to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.my_role(), public.can_read(),
+  public.can_edit(), public.is_admin() to authenticated;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
