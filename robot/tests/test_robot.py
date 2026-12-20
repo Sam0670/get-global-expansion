@@ -44,6 +44,14 @@ def fake_fetch(pages):
     return fetch
 
 
+def fake_bytes(pages):
+    def fetch(url):
+        if url in pages:
+            return pages[url].encode("utf-8"), "text/html; charset=utf-8"
+        return None, "connection refused"
+    return fetch
+
+
 def kinds(robot):
     return [i["kind"] for i in robot.added]
 
@@ -54,22 +62,22 @@ def test_term_expired_and_expiring(data_dir):
         body(id="b", watch_url="", website="", leader={"name": "Y", "term_end": "2027-01-10"}),
         body(id="c", watch_url="", website="", leader={"name": "Z", "term_end": "2027-12-31"}),
     ])
-    r = R.Robot(d, TODAY, fetch=fake_fetch({}))
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}))
     r.run()
     assert {(i["body_id"], i["kind"]) for i in r.added} == {("a", "term_expired"), ("b", "term_expiring")}
 
 
 def test_examples_are_skipped(data_dir):
     d = data_dir([body(example=True, leader={"name": "X", "term_end": "2020-01-01"})])
-    r = R.Robot(d, TODAY, fetch=fake_fetch({}))
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}))
     assert r.run() == []
 
 
 def test_site_change_without_ai(data_dir):
     url = "https://gl.test/gm"
     d = data_dir([body()])
-    R.Robot(d, TODAY, fetch=fake_fetch({url: "<p>Grand Master Ana Souza</p>"})).run()  # first look: baseline only
-    r = R.Robot(d, TODAY, fetch=fake_fetch({url: "<p>Grand Master Bruno Lima</p>"}))
+    R.Robot(d, TODAY, fetch=fake_fetch({url: "<p>Grand Master Ana Souza</p>"}), fetch_bytes=fake_bytes({url: "<p>Grand Master Ana Souza</p>"})).run()  # first look: baseline only
+    r = R.Robot(d, TODAY, fetch=fake_fetch({url: "<p>Grand Master Bruno Lima</p>"}), fetch_bytes=fake_bytes({url: "<p>Grand Master Bruno Lima</p>"}))
     r.run()
     assert kinds(r) == ["site_changed"]
 
@@ -86,8 +94,8 @@ def test_unchanged_site_is_quiet(data_dir):
 def test_unreachable_after_three_failures(data_dir):
     d = data_dir([body()])
     for _ in range(2):
-        assert R.Robot(d, TODAY, fetch=fake_fetch({})).run() == []
-    r = R.Robot(d, TODAY, fetch=fake_fetch({}))
+        assert R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({})).run() == []
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}))
     r.run()
     assert kinds(r) == ["site_unreachable"]
 
@@ -102,7 +110,7 @@ def test_ai_suggests_leader_and_contact_with_quote(data_dir):
                 "official_email": "secretaria@gl.test", "official_phone": None,
                 "evidence_quote": "Bruno Lima was installed as Grand Master."}
 
-    r = R.Robot(d, TODAY, fetch=fake_fetch({url: "<p>Bruno Lima was installed as Grand Master.</p>"}), extractor=extractor)
+    r = R.Robot(d, TODAY, fetch=fake_fetch({url: "<p>Bruno Lima was installed as Grand Master.</p>"}), fetch_bytes=fake_bytes({url: "<p>Bruno Lima was installed as Grand Master.</p>"}), extractor=extractor)
     r.run()
     by_kind = {i["kind"]: i for i in r.added}
     assert by_kind["leader_change"]["proposed"] == "Bruno Lima"
@@ -115,14 +123,14 @@ def test_ai_same_leader_ignores_accents_and_case(data_dir):
     d = data_dir([body(leader={"title": "Grand Master", "name": "José Álvares"})])
     extractor = lambda b, t: {"leader_name": "JOSE ALVARES", "official_email": None, "official_phone": None,
                               "evidence_quote": "x"}
-    r = R.Robot(d, TODAY, fetch=fake_fetch({"https://gl.test/gm": "<p>José</p>"}), extractor=extractor)
+    r = R.Robot(d, TODAY, fetch=fake_fetch({"https://gl.test/gm": "<p>José</p>"}), fetch_bytes=fake_bytes({"https://gl.test/gm": "<p>José</p>"}), extractor=extractor)
     assert r.run() == []
 
 
 def test_duplicate_suggestions_are_not_repeated(data_dir):
     d = data_dir([body(watch_url="", website="", leader={"name": "X", "term_end": "2026-12-01"})])
-    R.Robot(d, TODAY, fetch=fake_fetch({})).run()
-    r = R.Robot(d, TODAY, fetch=fake_fetch({}))
+    R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({})).run()
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}))
     assert r.run() == []
     assert len(json.loads((d / "review_queue.json").read_text())["items"]) == 1
 
@@ -136,7 +144,7 @@ def test_recognition_lost_and_found(data_dir):
              recognition={"CGMNA": {"status": "not_listed"}}),
     ], sources=src)
     page = "<ul><li>GRAN LOGIA DE TESTLANDIA</li><li>Grand Lodge of Newland</li></ul>"
-    r = R.Robot(d, TODAY, fetch=fake_fetch({"https://list.test": page}))
+    r = R.Robot(d, TODAY, fetch=fake_fetch({"https://list.test": page}), fetch_bytes=fake_bytes({"https://list.test": page}))
     r.run()
     assert {(i["body_id"], i["kind"]) for i in r.added} == {("gone", "recognition_lost"), ("new", "recognition_found")}
 
@@ -148,14 +156,14 @@ def test_source_only_checks_its_countries(data_dir):
         body(id="de", country="DE", name="Grand Lodge of Germany", aliases=[], watch_url="", website="", recognition={}),
     ], sources=src)
     page = "<p>Gran Logia de Colombia</p><p>Grand Lodge of Germany</p>"
-    r = R.Robot(d, TODAY, fetch=fake_fetch({"https://list.test": page}))
+    r = R.Robot(d, TODAY, fetch=fake_fetch({"https://list.test": page}), fetch_bytes=fake_bytes({"https://list.test": page}))
     r.run()
     assert [(i["body_id"], i["kind"]) for i in r.added] == [("co", "recognition_found")]
 
 
 def test_source_without_url_is_skipped(data_dir):
     d = data_dir([body(watch_url="", website="")], sources=[{"id": "CMI", "url": ""}])
-    assert R.Robot(d, TODAY, fetch=fake_fetch({})).run() == []
+    assert R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({})).run() == []
 
 
 def test_real_data_files_are_valid_and_robot_runs(tmp_path):
@@ -164,7 +172,7 @@ def test_real_data_files_are_valid_and_robot_runs(tmp_path):
     src = Path(__file__).resolve().parents[2] / "data"
     for f in src.glob("*.json"):
         shutil.copy(f, tmp_path / f.name)
-    R.Robot(tmp_path, TODAY, fetch=fake_fetch({})).run()
+    R.Robot(tmp_path, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({})).run()
 
 
 # ---------------------------------------------------------------- SupabaseStore (fake HTTP)
@@ -198,7 +206,7 @@ def test_supabase_store_reads_and_writes_suggestions():
     sess = FakeSession({"bodies": [body(watch_url="", website="", leader={"name": "X", "term_end": "2026-12-01"})]})
     store = R.SupabaseStore("https://abc.supabase.co", "legacy.jwt.key", session=sess)
     assert sess.headers["Authorization"] == "Bearer legacy.jwt.key"
-    r = R.Robot(store, TODAY, fetch=fake_fetch({}))
+    r = R.Robot(store, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}))
     r.run()
     tables = [p[0] for p in sess.posts]
     assert tables == ["review_items", "robot_state"]
@@ -210,3 +218,80 @@ def test_supabase_new_secret_key_is_not_sent_as_bearer():
     sess = FakeSession({})
     R.SupabaseStore("https://abc.supabase.co", "sb_secret_xyz", session=sess)
     assert sess.headers["apikey"] == "sb_secret_xyz" and "Authorization" not in sess.headers
+
+
+# ---------------------------------------------------------------- mapping recognition lists
+
+LIST_PAGE = """<html><body><h1>Grand Lodges in amity</h1>
+<h2>Americas</h2><h3>Argentina</h3><ul><li>Gran Logia de la Argentina de Libres y Aceptados Masones</li></ul>
+<h3>Brazil</h3><ul><li>Grande Oriente do Brasil</li><li>Grande Loja Maçônica do Estado de São Paulo</li></ul>
+<h3>Colombia</h3><ul><li>Gran Logia Nacional de Colombia (1922)</li></ul>
+<h3>United States of America</h3><ul><li>Grand Lodge of Ohio</li><li>Grand Lodge of Georgia</li></ul>
+<h2>Europe</h2><p>Germany – United Grand Lodges of Germany</p><p>Grand Lodge of Scotland</p>
+</body></html>"""
+HOME = """<html><body><a href="/about">About us</a><a href="/news">News</a>
+<a href="/about/fraternal-relations">Fraternal relations</a><a href="https://other.test/x">Elsewhere</a></body></html>"""
+
+
+def test_extracts_bodies_with_their_country():
+    from recognition import extract_entries, html_lines
+    got = {(e["country"], e["name"]) for e in extract_entries(html_lines(LIST_PAGE))}
+    assert got == {
+        ("AR", "Gran Logia de la Argentina de Libres y Aceptados Masones"),
+        ("BR", "Grande Oriente do Brasil"), ("BR", "Grande Loja Maçônica do Estado de São Paulo"),
+        ("CO", "Gran Logia Nacional de Colombia"),
+        ("US", "Grand Lodge of Ohio"), ("US", "Grand Lodge of Georgia"),
+        ("DE", "United Grand Lodges of Germany"), ("GB", "Grand Lodge of Scotland"),
+    }
+
+
+def test_finds_the_list_from_the_home_page(data_dir):
+    pages = {"https://gl.test/": HOME, "https://gl.test/about": "<p>History</p>",
+             "https://gl.test/news": "<p>Grand Lodge of Testland news</p>",
+             "https://gl.test/about/fraternal-relations": LIST_PAGE}
+    d = data_dir([], sources=[{"id": "GLT", "name": "GL Test", "url": "", "site": "https://gl.test/"}])
+    r = R.Robot(d, TODAY, fetch=fake_fetch(pages), fetch_bytes=fake_bytes(pages))
+    r.run()
+    src = json.loads((d / "recognition_sources.json").read_text())["sources"][0]
+    assert src["found_url"] == "https://gl.test/about/fraternal-relations"
+    assert src["map_status"] == "ok" and src["entry_count"] == 8
+    entries = json.loads((d / "recognition_entries.json").read_text())["entries"]
+    assert {e["source_id"] for e in entries} == {"GLT"}
+    assert ("CO", "Gran Logia Nacional de Colombia") in {(e["country"], e["name"]) for e in entries}
+
+
+def test_site_without_a_list(data_dir):
+    pages = {"https://gl.test/": HOME}
+    d = data_dir([], sources=[{"id": "GLT", "name": "GL Test", "url": "", "site": "https://gl.test/"}])
+    R.Robot(d, TODAY, fetch=fake_fetch(pages), fetch_bytes=fake_bytes(pages)).run()
+    src = json.loads((d / "recognition_sources.json").read_text())["sources"][0]
+    assert src["map_status"] == "not_found" and src["entry_count"] == 0
+
+
+def test_shrunken_list_keeps_the_old_map(data_dir):
+    url = "https://gl.test/list"
+    states = ["Ohio", "Iowa", "Utah", "Texas", "Maine", "Idaho", "Kansas", "Nevada", "Oregon", "Vermont", "Alaska", "Hawaii"]
+    page = lambda names: "".join(f"<p>Grand Lodge of {n}</p>" for n in names)
+    d = data_dir([], sources=[{"id": "GLT", "name": "GL Test", "url": url}])
+    R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({url: page(states)})).run()
+    R.Robot(d, TODAY + dt.timedelta(days=7), fetch=fake_fetch({}), fetch_bytes=fake_bytes({url: page(states[:5])})).run()
+    src = json.loads((d / "recognition_sources.json").read_text())["sources"][0]
+    assert src["map_status"] == "shrunk" and src["entry_count"] == 12
+    assert len(json.loads((d / "recognition_entries.json").read_text())["entries"]) == 12
+    R.Robot(d, TODAY + dt.timedelta(days=14), fetch=fake_fetch({}), fetch_bytes=fake_bytes({url: page(states[:10])})).run()
+    src = json.loads((d / "recognition_sources.json").read_text())["sources"][0]
+    assert src["map_status"] == "ok" and src["entry_count"] == 10
+    first = {e["name"]: e["first_seen"] for e in json.loads((d / "recognition_entries.json").read_text())["entries"]}
+    assert first["Grand Lodge of Ohio"] == TODAY.isoformat()
+
+
+def test_directory_body_leaving_a_mapped_list(data_dir):
+    url = "https://gl.test/list"
+    gl = body(id="co", country="CO", name="Gran Logia Nacional de Colombia", aliases=[], watch_url="", website="",
+              recognition={"GLT": {"status": "listed"}})
+    other = body(id="de", country="DE", name="Grand Lodge of Germany Old", aliases=[], watch_url="", website="",
+                 recognition={"GLT": {"status": "listed"}})
+    d = data_dir([gl, other], sources=[{"id": "GLT", "name": "GL Test", "url": url}])
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({url: LIST_PAGE}))
+    r.run()
+    assert [(i["body_id"], i["kind"]) for i in r.added] == [("de", "recognition_lost")]

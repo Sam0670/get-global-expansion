@@ -41,13 +41,15 @@ window.makeSeedState = function () {
     // Directory and review queue come from data/*.json (bundled by build.py)
     dir: JSON.parse(JSON.stringify(DIRECTORY_DATA.bodies)),
     queue: JSON.parse(JSON.stringify(REVIEW_DATA.items)),
-    sources: seedSources()
+    sources: seedSources(),
+    entries: JSON.parse(JSON.stringify((window.RECOGNITION_ENTRIES || {}).entries || []))
   };
 };
 
 // Recognition lists (data/recognition_sources.json). countries: [] means every country.
 window.seedSources = function () {
   return ((window.RECOGNITION_DATA || {}).sources || []).map(r => ({
-    id: r.id, name: r.name, url: r.url || "", countries: [...(r.countries || [])], notes: r.notes || ""
+    id: r.id, name: r.name, url: r.url || "", site: r.site || "", countries: [...(r.countries || [])], notes: r.notes || "",
+    found_url: r.found_url || "", checked: r.checked || null, entry_count: r.entry_count || 0, map_status: r.map_status || ""
   }));
 };

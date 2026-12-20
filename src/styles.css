@@ -344,3 +344,19 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #c9b6ea; b
 .srcactions { display: flex; gap: 16px; align-items: center; margin-top: 12px; }
 .srcactions .btn { margin: 0; }
 @media (max-width: 640px) { .srcgrid { grid-template-columns: 1fr; } }
+.srcstat { margin: 8px 0 0; font-size: .86rem; padding: 8px 10px; border-radius: 8px; }
+.srcstat.ok { background: #e3f1e6; }
+.srcstat.warn { background: #fdf1dc; }
+.srcstat.wait { background: #ece8f4; }
+.srcstat a { margin-left: 6px; }
+.srcmap { margin-top: 8px; font-size: .85rem; }
+.srcmap summary { cursor: pointer; color: var(--muted); }
+.srcmap .srcc { margin: 8px 0 0 4px; }
+.srcmap ul { margin: 2px 0 0; padding-left: 20px; }
+.lists { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin: 16px 0; }
+.lists h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.lrows { list-style: none; padding: 0; margin: 0; }
+.lrows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.lrows li:first-child { border-top: 0; }
+.lrows .rec { margin-left: 6px; }
+.btn.small { padding: 5px 10px; font-size: .82rem; margin: 0; }
