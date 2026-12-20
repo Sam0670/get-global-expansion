@@ -1,5 +1,4 @@
 (function () {
-  const STORE_KEY = "get-prototype-v3";
   const LANG_KEY = "get-lang";
   const CP_CYCLE = ["t", "p", "d", "u", "n"];
   const CP_STATE = { d: "done", p: "progress", t: "todo", u: "unknown", n: "no" };
@@ -16,16 +15,30 @@
 
   // ---------- state ----------
   const storage = (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return localStorage; } catch { return null; } })();
-  let state = load() || makeSeedState();
+  const store = createStore();          // Supabase when src/config.js is filled in, else this browser only
+  let state = { active: [], jur: [], dir: [], queue: [] };
   let lang = (storage && storage.getItem(LANG_KEY)) || guessLang();
   let globe = null;
-  let saveTimer = null;
+  let screen = "loading";               // loading | login | noaccess | import | app
+  let session = { user: null, role: null };
+  let loginMsg = "";
 
-  function load() { try { return storage && JSON.parse(storage.getItem(STORE_KEY)); } catch { return null; } }
-  function save() { clearTimeout(saveTimer); saveTimer = setTimeout(() => storage && storage.setItem(STORE_KEY, JSON.stringify(state)), 200); }
+  const cloud = store.mode === "cloud";
+  const canEdit = () => !cloud || session.role === "admin" || session.role === "editor";
+  const isAdmin = () => cloud && session.role === "admin";
   function guessLang() { const l = (navigator.language || "en").slice(0, 2); return I18N[l] ? l : "en"; }
   function today() { return new Date().toISOString().slice(0, 10); }
-  function touch(j) { j.updated = today(); save(); }
+  function touch(j) { j.updated = today(); store.saveJur(j); }
+
+  function toast(msg) {
+    let el = document.getElementById("toast");
+    if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "alert"); document.body.appendChild(el); }
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 6000);
+  }
+  store.onError((what, e) => {
+    toast(`${t(what === "load" ? "errLoad" : "errSave")} (${e && e.message ? e.message : e})`);
+  });
 
   // ---------- helpers ----------
   const t = k => (I18N[lang][k] ?? I18N.en[k] ?? k);
@@ -88,16 +101,24 @@
         <span class="brand-mark" aria-hidden="true">GET</span>
         <span class="brand-text"><strong>${esc(t("appTitle"))}</strong><small>${esc(t("tagline"))}</small></span>
       </a>
-      <nav class="nav">
+      ${screen !== "app" ? `<span class="nav"></span>` : `<nav class="nav">
         <a href="#/" class="${route.name === "home" ? "on" : ""}">${esc(t("nav.globe"))}</a>
         <a href="#/pipeline" class="${route.name === "pipeline" ? "on" : ""}">${esc(t("nav.pipeline"))}</a>
         <a href="#/directory" class="${route.name === "directory" ? "on" : ""}">${esc(t("nav.directory"))}</a>
         <a href="#/review" class="${route.name === "review" ? "on" : ""}">${esc(t("nav.review"))}${pendingCount() ? ` <span class="pill">${pendingCount()}</span>` : ""}</a>
-      </nav>
+        ${isAdmin() ? `<a href="#/team" class="${route.name === "team" ? "on" : ""}">${esc(t("nav.team"))}</a>` : ""}
+      </nav>`}
+      ${session.user ? `<div class="me" title="${esc(session.user.email)}">
+          <span class="me-email">${esc(session.user.email)}</span>
+          ${session.role ? `<span class="me-role">${esc(t("role." + session.role))}</span>` : ""}
+          <button id="signout" class="link">${esc(t("signOut"))}</button></div>` : ""}
       <div class="langs" role="group" aria-label="Language">
         ${["en", "pt", "es"].map(l => `<button data-lang="${l}" class="${l === lang ? "on" : ""}">${l.toUpperCase()}</button>`).join("")}
       </div>`;
-    document.getElementById("banner").innerHTML = `<span>${esc(t("banner"))}</span><button id="reset" class="link">${esc(t("reset"))}</button>`;
+    const banner = document.getElementById("banner");
+    banner.hidden = cloud && (canEdit() || screen !== "app");
+    banner.innerHTML = cloud ? `<span>${esc(t("readOnlyBanner"))}</span>`
+      : `<span>${esc(t("banner"))}</span><button id="reset" class="link">${esc(t("reset"))}</button>`;
   }
 
   function currentRoute() {
@@ -109,6 +130,7 @@
       return { name: "directory", tab: q.get("tab") === "paramasonic" ? "paramasonic" : "masonic", country: q.get("c") || "" };
     }
     if (h === "review") return { name: "review" };
+    if (h === "team") return { name: "team" };
     return { name: "home" };
   }
 
@@ -117,10 +139,13 @@
     renderShell();
     const r = currentRoute();
     const main = document.getElementById("main");
+    document.body.classList.toggle("readonly", !canEdit());
+    if (screen !== "app") { main.innerHTML = gateView(); main.focus({ preventScroll: true }); return; }
     if (r.name === "pipeline") main.innerHTML = pipelineView();
     else if (r.name === "detail" && byId(r.id)) main.innerHTML = detailView(byId(r.id));
     else if (r.name === "directory") main.innerHTML = directoryView(r);
     else if (r.name === "review") main.innerHTML = reviewView();
+    else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
     else { main.innerHTML = homeView(); mountGlobe(); }
     main.focus({ preventScroll: true });
   }
@@ -404,7 +429,7 @@
         <button class="btn" type="submit">${esc(t("add"))}</button>
       </form>
       <ul class="log">
-        ${j.log.length ? [...j.log].reverse().map(e => `<li><time>${esc(fmtDate(e.date))}</time><span>${esc(e.key ? t(e.key) : e.text)}</span></li>`).join("")
+        ${j.log.length ? [...j.log].reverse().map(e => `<li><time>${esc(fmtDate(e.date))}</time><span>${esc(e.key ? t(e.key) : e.text)}${e.author ? ` <small class="muted">· ${esc(e.author)}</small>` : ""}</span></li>`).join("")
           : `<li class="muted">${esc(t("noEntries"))}</li>`}
       </ul>
     </section>`;
@@ -571,10 +596,12 @@
     const b = i && bodyById(i.body_id);
     if (!i || !b) return;
     if (apply) apply(b, i);
-    if (status === "accepted") b.verified = { date: today(), by: "GET" };
+    if (!canEdit()) return;
+    if (status === "accepted") b.verified = { date: today(), by: (store.me && store.me()) || "GET" };
     i.status = status;
     i.resolved = today();
-    save();
+    if (status === "accepted") store.saveBody(b);
+    store.saveItem(i);
     const y = window.scrollY; render(); window.scrollTo(0, y);
   }
 
@@ -608,11 +635,13 @@
     const el = ev.target.closest("button, [data-close-card]");
     if (!el) return;
     if (el.dataset.lang) { lang = el.dataset.lang; storage && storage.setItem(LANG_KEY, lang); render(); return; }
-    if (el.id === "reset") { if (confirm(t("resetConfirm"))) { state = makeSeedState(); save(); render(); } return; }
+    if (el.id === "reset") { if (confirm(t("resetConfirm"))) { state = store.reset(); render(); } return; }
+    if (el.id === "signout") { store.signOut().then(() => location.reload()); return; }
+    if (el.id === "import-seed") { importSeed(el); return; }
     if (el.hasAttribute("data-close-card")) { document.getElementById("card").hidden = true; return; }
     if (el.dataset.focus) { const j = byId(el.dataset.focus); globe && globe.flyTo(j.lon, j.lat); showCard(j); return; }
     const detail = el.closest(".detail");
-    if (!detail) return;
+    if (!detail || !canEdit()) return;
     const j = byId(detail.dataset.id);
     if (el.dataset.cp) {
       const i = +el.dataset.cp;
@@ -624,7 +653,7 @@
 
   document.addEventListener("change", ev => {
     const el = ev.target, detail = el.closest(".detail");
-    if (!detail || !el.dataset.field) return;
+    if (!detail || !el.dataset.field || !canEdit()) return;
     const j = byId(detail.dataset.id);
     const f = el.dataset.field;
     j[f] = f === "stage" ? +el.value : el.value;
@@ -634,7 +663,7 @@
 
   document.addEventListener("input", ev => {
     const el = ev.target, detail = el.closest(".detail");
-    if (!detail) return;
+    if (!detail || !canEdit()) return;
     const j = byId(detail.dataset.id);
     if (el.dataset.notes) { j.feas[el.dataset.notes].notes = el.value; touch(j); }
     else if (el.dataset.field === "deputy" || el.dataset.field === "paused") { j[el.dataset.field] = el.value; touch(j); }
@@ -646,8 +675,11 @@
     ev.preventDefault();
     const text = form.text.value.trim();
     if (!text) return;
+    if (!canEdit()) return;
     const j = byId(form.closest(".detail").dataset.id);
-    j.log.push({ date: today(), text });
+    const entry = { date: today(), text, author: (store.me && store.me()) || "" };
+    j.log.push(entry);
+    store.addLog(j, entry);
     touch(j); rerenderDetail();
   });
 
@@ -657,6 +689,140 @@
     window.scrollTo(0, y);
   }
 
+  // ---------- sign-in, access and first-run screens ----------
+  function gateView() {
+    if (screen === "loading") return `<section class="gate"><p class="muted">${esc(t("loading"))}</p></section>`;
+    if (screen === "login") return `
+      <section class="gate">
+        <div class="gate-card">
+          <span class="brand-mark big" aria-hidden="true">GET</span>
+          <h1>${esc(t("loginTitle"))}</h1>
+          <p class="muted">${esc(t("loginIntro"))}</p>
+          <form id="login-form">
+            <label for="login-email">E-mail</label>
+            <input id="login-email" name="email" type="email" required autocomplete="email" placeholder="name@example.org">
+            <button class="btn" type="submit">${esc(t("sendLink"))}</button>
+          </form>
+          ${loginMsg ? `<p class="login-msg">${esc(loginMsg)}</p>` : ""}
+        </div>
+      </section>`;
+    if (screen === "noaccess") return `
+      <section class="gate"><div class="gate-card">
+        <h1>${esc(t("noAccessTitle"))}</h1>
+        <p>${esc(t("noAccessText"))}</p>
+        <p class="muted small">${esc(session.user ? session.user.email : "")}</p>
+      </div></section>`;
+    if (screen === "import") return `
+      <section class="gate"><div class="gate-card">
+        <h1>${esc(t("importTitle"))}</h1>
+        <p>${esc(t("importText"))}</p>
+        <button class="btn" id="import-seed">${esc(t("importButton"))}</button>
+      </div></section>`;
+    return "";
+  }
+
+  document.addEventListener("submit", async ev => {
+    if (ev.target.id !== "login-form") return;
+    ev.preventDefault();
+    const email = ev.target.elements["email"].value;
+    const button = ev.target.querySelector("button");
+    button.disabled = true;
+    const error = await store.signIn(email);
+    loginMsg = error ? `${t("loginError")} (${error.message})` : t("linkSent");
+    render();
+  });
+
+  async function importSeed(button) {
+    button.disabled = true;
+    try {
+      await store.importSeed(makeSeedState());
+      state = await store.load();
+      screen = "app";
+      render();
+    } catch { button.disabled = false; }
+  }
+
+  // ---------- team (admins) ----------
+  async function renderTeam() {
+    let members = [];
+    try { members = await store.listMembers(); } catch { return; }
+    const main = document.getElementById("main");
+    if (currentRoute().name !== "team") return;
+    const roleSelect = (name, value, attrs = "") => `<select name="${name}" ${attrs}>
+      ${["admin", "editor", "viewer"].map(r => `<option value="${r}" ${r === value ? "selected" : ""}>${esc(t("role." + r))}</option>`).join("")}</select>`;
+    main.innerHTML = `
+      <section class="team">
+        <h1>${esc(t("teamTitle"))}</h1>
+        <p class="muted">${esc(t("teamIntro"))}</p>
+        <ul class="roles-help">
+          <li><strong>${esc(t("role.admin"))}</strong> · ${esc(t("roleHelp.admin"))}</li>
+          <li><strong>${esc(t("role.editor"))}</strong> · ${esc(t("roleHelp.editor"))}</li>
+          <li><strong>${esc(t("role.viewer"))}</strong> · ${esc(t("roleHelp.viewer"))}</li>
+        </ul>
+        <form id="member-add" class="member-add">
+          <input name="email" type="email" required placeholder="E-mail">
+          <input name="name" placeholder="${esc(t("memberName"))}">
+          ${roleSelect("role", "editor")}
+          <button class="btn" type="submit">${esc(t("addMember"))}</button>
+        </form>
+        <table class="members">
+          <thead><tr><th>E-mail</th><th>${esc(t("memberName"))}</th><th>${esc(t("memberRole"))}</th><th></th></tr></thead>
+          <tbody>${members.map(m => `<tr data-member="${esc(m.email)}" data-name="${esc(m.name)}">
+            <td>${esc(m.email)}</td><td>${esc(m.name)}</td>
+            <td>${roleSelect("role", m.role, m.email === session.user.email ? "disabled" : "data-member-role")}</td>
+            <td>${m.email === session.user.email ? `<small class="muted">${esc(t("you"))}</small>`
+              : `<button class="link danger" data-member-remove="${esc(m.email)}">${esc(t("remove"))}</button>`}</td>
+          </tr>`).join("")}</tbody>
+        </table>
+      </section>`;
+  }
+
+  document.addEventListener("submit", async ev => {
+    if (ev.target.id !== "member-add") return;
+    ev.preventDefault();
+    const f = ev.target.elements;
+    try { await store.saveMember({ email: f["email"].value, name: f["name"].value, role: f["role"].value }); toast(t("memberSaved")); } catch {}
+    renderTeam();
+  });
+  document.addEventListener("change", async ev => {
+    if (!ev.target.hasAttribute("data-member-role")) return;
+    const row = ev.target.closest("tr");
+    try { await store.saveMember({ email: row.dataset.member, name: row.dataset.name, role: ev.target.value }); toast(t("memberSaved")); } catch {}
+    renderTeam();
+  });
+  document.addEventListener("click", async ev => {
+    const el = ev.target.closest("[data-member-remove]");
+    if (!el) return;
+    if (!confirm(t("removeConfirm").replace("{email}", el.dataset.memberRemove))) return;
+    try { await store.removeMember(el.dataset.memberRemove); } catch {}
+    renderTeam();
+  });
+
+  // ---------- start ----------
+  async function boot() {
+    render();
+    try {
+      session = await store.init();
+    } catch (e) {
+      toast(`${t("errLoad")} (${e.message || e})`);
+      return;
+    }
+    if (cloud && !session.user) { screen = "login"; render(); return; }
+    if (cloud && !session.role) { screen = "noaccess"; render(); return; }
+    try { state = await store.load(); } catch { return; }
+    screen = cloud && !state.jur.length && !state.dir.length && canEdit() ? "import" : "app";
+    render();
+  }
+
+  // When the tab comes back into view, fetch what teammates changed (unless something is being typed or saved).
+  document.addEventListener("visibilitychange", async () => {
+    if (!cloud || screen !== "app" || document.visibilityState !== "visible" || store.pending()) return;
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    try { state = await store.load(); const y = window.scrollY; render(); window.scrollTo(0, y); } catch {}
+  });
+
   window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
-  render();
+  boot();
+
 })();

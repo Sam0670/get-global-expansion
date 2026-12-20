@@ -8,7 +8,9 @@ kept up to date by a weekly robot.
 
 **Live site:** https://sam0670.github.io/get-global-expansion/
 
-`dist/get-prototype.html` is the whole site in one file: it also works when opened straight from disk. In this prototype,
+`dist/get-prototype.html` is the whole site in one file: it also works when opened straight from disk.
+
+Until the database is set up, the site runs in **demo mode**: changes are saved only in your browser. In this prototype,
 changes are saved only in that browser.
 
 ## Layout
@@ -17,7 +19,10 @@ changes are saved only in that browser.
 |---|---|
 | `index.html`, `src/` | The site (plain HTML/CSS/JS, no build tools needed) |
 | `src/i18n.js`, `src/i18n-directory.js` | All interface text in English, Portuguese and Spanish |
-| `src/data.js` | Jurisdictions imported from `GE_Next_steps.xlsx` |
+| `src/data.js` | Jurisdictions imported from `GE_Next_steps.xlsx` (starting data) |
+| `src/config.js` | Address and public key of the shared database. Empty = demo mode |
+| `src/store.js` | Reads and saves data: Supabase when configured, else this browser only |
+| `supabase/schema.sql` | Database tables and access rules |
 | `data/directory.json` | Masonic / para-Masonic bodies per country (**entries with `example: true` are fictional**) |
 | `data/recognition_sources.json` | Official recognition lists (CGMNA, CMI, UGLE): fill in each `url` |
 | `data/review_queue.json` | Suggestions written by the robot, waiting for a person |
@@ -42,3 +47,33 @@ pip install -r robot/requirements.txt pytest
 python -m pytest -q robot/tests
 python robot/robot.py --data data --no-ai
 ```
+
+## Set up the database (once)
+
+The shared database is a free [Supabase](https://supabase.com) project. Team members sign in with a
+link sent to their e-mail (no passwords), and only e-mails on the Team list can see anything.
+
+1. **Create the project.** On supabase.com: *Start your project* → sign in with GitHub → *New project*.
+   Name it `get-global-expansion`, pick the region closest to most of the team, and save the database
+   password somewhere safe (you will rarely need it).
+2. **Create the tables.** *SQL Editor* → *New query* → paste all of `supabase/schema.sql` → *Run*.
+3. **Make yourself the first admin.** In a new query, with your own e-mail:
+   ```sql
+   insert into members (email, role, name) values ('you@example.org', 'admin', 'Your name');
+   ```
+4. **Tell Supabase where the site lives.** *Authentication* → *URL Configuration*: set *Site URL* to
+   `https://sam0670.github.io/get-global-expansion/` and add the same address under *Redirect URLs*.
+5. **Connect the site.** *Project Settings* → *API Keys* (or *API*): copy the **Project URL** and the
+   **publishable / anon** key into `src/config.js`, then run `python build.py`. Both are meant to be
+   public: the database rules decide what each signed-in person can do.
+6. **Connect the robot.** In GitHub: *Settings* → *Secrets and variables* → *Actions* → *New repository
+   secret*: `SUPABASE_URL` (the Project URL) and `SUPABASE_SERVICE_ROLE_KEY` (the **secret** /
+   service_role key). **Never** put the secret key in a file or a chat: it bypasses every access rule.
+7. **First sign-in.** Open the site, type your e-mail, click the link you receive. The first time, the
+   site offers to copy the starting data into the empty database.
+
+Add the rest of the team on the site's **Team** page: *admin* manages the team, *editor* edits,
+*viewer* only reads.
+
+Supabase's built-in e-mail sender is limited to a few sign-in e-mails per hour, which is enough for a
+small team; for more, connect your own e-mail service under *Authentication* → *SMTP*.
