@@ -16,7 +16,7 @@
   // ---------- state ----------
   const storage = (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return localStorage; } catch { return null; } })();
   const store = createStore();          // Supabase when src/config.js is filled in, else this browser only
-  let state = { active: [], jur: [], dir: [], queue: [] };
+  let state = { active: [], jur: [], dir: [], queue: [], sources: [] };
   let lang = (storage && storage.getItem(LANG_KEY)) || guessLang();
   let globe = null;
   let screen = "loading";               // loading | login | noaccess | import | app
@@ -127,7 +127,8 @@
     if (h === "pipeline") return { name: "pipeline" };
     if (h.startsWith("directory")) {
       const q = new URLSearchParams(h.split("?")[1] || "");
-      return { name: "directory", tab: q.get("tab") === "paramasonic" ? "paramasonic" : "masonic", country: q.get("c") || "" };
+      const tab = ["paramasonic", "sources"].includes(q.get("tab")) ? q.get("tab") : "masonic";
+      return { name: "directory", tab, country: q.get("c") || "" };
     }
     if (h === "review") return { name: "review" };
     if (h === "team") return { name: "team" };
@@ -438,7 +439,10 @@
   // ---------- directory ----------
   const TERM_WARNING_DAYS = 45;
   const bodyById = id => state.dir.find(b => b.id === id);
-  const isRecognized = b => Object.values(b.recognition || {}).some(r => r.status === "listed");
+  // A recognition list counts only for the countries it was set to cover (none set = every country).
+  const sourceApplies = (s, iso) => !(s.countries || []).length || s.countries.includes(iso);
+  const sourcesFor = iso => (state.sources || []).filter(s => sourceApplies(s, iso));
+  const isRecognized = b => sourcesFor(b.country).some(s => ((b.recognition || {})[s.id] || {}).status === "listed");
   const pendingFor = b => state.queue.filter(i => i.status === "pending" && i.body_id === b.id);
   function pendingCount() { return state.queue.filter(i => i.status === "pending").length; }
   function termStatus(b) {
@@ -472,7 +476,7 @@
     const ts = termStatus(b);
     const L = b.leader || {}, C = b.contact || {};
     const pend = pendingFor(b).length;
-    const recs = Object.entries(b.recognition || {});
+    const recs = sourcesFor(b.country).map(s => [s, (b.recognition || {})[s.id] || { status: "unknown" }]);
     const icon = { listed: "✓", not_listed: "✗", unknown: "?" };
     return `
     <article class="bcard ${b.category === "masonic" ? (isRecognized(b) ? "b-ok" : "b-no") : ""}" id="b-${esc(b.id)}">
@@ -481,9 +485,9 @@
           <small class="muted">${esc(t("type." + b.type))} · ${esc(b.territory || t("national"))}</small></div>
       </div>
       ${b.category === "masonic" ? `<div>${safety(b)}</div>
-        <div class="recs">${recs.map(([src, r]) => {
-          const label = `${icon[r.status] || "?"} ${esc(src)}`;
-          const tip = `${esc(t("rec." + r.status))}${r.checked ? " · " + esc(fmtDate(r.checked)) : ""}`;
+        <div class="recs">${recs.length ? "" : `<span class="small muted">${esc(t("srcNoneHere"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></span>`}${recs.map(([src, r]) => {
+          const label = `${icon[r.status] || "?"} ${esc(src.id)}`;
+          const tip = `${esc(src.name)} · ${esc(t("rec." + r.status))}${r.checked ? " · " + esc(fmtDate(r.checked)) : ""}`;
           return r.source ? `<a class="rec rec-${r.status}" href="${esc(r.source)}" target="_blank" rel="noopener" title="${tip}">${label}</a>`
             : `<span class="rec rec-${r.status}" title="${tip}">${label}</span>`;
         }).join("")}</div>` : ""}
@@ -503,6 +507,7 @@
   }
 
   function directoryView(r) {
+    if (r.tab === "sources") return sourcesView();
     const inTab = state.dir.filter(b => b.category === r.tab);
     const countries = [...new Set(state.dir.map(b => b.country))].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
     const shown = r.country ? inTab.filter(b => b.country === r.country) : inTab;
@@ -518,6 +523,7 @@
         <div class="tabs">
           <a href="${link("masonic", r.country)}" class="${r.tab === "masonic" ? "on" : ""}">${esc(t("tab.masonic"))}</a>
           <a href="${link("paramasonic", r.country)}" class="${r.tab === "paramasonic" ? "on" : ""}">${esc(t("tab.paramasonic"))}</a>
+          <a href="#/directory?tab=sources">${esc(t("tab.sources"))}</a>
         </div>
         <select data-dir-country data-tab="${r.tab}">
           <option value="">${esc(t("allCountries"))}</option>
@@ -531,6 +537,125 @@
       }).join("") : `<p class="muted">${esc(t("noBodies"))}</p>`}
     </section>`;
   }
+
+  // ---------- recognition sources ----------
+  // Which official lists count, and for which countries. Edited by admins and editors.
+  const NOT_COUNTRIES = new Set(["EU", "EZ", "UN", "QO", "ZZ", "XA", "XB"]);
+  let allIsoCache = null;
+  function allCountryCodes() {
+    if (!allIsoCache) {
+      const names = (() => { try { return new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }); } catch { return null; } })();
+      const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", out = new Set(Object.values(NUM2ISO));
+      if (names) for (const a of A) for (const b of A) { const c = a + b; if (!NOT_COUNTRIES.has(c) && names.of(c)) out.add(c); }
+      out.add("XK");
+      allIsoCache = [...out];
+    }
+    return [...allIsoCache].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
+  }
+  const srcDrafts = {};   // unsaved edits, by source id ("" = the new-source form)
+  const draftOf = id => srcDrafts[id] || (srcDrafts[id] = id
+    ? JSON.parse(JSON.stringify(state.sources.find(s => s.id === id)))
+    : { id: "", name: "", url: "", countries: [], notes: "" });
+
+  function sourceForm(id) {
+    const d = draftOf(id), isNew = !id, ro = canEdit() ? "" : "disabled";
+    const chosen = new Set(d.countries);
+    return `
+    <form class="srcform ${isNew ? "srcnew" : ""}" data-src="${esc(id)}">
+      ${isNew ? `<h3>${esc(t("srcNew"))}</h3>` : `<div class="srchead"><h3><span class="rec rec-listed">${esc(d.id)}</span> ${esc(d.name)}</h3>
+        ${d.url ? `<a class="small" href="${esc(d.url)}" target="_blank" rel="noopener">${esc(t("srcOpen"))} ↗</a>` : `<span class="small warn-text">${esc(t("srcNoUrl"))}</span>`}</div>`}
+      <div class="srcgrid">
+        ${isNew ? `<label>${esc(t("srcCode"))}<input name="id" required maxlength="20" placeholder="GLCOL" value="${esc(d.id)}" ${ro}></label>` : ""}
+        <label>${esc(t("srcName"))}<input name="name" required value="${esc(d.name)}" ${ro}></label>
+        <label class="wide">${esc(t("srcUrl"))}<input name="url" type="url" placeholder="https://" value="${esc(d.url)}" ${ro}></label>
+        <div class="wide"><span class="lbl">${esc(t("srcCountries"))}</span>
+          <div class="cchips">
+            ${d.countries.length ? d.countries.map(c => `<span class="cchip">${esc(countryName(c))}${ro ? "" : ` <button type="button" class="link" data-src-uncountry="${esc(c)}" aria-label="${esc(t("srcRemove"))}">×</button>`}</span>`).join("")
+              : `<span class="cchip all">${esc(t("allCountries"))}</span>`}
+            ${ro ? "" : `<select data-src-country><option value="">${esc(t("srcAddCountry"))}</option>
+              ${allCountryCodes().filter(c => !chosen.has(c)).map(c => `<option value="${c}">${esc(countryName(c))}</option>`).join("")}</select>`}
+          </div></div>
+        <label class="wide">${esc(t("srcNotes"))}<textarea name="notes" rows="2" ${ro}>${esc(d.notes)}</textarea></label>
+      </div>
+      ${ro ? "" : `<div class="srcactions">
+        <button class="btn" type="submit">${esc(isNew ? t("srcAdd") : t("srcSave"))}</button>
+        ${isNew ? "" : `<button type="button" class="link danger" data-src-delete="${esc(id)}">${esc(t("srcDelete"))}</button>`}
+      </div>`}
+    </form>`;
+  }
+
+  function sourcesView() {
+    return `
+    <section class="dir">
+      <h1>${esc(t("dirTitle"))}</h1>
+      <div class="dir-tools"><div class="tabs">
+        <a href="#/directory?tab=masonic">${esc(t("tab.masonic"))}</a>
+        <a href="#/directory?tab=paramasonic">${esc(t("tab.paramasonic"))}</a>
+        <a href="#/directory?tab=sources" class="on">${esc(t("tab.sources"))}</a>
+      </div></div>
+      <p class="muted">${esc(t("srcIntro"))}</p>
+      <div class="srclist">${(state.sources || []).map(s => sourceForm(s.id)).join("")}</div>
+      ${canEdit() ? sourceForm("") : ""}
+    </section>`;
+  }
+
+  function rerenderKeepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+  const srcFormOf = el => el.closest("form.srcform");
+
+  document.addEventListener("input", ev => {
+    const form = srcFormOf(ev.target), name = ev.target.name;
+    if (!form || !canEdit() || !["id", "name", "url", "notes"].includes(name)) return;
+    draftOf(form.dataset.src)[name] = ev.target.value;
+  });
+  document.addEventListener("change", ev => {
+    const el = ev.target, form = srcFormOf(el);
+    if (!form || !el.hasAttribute("data-src-country") || !el.value || !canEdit()) return;
+    const d = draftOf(form.dataset.src);
+    if (!d.countries.includes(el.value)) d.countries.push(el.value);
+    rerenderKeepScroll();
+  });
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-src-uncountry], [data-src-delete]");
+    if (!el || !canEdit()) return;
+    if (el.dataset.srcUncountry) {
+      const d = draftOf(srcFormOf(el).dataset.src);
+      d.countries = d.countries.filter(c => c !== el.dataset.srcUncountry);
+      rerenderKeepScroll();
+      return;
+    }
+    const id = el.dataset.srcDelete;
+    if (!confirm(t("srcDeleteConfirm"))) return;
+    Promise.resolve(store.removeSource(id)).then(() => {
+      state.sources = state.sources.filter(s => s.id !== id);
+      delete srcDrafts[id];
+      rerenderKeepScroll();
+    }).catch(() => {});
+  });
+  document.addEventListener("submit", ev => {
+    const form = ev.target;
+    if (!form.matches || !form.matches("form.srcform")) return;
+    ev.preventDefault();
+    if (!canEdit()) return;
+    const key = form.dataset.src, d = draftOf(key);
+    const row = {
+      id: key || String(d.id || "").trim().toUpperCase(),
+      name: String(d.name || "").trim(), url: String(d.url || "").trim(),
+      countries: [...d.countries], notes: String(d.notes || "").trim()
+    };
+    if (!key) {
+      if (!/^[A-Z0-9-]{2,20}$/.test(row.id)) { toast(t("srcCodeBad")); return; }
+      if (state.sources.some(s => s.id === row.id)) { toast(t("srcCodeTaken")); return; }
+    }
+    if (!row.name) return;
+    const i = state.sources.findIndex(s => s.id === row.id);
+    const before = state.sources.slice();
+    if (i >= 0) state.sources[i] = row; else state.sources.push(row);
+    Promise.resolve(store.saveSource(row)).then(() => {
+      delete srcDrafts[key];
+      toast(t("srcSaved"));
+      rerenderKeepScroll();
+    }).catch(() => { state.sources = before; });
+  });
 
   // ---------- review queue ----------
   function reviewItem(i) {

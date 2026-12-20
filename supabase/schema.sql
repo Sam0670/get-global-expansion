@@ -85,6 +85,9 @@ create table if not exists public.recognition_sources (
   name  text not null,
   url   text not null default ''
 );
+-- Which countries a source applies to (empty = every country), and why.
+alter table public.recognition_sources add column if not exists countries text[] not null default '{}';
+alter table public.recognition_sources add column if not exists notes text not null default '';
 
 create table if not exists public.review_items (
   id              text primary key,
