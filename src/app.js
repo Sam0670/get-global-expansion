@@ -549,9 +549,11 @@
   function directoryView(r) {
     if (r.tab === "sources") return sourcesView();
     const inTab = state.dir.filter(b => b.category === r.tab);
+    // Countries with something to show first, then every other country.
     const tabSources = new Set((state.sources || []).filter(s => isOrg(s) === (r.tab === "paramasonic")).map(s => s.id));
-    const countries = [...new Set([...state.dir.filter(b => b.category === r.tab).map(b => b.country),
-      ...(state.entries || []).filter(e => tabSources.has(e.source_id)).map(e => e.country).filter(Boolean)])].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
+    const withData = new Set([...state.dir.filter(b => b.category === r.tab).map(b => b.country),
+      ...(state.entries || []).filter(e => tabSources.has(e.source_id)).map(e => e.country).filter(Boolean)]);
+    const countries = allCountryCodes();
     const shown = r.country ? inTab.filter(b => b.country === r.country) : inTab;
     const groups = [...new Set(shown.map(b => b.country))].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
     const link = (tab, c) => `#/directory?tab=${tab}${c ? "&c=" + c : ""}`;
@@ -569,7 +571,8 @@
         </div>
         <select data-dir-country data-tab="${r.tab}">
           <option value="">${esc(t("allCountries"))}</option>
-          ${countries.map(c => `<option value="${c}" ${c === r.country ? "selected" : ""}>${esc(countryName(c))}</option>`).join("")}
+          ${withData.size ? `<optgroup label="${esc(t("withData"))}">${countries.filter(c => withData.has(c)).map(c => `<option value="${c}" ${c === r.country ? "selected" : ""}>${esc(countryName(c))}</option>`).join("")}</optgroup>` : ""}
+          <optgroup label="${esc(t("allCountries"))}">${countries.filter(c => !withData.has(c)).map(c => `<option value="${c}" ${c === r.country ? "selected" : ""}>${esc(countryName(c))}</option>`).join("")}</optgroup>
         </select>
       </div>
       ${r.tab === "masonic" ? listsBlock(r.country) : orgsBlock(r.country)}
@@ -612,11 +615,12 @@
     const orgs = (state.sources || []).filter(isOrg);
     if (!orgs.length) return "";
     if (!iso) {
-      const mapped = orgs.filter(s => entriesOf(s.id).length);
-      return mapped.length ? `<div class="lists"><h2>${esc(t("orgsTitle"))}</h2><ul class="lrows">${mapped.map(s => {
+      return `<div class="lists"><h2>${esc(t("orgsTitle"))}</h2><ul class="lrows">${orgs.map(s => {
         const cs = [...new Set(entriesOf(s.id).map(e => e.country))];
-        return `<li><span><strong>${esc(s.name)}</strong> <small class="muted">${esc(t("orgsIn").replace("{n}", cs.length))}: ${cs.map(c => esc(countryName(c))).join(", ")}</small></span></li>`;
-      }).join("")}</ul></div>` : "";
+        return `<li><span><strong>${esc(s.name)}</strong> <small class="muted">${cs.length
+          ? `${esc(t("orgsIn").replace("{n}", cs.length))}: ${cs.map(c => `<a href="#/directory?tab=paramasonic&c=${c}">${esc(countryName(c))}</a>`).join(", ")}`
+          : esc(t("orgsWaiting"))}</small></span></li>`;
+      }).join("")}</ul></div>`;
     }
     const here = orgsFor(iso);
     const mine = state.dir.filter(b => b.country === iso && b.category === "paramasonic");
