@@ -24,6 +24,8 @@ jobs:
         env:
           # Optional. Without this secret the robot still runs, with AI extraction off.
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}      # optional: weekly web search
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}    # optional alternative to Brave
           # The shared database. Without these two secrets the robot uses the JSON files in data/.
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

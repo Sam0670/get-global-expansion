@@ -42,6 +42,10 @@ It **never changes the directory by itself**. Every week it adds suggestions to 
   the recognized bodies; and a body of the directory that left or joined a list becomes a suggestion;
 - with an Anthropic API key (repository secret `ANTHROPIC_API_KEY`): who the leader is now and the
   official contact, read from the changed page, with the sentence quoted as evidence.
+- bodies found by research (`data/candidates.json`) enter the queue once;
+- optional web search (secret `BRAVE_API_KEY` or `TAVILY_API_KEY`): for each place under study it
+  searches "Grand Lodge", "DeMolay" and "Rainbow Girls" plus the place, and each new link becomes a
+  "web lead" in the review queue (`robot/websearch.py`; at most 25 places, about 75 searches, a week).
 
 Run it by hand:
 

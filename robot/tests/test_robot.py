@@ -346,3 +346,50 @@ def test_research_candidates_enter_the_queue_once(data_dir, tmp_path):
     (d / "review_queue.json").write_text(json.dumps(q))
     r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}), candidates=cand)
     assert r.run() == []
+
+
+def test_web_leads_for_places_under_study(data_dir):
+    d = data_dir([])
+    (d / "jurisdictions.json").write_text(json.dumps({"jurisdictions": [
+        {"id": "bo", "iso": "BO", "sub": None, "status": "study"},
+        {"id": "gb-sct", "iso": "GB", "sub": {"en": "Scotland"}, "status": "study"},
+        {"id": "py", "iso": "PY", "sub": None, "status": "paused"}]}))
+    asked = []
+
+    def search(q):
+        asked.append(q)
+        return [{"title": "GL", "url": "https://gl.test/", "snippet": "s"},          # same link for every query
+                {"title": q, "url": "https://x.test/" + q.replace(" ", "-"), "snippet": ""},
+                {"title": "bad", "url": "javascript:x", "snippet": ""}]
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}), search=search)
+    r.run()
+    assert len(asked) == 6                                   # 2 places under study x 3 topics; paused skipped
+    assert "Grand Lodge freemasons Scotland, United Kingdom official" in asked
+    leads = [i for i in r.added if i["kind"] == "web_lead"]
+    assert len(leads) == 7                                   # gl.test once + 6 distinct links
+    assert {i["payload"]["country"] for i in leads} == {"BO", "GB"}
+    # next week: the same links are not suggested again
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}), search=search)
+    r.run()
+    assert [i for i in r.added if i["kind"] == "web_lead"] == []
+
+
+def test_web_search_failure_keeps_what_was_found(data_dir):
+    d = data_dir([])
+    (d / "jurisdictions.json").write_text(json.dumps({"jurisdictions": [
+        {"id": "bo", "iso": "BO", "sub": None, "status": "study"}]}))
+    calls = []
+
+    def search(q):
+        calls.append(q)
+        if len(calls) > 1:
+            raise RuntimeError("429 quota")
+        return [{"title": "t", "url": "https://gl.test/a", "snippet": ""}]
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}), search=search)
+    r.run()
+    assert [i["evidence_url"] for i in r.added] == ["https://gl.test/a"]
+
+
+def test_web_lead_id_ignores_www_and_slash():
+    import websearch
+    assert websearch.lead_id("http://www.gl.test/a/") == websearch.lead_id("https://gl.test/a")

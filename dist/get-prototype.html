@@ -906,6 +906,28 @@ window.CANDIDATES = {
         "contact": {},
         "note": "DeMolay International's official jurisdictions page lists it (seen through a web search: the site blocks robots, so the robot cannot check it every week). Wikipedia says Greece is affiliated to the Romania jurisdiction: confirm."
       }
+    },
+    {
+      "id": "research-20261221-22",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://www.gob.org.br/wp-content/uploads/Informativo-GOB-JUNTO-DE-VOC%C3%8A-%E2%80%93-Edi%C3%A7%C3%A3o-n.-177-de-18-de-abril-de-2023.pdf",
+      "evidence_quote": "",
+      "body": {
+        "name": "Ação Paramaçônica Juvenil (APJ)",
+        "country": "BR",
+        "category": "paramasonic",
+        "type": "apj",
+        "aliases": [
+          "APJ",
+          "Ação Paramaçônica Juvenil do Grande Oriente do Brasil"
+        ],
+        "territory": "",
+        "website": "https://www.gob.org.br/",
+        "leader": {},
+        "contact": {},
+        "note": "Youth body created by the Grande Oriente do Brasil (GOB) on 15 April 1983, per GOB newsletter no. 177 (2023). Brazil only; no APJ website of its own was found, so contact goes through GOB's Secretaria Geral de Entidades Paramaçônicas. National leader not found."
+      }
     }
   ]
 }
@@ -1812,6 +1834,15 @@ Object.assign(I18N.es, { orgsIn1: "en 1 país" });
 Object.assign(I18N.en, { edit: "Edit", editBody: "Edit body", cancel: "Cancel", bName: "Name", bType: "Type", bTerritory: "Territory (blank = national)", bAliases: "Other names", bAliasesHelp: "Other names: separate with ; (they help match the body with the recognition lists).", bWatch: "Page that names the leader (the robot watches it)", bLeaderTitle: "Leader's title", bLeaderName: "Leader's name", bTermStart: "Term starts", bTermEnd: "Term ends", bDelete: "Delete body", bDeleteConfirm: "Delete this body from the directory?" });
 Object.assign(I18N.pt, { edit: "Editar", editBody: "Editar potência", cancel: "Cancelar", bName: "Nome", bType: "Tipo", bTerritory: "Território (vazio = nacional)", bAliases: "Outros nomes", bAliasesHelp: "Outros nomes: separe com ; (ajudam a reconhecer a potência nas listas de reconhecimento).", bWatch: "Página que mostra o dirigente (o robô vigia)", bLeaderTitle: "Cargo do dirigente", bLeaderName: "Nome do dirigente", bTermStart: "Início do mandato", bTermEnd: "Fim do mandato", bDelete: "Excluir potência", bDeleteConfirm: "Excluir esta potência do diretório?" });
 Object.assign(I18N.es, { edit: "Editar", editBody: "Editar cuerpo", cancel: "Cancelar", bName: "Nombre", bType: "Tipo", bTerritory: "Territorio (vacío = nacional)", bAliases: "Otros nombres", bAliasesHelp: "Otros nombres: separe con ; (ayudan a reconocer el cuerpo en las listas de reconocimiento).", bWatch: "Página que muestra al dirigente (el robot la vigila)", bLeaderTitle: "Cargo del dirigente", bLeaderName: "Nombre del dirigente", bTermStart: "Inicio del mandato", bTermEnd: "Fin del mandato", bDelete: "Eliminar cuerpo", bDeleteConfirm: "¿Eliminar este cuerpo del directorio?" });
+Object.assign(I18N.en, { "kind.web_lead": "Web lead", "src.web_search": "robot's web search", "lead.masonic": "Grand Lodge", "lead.demolay": "DeMolay", "lead.rainbow": "Rainbow",
+  leadQuery: "search", leadHelp: "Found by a web search: open the link and check it. If it is useful, add what you learn to the directory or to the country's notes.",
+  leadKeep: "Useful", leadDismiss: "Not useful", "lead.accepted": "Marked useful", "lead.rejected": "Dismissed" });
+Object.assign(I18N.pt, { "kind.web_lead": "Pista da internet", "src.web_search": "busca do robô na internet", "lead.masonic": "Grande Loja", "lead.demolay": "DeMolay", "lead.rainbow": "Arco-Íris",
+  leadQuery: "busca", leadHelp: "Encontrado numa busca na internet: abra o link e confira. Se servir, coloque o que descobrir no diretório ou nas notas do país.",
+  leadKeep: "Útil", leadDismiss: "Não serve", "lead.accepted": "Marcado como útil", "lead.rejected": "Descartado" });
+Object.assign(I18N.es, { "kind.web_lead": "Pista de internet", "src.web_search": "búsqueda del robot en internet", "lead.masonic": "Gran Logia", "lead.demolay": "DeMolay", "lead.rainbow": "Arcoíris",
+  leadQuery: "búsqueda", leadHelp: "Encontrado en una búsqueda en internet: abra el enlace y verifíquelo. Si sirve, agregue lo que aprenda al directorio o a las notas del país.",
+  leadKeep: "Útil", leadDismiss: "No sirve", "lead.accepted": "Marcado como útil", "lead.rejected": "Descartado" });
 
 </script>
   <script>
@@ -3262,8 +3293,44 @@ window.createStore = function () {
     const y = window.scrollY; render(); window.scrollTo(0, y);
   });
 
+  // A link found by the robot's web search, for a place under study. A person opens it and decides.
+  function webLeadItem(i) {
+    const p = i.payload || {};
+    const resolved = i.status !== "pending";
+    const jur = state.jur.find(j => j.id === p.jurisdiction);
+    let host = "";
+    try { host = new URL(i.evidence_url).hostname.replace(/^www\./, ""); } catch (e) { /* bad link */ }
+    return `
+    <article class="ritem ${resolved ? "done" : ""} rk-web_lead" data-item="${esc(i.id)}">
+      <header>
+        <span class="rkind">${esc(t("kind.web_lead"))} · ${esc(t("lead." + (p.topic || "masonic")))}</span>
+        <span class="muted small">${esc(t("createdOn"))} ${esc(fmtDate(i.created))} · ${esc(t("src.web_search"))}</span>
+      </header>
+      <h3><a href="${esc(i.evidence_url)}" target="_blank" rel="noopener">${esc(p.title || i.evidence_url)} ↗</a>
+        <small class="muted">${esc(host)}</small></h3>
+      <p class="small muted">${jur ? `<a href="#/j/${esc(jur.id)}">${esc(jurTitle(jur))}</a>` : esc(countryName(p.country))} · ${esc(t("leadQuery"))}: “${esc(p.query || "")}”</p>
+      ${i.evidence_quote ? `<blockquote>${esc(i.evidence_quote)}</blockquote>` : ""}
+      ${resolved ? `<p class="small muted">${esc(t("lead." + i.status))} · ${esc(fmtDate(i.resolved || i.created))}</p>`
+        : `<p class="small muted">${esc(t("leadHelp"))}</p>
+          <div class="ractions"><button class="btn" data-lead-keep="${esc(i.id)}">${esc(t("leadKeep"))}</button>
+            <button class="btn ghost" data-lead-dismiss="${esc(i.id)}">${esc(t("leadDismiss"))}</button></div>`}
+    </article>`;
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-lead-keep], [data-lead-dismiss]");
+    if (!el || !canEdit()) return;
+    const i = state.queue.find(x => x.id === (el.dataset.leadKeep || el.dataset.leadDismiss));
+    if (!i) return;
+    i.status = el.dataset.leadKeep ? "accepted" : "rejected";
+    i.resolved = today();
+    store.saveItem(i);
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
   function reviewItem(i) {
     if (i.kind === "new_body") return newBodyItem(i);
+    if (i.kind === "web_lead") return webLeadItem(i);
     const b = bodyById(i.body_id);
     if (!b) return "";
     const isProposal = i.proposed != null;
