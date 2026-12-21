@@ -616,10 +616,14 @@
     if (!orgs.length) return "";
     if (!iso) {
       return `<div class="lists"><h2>${esc(t("orgsTitle"))}</h2><ul class="lrows">${orgs.map(s => {
-        const cs = [...new Set(entriesOf(s.id).map(e => e.country))];
+        const fromRobot = [...new Set(entriesOf(s.id).map(e => e.country))];
+        const fromDir = [...new Set(state.dir.filter(b => b.category === "paramasonic" && b.type === (ORG_TYPE[s.org] || "other")).map(b => b.country))];
+        const cs = fromRobot.length ? fromRobot : fromDir;
+        const pend = state.queue.filter(i => i.status === "pending" && i.kind === "new_body" && (i.payload || {}).type === (ORG_TYPE[s.org] || "other")).length;
+        const why = !s.checked ? t("orgsWaiting") : fromRobot.length ? "" : t(s.map_status === "unreachable" ? "orgsBlocked" : "orgsNotRead");
         return `<li><span><strong>${esc(s.name)}</strong> <small class="muted">${cs.length
-          ? `${esc(t("orgsIn").replace("{n}", cs.length))}: ${cs.map(c => `<a href="#/directory?tab=paramasonic&c=${c}">${esc(countryName(c))}</a>`).join(", ")}`
-          : esc(t("orgsWaiting"))}</small></span></li>`;
+          ? `${esc(t(cs.length === 1 ? "orgsIn1" : "orgsIn").replace("{n}", cs.length))}: ${cs.map(c => `<a href="#/directory?tab=paramasonic&c=${c}">${esc(countryName(c))}</a>`).join(", ")}${fromRobot.length ? "" : " · " + esc(t("orgsFromDir"))}`
+          : ""}${why ? `<br>${esc(why)}` : ""}${pend ? ` · <a href="#/review">${pend} ${esc(t("orgsPending"))} →</a>` : ""}</small></span></li>`;
       }).join("")}</ul></div>`;
     }
     const here = orgsFor(iso);
@@ -632,7 +636,9 @@
         const mapped = entriesOf(s.id).length > 0;
         const named = es.filter(e => e.name);
         const link = s.found_url || s.url || s.site;
-        const status = !mapped ? `<span class="small muted">${esc(t("orgsWaiting"))}</span>`
+        const inDirHere = mine.find(b => b.type === (ORG_TYPE[s.org] || "other"));
+        const status = !mapped ? (inDirHere ? `<span class="rec rec-listed">✓ ${esc(t("orgsPresent"))}</span>`
+            : `<span class="small muted">${esc(t(!s.checked ? "orgsWaiting" : s.map_status === "unreachable" ? "orgsBlocked" : "orgsNotRead"))}</span>`)
           : es.length ? `<a class="rec rec-listed" href="${esc(link)}" target="_blank" rel="noopener">✓ ${esc(t("orgsPresent"))}</a>`
           : `<span class="rec rec-not_listed">✗ ${esc(t("orgsAbsent"))}</span>`;
         const inDir = mine.find(b => b.type === (ORG_TYPE[s.org] || "other"));
@@ -738,12 +744,12 @@
     const es = entriesOf(s.id);
     const when = s.checked ? ` · ${esc(t("srcChecked"))} ${esc(fmtDate(s.checked))}` : "";
     let line;
-    if (!s.checked) line = `<p class="srcstat wait">⏳ ${esc(t((s.url || s.site) ? "srcWaiting" : "srcNoUrl"))}</p>`;
-    else if (s.map_status === "ok" || (es.length && s.map_status !== "shrunk")) line = `<p class="srcstat ok">✓ ${esc(t(isOrg(s) ? "srcFoundOrg" : "srcFound").replace("{n}", es.length).replace("{c}", new Set(es.map(e => e.country).filter(Boolean)).size))}
+    if (!s.checked) line = `<p class="srcstat st-wait">⏳ ${esc(t((s.url || s.site) ? "srcWaiting" : "srcNoUrl"))}</p>`;
+    else if (s.map_status === "ok" || (es.length && s.map_status !== "shrunk")) line = `<p class="srcstat st-ok">✓ ${esc(t(isOrg(s) ? "srcFoundOrg" : "srcFound").replace("{n}", es.length).replace("{c}", new Set(es.map(e => e.country).filter(Boolean)).size))}
       ${s.found_url ? `<a href="${esc(s.found_url)}" target="_blank" rel="noopener">${esc(t("srcOpen"))} ↗</a>` : ""}${when}</p>`;
-    else if (s.map_status === "shrunk") line = `<p class="srcstat warn">⚠️ ${esc(t("srcShrunk"))}${when}</p>`;
-    else if (s.map_status === "unreachable") line = `<p class="srcstat warn">⚠️ ${esc(t("srcUnreachable"))}${when}</p>`;
-    else line = `<p class="srcstat warn">⚠️ ${esc(t("srcNotFound"))}${when}</p>`;
+    else if (s.map_status === "shrunk") line = `<p class="srcstat st-warn">⚠️ ${esc(t("srcShrunk"))}${when}</p>`;
+    else if (s.map_status === "unreachable") line = `<p class="srcstat st-warn">⚠️ ${esc(t(isOrg(s) ? "srcBlockedOrg" : "srcUnreachable"))}${when}</p>`;
+    else line = `<p class="srcstat st-warn">⚠️ ${esc(t("srcNotFound"))}${when}</p>`;
     if (!es.length) return line;
     const byCountry = {};
     for (const e of es) (byCountry[e.country] = byCountry[e.country] || []).push(e);
