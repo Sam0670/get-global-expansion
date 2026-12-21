@@ -480,3 +480,12 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
   .pdoc + .pdoc .pcover { break-before: page; }
   .ptable tr, .pstage { break-inside: avoid; }
 }
+.xblock { margin-top: 18px; }
+.xblock textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.xblock.overall .dfields { margin-bottom: 8px; }
+.detail.locked .xblock select, .detail.locked .xblock textarea { pointer-events: none; opacity: .6; }
+.poverall { display: flex; gap: 28px; align-items: center; background: #f6f4fb; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px; color: #6b6880; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.poverall > div { display: flex; gap: 10px; align-items: center; }
+.poverall strong { color: #1d1a2b; font-size: 14px; }
+.pbig { font-size: 34px; font-weight: 800; color: #6b3fa8; line-height: 1; }
+.pbig small { font-size: 14px; color: #8a84a6; }
