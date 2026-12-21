@@ -21,12 +21,18 @@ window.createStore = function () {
         state = state || makeSeedState();
         if (!state.sources) state.sources = seedSources(); // saved before sources existed
         if (!state.entries) state.entries = JSON.parse(JSON.stringify((window.RECOGNITION_ENTRIES || {}).entries || []));
+        state.jur.forEach(j => { if (j.assignee === undefined) j.assignee = ""; });
+        state.prestudies = JSON.parse(JSON.stringify((window.PRESTUDIES || {}).prestudies || []));
+        state.members = [];
         return state;
       },
       reset() { state = makeSeedState(); saveAll(); return state; },
       saveJur: saveAll, addLog: saveAll, saveBody: saveAll, saveItem: saveAll,
       saveSource: async () => saveAll(), removeSource: async () => saveAll(),
       removeBody: saveAll,
+      createJur: async () => saveAll(), removeJur: async () => saveAll(),
+      // Demo mode keeps no files: only the extracted text is used.
+      uploadDoc: async () => null, listDocs: async () => [], docUrl: async () => null,
       pending: () => false
     };
   }
@@ -64,8 +70,9 @@ window.createStore = function () {
   const jurRow = j => ({
     id: j.id, iso: j.iso, sub: j.sub, status: j.status, stage: j.stage, lat: j.lat, lon: j.lon,
     deputy: j.deputy || "", paused: j.paused || "", cps: j.cps, feas: j.feas,
-    updated: j.updated, updated_by: me
+    ...(hasAssignee ? { assignee: j.assignee || "" } : {}), updated: j.updated, updated_by: me
   });
+  let hasAssignee = true;   // false until the database has the 2026-12 columns (supabase/schema.sql)
   const BODY_FIELDS = ["id", "example", "country", "category", "type", "name", "aliases", "territory", "website",
     "watch_url", "leader", "contact", "recognition", "verified"];
   const ITEM_FIELDS = ["id", "example", "created", "body_id", "kind", "field", "current", "proposed",
@@ -102,21 +109,25 @@ window.createStore = function () {
     async signOut() { await sb.auth.signOut(); },
 
     async load() {
-      const [active, jur, log, dir, queue, sources, entries] = await Promise.all([
+      const [active, jur, log, dir, queue, sources, entries, prestudies, members] = await Promise.all([
         run(sb.from("active_countries").select("iso"), "load"),
         run(sb.from("jurisdictions").select("*"), "load"),
         run(sb.from("activity_log").select("jurisdiction_id,date,text,key,author,created_at").order("created_at"), "load"),
         run(sb.from("bodies").select("*"), "load"),
         run(sb.from("review_items").select("*").order("created"), "load"),
         run(sb.from("recognition_sources").select("*").order("id"), "load"),
-        allRows(() => sb.from("recognition_entries").select("source_id,country,name,first_seen").order("source_id").order("country").order("name"))
+        allRows(() => sb.from("recognition_entries").select("source_id,country,name,first_seen").order("source_id").order("country").order("name")),
+        // tables added later: an older database without them still loads
+        sb.from("prestudies").select("*").then(r => r.data || []),
+        sb.from("members").select("email,name,role").order("email").then(r => r.data || [])
       ]);
+      hasAssignee = !jur.length || "assignee" in jur[0];
       return {
         active: active.map(r => r.iso),
         jur: jur.map(r => ({ ...r, log: log.filter(l => l.jurisdiction_id === r.id).map(l => ({ date: l.date, text: l.text, key: l.key, author: l.author })) })),
         dir, queue,
         sources: sources.map(r => ({ ...r, countries: r.countries || [], notes: r.notes || "", url: r.url || "", site: r.site || "" })),
-        entries
+        entries, prestudies, members
       };
     },
 
@@ -137,11 +148,33 @@ window.createStore = function () {
       inFlight++;
       timers[j.id] = setTimeout(() => {
         inFlight--;
-        run(sb.from("jurisdictions").upsert(jurRow(j)), "save").catch(() => {});
+        // update, not upsert: the person responsible may change the row but not create one
+        const { id, ...row } = jurRow(j);
+        run(sb.from("jurisdictions").update(row).eq("id", id).select("id"), "save")
+          .then(rows => { if (!rows.length) onError("save", new Error("no permission for this country")); })
+          .catch(() => {});
       }, 700);
     },
     addLog(j, entry) {
       return run(sb.from("activity_log").insert({ jurisdiction_id: j.id, date: entry.date, text: entry.text }), "save").catch(() => {});
+    },
+    // Admins only (the database refuses anyone else).
+    createJur(j) { return run(sb.from("jurisdictions").insert(jurRow(j)), "save"); },
+    removeJur(id) { return run(sb.from("jurisdictions").delete().eq("id", id), "save"); },
+    // Original study files: private bucket "documents", one folder per jurisdiction.
+    async uploadDoc(jid, file) {
+      const safe = file.name.normalize("NFD").replace(/[^\w.-]+/g, "_").slice(-80);
+      const path = `${jid}/${new Date().toISOString().slice(0, 10)}_${Math.random().toString(36).slice(2, 6)}_${safe}`;
+      await run(sb.storage.from("documents").upload(path, file, { contentType: file.type || undefined }), "save");
+      return path;
+    },
+    async listDocs(jid) {
+      const { data } = await sb.storage.from("documents").list(jid, { sortBy: { column: "name", order: "desc" } });
+      return (data || []).filter(f => f.name && !f.name.startsWith(".")).map(f => ({ name: f.name, path: `${jid}/${f.name}` }));
+    },
+    async docUrl(path) {
+      const { data } = await sb.storage.from("documents").createSignedUrl(path, 600);
+      return data && data.signedUrl;
     },
     saveBody(b) { return run(sb.from("bodies").upsert(pick(b, BODY_FIELDS)), "save").catch(() => {}); },
     removeBody(id) { return run(sb.from("bodies").delete().eq("id", id), "save").catch(() => {}); },

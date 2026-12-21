@@ -31,6 +31,23 @@ changes are saved only in that browser.
 | `.github/workflows/robot.yml` | Runs the robot every Monday on GitHub Actions |
 | `build.py` | Rebuilds `dist/get-prototype.html` (`python build.py`) |
 
+## Studies: who edits, pre-studies, documents, PDF
+
+- **Person responsible.** An admin names one team member per country (on the country page, or when adding a
+  country on the Pipeline page). Only the admins and that person can change the country; the rest of the team reads it.
+- **Pre-study.** A country can start as a pre-study. `data/prestudies.json` holds drafts per feasibility area,
+  each with its sources, compiled from public information; the robot copies them to the database. On the country
+  page each area shows the draft, what the site already knows (official languages and currency from CLDR, the
+  Grand Lodges on the recognition lists), and links found by the robot's web search. The person responsible
+  copies what holds into the notes and completes it.
+- **Importing existing studies.** *Pipeline → Import study documents* (or *Import document* on a country) reads
+  PDF, Word (.docx) or text files in the browser (`src/docs.js`, with pdf.js and mammoth from `vendor/`),
+  splits them by headings, guesses the area of each part and any rating written in it. Nothing is saved until a
+  person checks the guesses and clicks *Import*. The original file is kept in the private storage bucket `documents`.
+- **PDF.** *PDF* on a country, or *All studies (PDF)* on the Pipeline page, opens a print layout with the GET logo
+  (`src/logo.js`); the browser's *Save as PDF* makes the file, to keep in Drive or send to someone outside the
+  site. *Data backup (JSON)* downloads everything the team can read.
+
 ## The robot
 
 It **never changes the directory by itself**. Every week it adds suggestions to the review queue:

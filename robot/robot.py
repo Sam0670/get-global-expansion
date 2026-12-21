@@ -233,7 +233,10 @@ class JsonStore:
         """Jurisdictions under study: [{"id", "iso", "sub"}]. The JSON files have none unless jurisdictions.json exists."""
         path = self.data_dir / "jurisdictions.json"
         rows = load_json(path).get("jurisdictions", []) if path.exists() else []
-        return [r for r in rows if r.get("status") == "study"]
+        return [r for r in rows if r.get("status") in ("study", "prestudy")]
+
+    def save_prestudies(self, rows: list[dict]) -> None:
+        pass  # the site reads data/prestudies.json directly
 
     def save(self, queue: dict, new_items: list[dict], state: dict, mapped: Optional[dict] = None) -> None:
         save_json(self.data_dir / "review_queue.json", queue)
@@ -302,7 +305,11 @@ class SupabaseStore:
         return found
 
     def places(self) -> list[dict]:
-        return self._get("jurisdictions?select=id,iso,sub,status&status=eq.study&order=id")
+        return self._get("jurisdictions?select=id,iso,sub,status&status=in.(study,prestudy)&order=id")
+
+    def save_prestudies(self, rows: list[dict]) -> None:
+        if rows:
+            self._post("prestudies?on_conflict=iso", rows, "resolution=merge-duplicates,return=minimal")
 
     def save(self, queue: dict, new_items: list[dict], state: dict, mapped: Optional[dict] = None) -> None:
         if new_items:
@@ -329,7 +336,8 @@ class Robot:
                  fetch: Callable[[str], tuple[Optional[str], Optional[str]]] = fetch_text,
                  extractor: Optional[Callable[[dict, str], Optional[dict]]] = None,
                  fetch_bytes: Callable[[str], tuple[Optional[bytes], str]] = fetch_raw,
-                 candidates: Optional[Path] = None, search: Optional[websearch.Search] = None):
+                 candidates: Optional[Path] = None, search: Optional[websearch.Search] = None,
+                 prestudies: Optional[Path] = None):
         self.store = store if hasattr(store, "load") else JsonStore(store)  # a folder path still works
         self.today = today
         self.fetch = fetch
@@ -337,6 +345,7 @@ class Robot:
         self.fetch_bytes = fetch_bytes
         self.candidates = candidates  # data/candidates.json: bodies found by research
         self.search = search          # optional web search (websearch.py)
+        self.prestudies = prestudies  # data/prestudies.json: drafts compiled from public sources
         self.directory, self.sources, self.queue, self.state, self.entries = self.store.load()
         self.mapped: dict[str, dict] = {}
         self.state.setdefault("pages", {})
@@ -521,7 +530,10 @@ class Robot:
         found: list[dict] = []
         for p in chosen:
             place = self.place_name(p)
-            for topic, q in websearch.QUERIES:
+            queries = [(t, q, "masonic") for t, q in websearch.QUERIES]
+            if p.get("status") == "prestudy":
+                queries += [(a, q, a) for a, q in websearch.PRESTUDY_QUERIES]
+            for topic, q, area in queries:
                 query = q.format(place=place)
                 try:
                     results = self.search(query)
@@ -531,7 +543,7 @@ class Robot:
                     return
                 for r in results:
                     if r.get("url", "").startswith("http"):
-                        found.append({"id": websearch.lead_id(r["url"]), "place": p, "topic": topic,
+                        found.append({"id": websearch.lead_id(r["url"]), "place": p, "topic": topic, "area": area,
                                       "query": query, **r})
         self._add_leads(found)
 
@@ -545,7 +557,8 @@ class Robot:
                     "field": None, "current": None, "proposed": None, "evidence_url": f["url"],
                     "evidence_quote": (f.get("snippet") or "")[:500], "source": "web_search", "status": "pending",
                     "payload": {"title": f.get("title", "")[:300], "country": f["place"]["iso"],
-                                "jurisdiction": f["place"]["id"], "topic": f["topic"], "query": f["query"]}}
+                                "jurisdiction": f["place"]["id"], "topic": f["topic"], "area": f["area"],
+                                "query": f["query"]}}
             self.queue["items"].append(item)
             self.added.append(item)
             log.info("web lead: %s (%s)", f["url"], f["query"])
@@ -562,6 +575,12 @@ class Robot:
             self.import_candidates(self.candidates)
         if self.search:
             self.web_leads()
+        if self.prestudies and self.prestudies.exists():
+            rows = [{"iso": x["iso"], "areas": x.get("areas", {}), "summary": x.get("summary", ""),
+                     "updated": x.get("updated") or self.today.isoformat()}
+                    for x in load_json(self.prestudies).get("prestudies", [])]
+            self.store.save_prestudies(rows)
+            log.info("pre-studies: %d", len(rows))
         self.store.save(self.queue, self.added, self.state, self.mapped)
         return self.added
 
@@ -582,7 +601,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     log.info("storage: %s", "database (Supabase)" if url and key else f"JSON files in {args.data}")
     robot = Robot(store, today, extractor=make_ai_extractor() if use_ai else None,
                   candidates=Path(__file__).resolve().parent.parent / "data" / "candidates.json",
-                  search=websearch.from_env())
+                  search=websearch.from_env(),
+                  prestudies=Path(__file__).resolve().parent.parent / "data" / "prestudies.json")
     log.info("web search %s", "on" if robot.search else "off (no BRAVE_API_KEY / TAVILY_API_KEY)")
     added = robot.run()
     log.info("%d new suggestion(s)", len(added))

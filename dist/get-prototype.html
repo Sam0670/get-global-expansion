@@ -39,11 +39,8 @@ button { font: inherit; cursor: pointer; }
   background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 10;
 }
 .brand { display: flex; align-items: center; gap: 12px; color: #fff; text-decoration: none; }
-.brand-mark {
-  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-  background: conic-gradient(from 200deg, #9b6bdf, #f0ad3a, #9b6bdf); font-weight: 800; font-size: .8rem;
-  letter-spacing: .04em; color: var(--navy); box-shadow: inset 0 0 0 3px var(--navy);
-}
+.brand-mark { display: grid; place-items: center; width: 48px; height: 48px; }
+.brand-mark svg { display: block; }
 .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
 .brand-text small { color: #b8bfd6; font-size: .78rem; }
 .nav { display: flex; gap: 4px; margin-left: auto; }
@@ -306,14 +303,36 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #c9b6ea; b
 .me .link { color: #fff; }
 
 /* read-only users: editing controls look and act disabled */
-.readonly .detail select, .readonly .detail input, .readonly .detail textarea,
-.readonly .cp, .readonly .rb, .readonly .logform, .readonly .ractions, .readonly .rform { pointer-events: none; opacity: .55; }
+.readonly .ractions, .readonly .rform { pointer-events: none; opacity: .55; }
+/* a country only its person responsible and the admins can change */
+.detail.locked .dhead select, .detail.locked .dhead input, .detail.locked .feas textarea,
+.detail.locked .cp, .detail.locked .rb { pointer-events: none; opacity: .6; }
+.lockmsg { background: #f1edf8; border: 1px solid #ddd2f0; border-radius: 10px; padding: 8px 12px; font-size: 14px; margin: 8px 0 0; }
+.prenote { background: #eaf3fc; border: 1px solid #c7def5; border-radius: 10px; padding: 10px 14px; font-size: 14px; }
+.dtop { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.dactions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.btn.danger { color: #b3261e; border-color: #e7b9b5; }
+.mine { color: #d4a017; }
+.extras { margin-top: 8px; display: grid; gap: 6px; }
+.xlabel { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #5b4a86; }
+.facts { background: #f6f4fb; border-radius: 8px; padding: 6px 10px; }
+.facts ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+details.draft { background: #eef6fd; border: 1px solid #cfe3f6; border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+details.draft summary { cursor: pointer; }
+details.draft p { margin: 6px 0; line-height: 1.45; }
+.srcs { margin: 4px 0 6px; padding-left: 18px; font-size: 12px; word-break: break-word; }
+.pipe-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; padding: 0 24px 32px; }
+.newjur, .pipe-export { background: #fff; border: 1px solid var(--line, #e4e0ee); border-radius: 14px; padding: 14px 16px; }
+.newjur h3, .pipe-export h3 { margin: 0 0 6px; }
+.pipe-export .btn { margin: 4px 6px 0 0; }
+.doclist { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.doclist li { display: flex; gap: 10px; align-items: baseline; }
 
 /* gate screens: sign-in, no access, first import */
 .gate { min-height: calc(100vh - 140px); display: grid; place-items: center; padding: 24px; }
 .gate-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 32px; width: min(440px, 100%); box-shadow: 0 10px 30px rgba(30,20,60,.08); }
 .gate-card h1 { font-size: 1.5rem; margin: 12px 0 8px; }
-.brand-mark.big { width: 64px; height: 64px; font-size: 1.05rem; box-shadow: inset 0 0 0 4px #fff; }
+.brand-mark.big { width: 84px; height: 84px; margin: 0 auto; }
 #login-form { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
 #login-form label { font-size: .8rem; font-weight: 600; color: var(--muted); }
 .login-msg { background: var(--purple-soft); border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
@@ -372,6 +391,102 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #c9b6ea; b
 .bform h3 { margin: 0; font-size: 1rem; }
 .bform .srcgrid { grid-template-columns: 1fr 1fr; }
 .bhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+
+/* importing study documents */
+.importer { max-width: 1000px; margin: 0 auto; padding: 24px; }
+.dropzone { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 28px; border: 2px dashed #c9bde3; border-radius: 14px; background: #fff; cursor: pointer; text-align: center; }
+.dropzone.over { background: var(--purple-soft); border-color: var(--purple); }
+.dropzone input { max-width: 100%; }
+.impcard { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-top: 14px; }
+.impcard header { display: flex; justify-content: space-between; align-items: baseline; }
+.impcard h3 { margin: 0 0 4px; word-break: break-all; }
+.impcard.done { border-color: #bfe3cf; background: #f2fbf6; }
+.impsecs { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 14px; }
+.impsecs th { text-align: left; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); padding: 4px 6px; }
+.impsecs td { border-bottom: 1px solid #f0edf6; padding: 6px; vertical-align: top; }
+.impsecs td:last-child { width: 230px; }
+.impsecs tr.skip td:first-child { opacity: .45; }
+.impsecs select { width: 100%; font: inherit; padding: 5px; border: 1px solid var(--line); border-radius: 8px; }
+.impsecs summary { cursor: pointer; }
+.pre { white-space: pre-wrap; max-height: 260px; overflow: auto; background: #faf9fc; padding: 8px; border-radius: 6px; }
+.imprates { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 10px; }
+.imprates label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: 2px; }
+.imprates select { font: inherit; font-size: 13px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; }
+
+/* ---------- PDF template (print view) ---------- */
+.ptoolbar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; max-width: 210mm; margin: 18px auto 0; padding: 0 8px; }
+.paper { padding: 18px 0 40px; display: grid; gap: 18px; justify-content: center; font-family: Inter, "Segoe UI", Arial, sans-serif; color: #1d1a2b; }
+.pdoc, .paper > .pcover, .paper > .ptoc { width: 210mm; }
+.pdoc { display: grid; gap: 18px; }
+.pcover, .psec, .pband { background: #fff; box-shadow: 0 2px 14px rgba(30,20,60,.12); }
+.psec { padding: 14mm 14mm; }
+.pcover {
+  min-height: 297mm; box-sizing: border-box; padding: 22mm 18mm 16mm; display: flex; flex-direction: column; color: #fff;
+  background: radial-gradient(120% 70% at 85% 10%, #5b34a3 0%, rgba(91,52,163,0) 60%), linear-gradient(160deg, #1b1240 0%, #0b1426 70%);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.pc-brand { display: flex; align-items: center; gap: 16px; }
+.pc-brand strong { display: block; font-size: 20px; letter-spacing: .02em; }
+.pc-brand span { color: #c9c2e6; font-size: 13px; }
+.pc-mid { margin-top: auto; padding-bottom: 14mm; border-bottom: 2px solid #f0b545; }
+.pc-kicker { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #f0b545; }
+.pcover h1 { font-size: 46px; line-height: 1.05; margin: 8px 0 6px; }
+.pc-sub { color: #c9c2e6; font-size: 16px; margin: 0; }
+.pc-meta { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px 18px; margin: 10mm 0 0; }
+.pc-meta dt, .pband-meta dt { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: #a99fd0; }
+.pc-meta dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; }
+.pc-foot { margin: 14mm 0 0; font-size: 11px; color: #9a93bd; }
+.pband { padding: 12mm 14mm 8mm; border-top: 6px solid #6b3fa8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pband h1 { margin: 4px 0 2px; font-size: 30px; }
+.pband p { margin: 0 0 8px; color: #6b6880; }
+.pband-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; margin: 6px 0 0; }
+.pband-meta dt { color: #8a84a6; }
+.pband-meta dd { margin: 0; font-weight: 600; font-size: 13px; }
+.psec h2 { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; color: #6b3fa8; border-bottom: 2px solid #efe7fb; padding-bottom: 4px; margin: 0 0 10px; }
+.psec h2:not(:first-child) { margin-top: 22px; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ptable th { text-align: left; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #8a84a6; padding: 4px 6px; border-bottom: 1px solid #e4e0ee; }
+.ptable td { padding: 6px; border-bottom: 1px solid #f0edf6; vertical-align: top; }
+.ptable .small { font-size: 11.5px; color: #4b475e; }
+.nowrap { white-space: nowrap; }
+.pchip { display: inline-block; color: #fff; font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; vertical-align: middle; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 3px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pstages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.pstage h4 { margin: 0 0 6px; font-size: 11.5px; display: flex; gap: 5px; align-items: center; }
+.pstage h4 i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pstage ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; font-size: 10.5px; line-height: 1.3; }
+.pstage li { display: flex; gap: 5px; }
+.pstage li b { flex: none; width: 12px; }
+.pcp-done b { color: #2f9e6a; } .pcp-progress b { color: #e0a422; } .pcp-unknown b { color: #8a84a6; } .pcp-no b { color: #d0625a; } .pcp-todo { color: #8a84a6; }
+.plegend { display: flex; gap: 14px; font-size: 10.5px; color: #6b6880; margin: 10px 0 0; }
+.parea { break-inside: avoid-page; padding: 10px 0 12px; border-bottom: 1px solid #f0edf6; }
+.parea h3 { margin: 0 0 4px; font-size: 15px; display: flex; gap: 10px; align-items: center; }
+.pqs { margin: 0 0 6px; padding-left: 16px; font-size: 10.5px; color: #8a84a6; }
+.pfacts { font-size: 11.5px; background: #f6f4fb; border-radius: 6px; padding: 4px 8px; margin: 0 0 6px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pnotes { white-space: pre-wrap; font-size: 12.5px; line-height: 1.5; }
+.pempty { font-size: 12px; color: #a7a3b8; font-style: italic; margin: 0; }
+.pok { color: #2f9e6a; font-size: 11px; font-weight: 600; }
+.plog td { font-size: 11.5px; }
+
+@page { size: A4; margin: 14mm 0 16mm;
+  @bottom-left { content: "GET · Global Expansion Team"; font: 9px Inter, Arial, sans-serif; color: #8a84a6; margin-left: 14mm; }
+  @bottom-right { content: counter(page) " / " counter(pages); font: 9px Inter, Arial, sans-serif; color: #8a84a6; margin-right: 14mm; } }
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+@media print {
+  #topbar, #banner, .ptoolbar, #toast { display: none !important; }
+  html, body, main, #main { background: #fff !important; }
+  main { padding: 0 !important; }
+  .paper { padding: 0; display: block; }
+  .pdoc { display: block; }
+  .pdoc, .paper > .pcover, .paper > .ptoc { width: auto; }
+  .pcover, .psec, .pband { box-shadow: none; }
+  .pcover { page: cover; height: 297mm; min-height: 0; break-after: page; }
+  .psec { padding: 0 14mm; }
+  .pband { break-before: page; padding-top: 0; border-top: 0; }
+  .pbreak, .ptoc { break-before: page; }
+  .pdoc + .pdoc .pcover { break-before: page; }
+  .ptable tr, .pstage { break-inside: avoid; }
+}
 
 </style>
 </head>
@@ -973,6 +1088,161 @@ window.RECOGNITION_ENTRIES = {
   ]
 }
 ;
+window.PRESTUDIES = {
+  "_readme": "Pre-studies: drafts of a country's feasibility study, compiled from public sources, one per country (ISO code). The robot copies them into the database; on the site the person responsible reviews them and copies what holds into the study. areas: masonic, legal, currency, insurance, ypp, language, sourcing, people.",
+  "prestudies": [
+    {
+      "iso": "BO",
+      "updated": "2026-12-21",
+      "summary": "Draft from public sources (web research, December 2026). Nothing here has been checked with a lawyer or with the Grand Lodge yet. The person responsible should confirm each point and fill in what is missing.",
+      "areas": {
+        "masonic": {
+          "text": "The Gran Logia de Bolivia appears on the United Grand Lodge of England's list of recognized Grand Lodges (read by the site's robot). Not yet checked: whether a permission letter from the Grand Master can be requested, and who the current Grand Master is.",
+          "sources": [
+            {
+              "title": "UGLE: foreign Grand Lodges recognized",
+              "url": "https://www.ugle.org.uk/about-us/foreign-grand-lodges"
+            }
+          ]
+        },
+        "legal": {
+          "text": "Non-profit entities that work in more than one department get their legal personality (personalidad jurídica) from the central government under Law 351 of 2013 (Ley de Otorgación de Personalidades Jurídicas) and its regulations (DS 1597 of 2013, DS 1987 of 2014). Bodies working in a single department register with that department's government instead. NGOs must put the abbreviation \"ONG\" before their name. DS 1987 also covers framework cooperation agreements between the State and foreign NGOs and foundations. To check: which ministry handles the procedure now, the full list of documents for a foreign organization, and whether a Bethel could open a bank account and send funds abroad.",
+          "sources": [
+            {
+              "title": "Law 351 (ICNL copy)",
+              "url": "https://www.icnl.org/wp-content/uploads/Bolivia_ley351.pdf"
+            },
+            {
+              "title": "Law 351 (Vice Presidency of Bolivia)",
+              "url": "https://va.presidencia.gob.bo/images/personalidadesJuridicas/Normativa/1-ley-351_de_otorgacion_de_personalidades_jurdicas.pdf"
+            },
+            {
+              "title": "DS 1987 of 2014, partial regulation of Law 351",
+              "url": "https://www.lexivox.org/norms/BO-DS-N1987.html"
+            }
+          ]
+        },
+        "ypp": {
+          "text": "Main law: Código Niña, Niño y Adolescente (Law 548 of 17 July 2014), regulated by DS 2377 of 2015 and amended by Law 1168 (2019) and Law 1371 (2021). Municipal Defensorías de la Niñez y Adolescencia are the local child-protection services. No rule was found requiring a criminal-record check for adults who volunteer with minors: to check which certificate a local Youth Protection program should ask for.",
+          "sources": [
+            {
+              "title": "Law 548 (Lexivox)",
+              "url": "https://www.lexivox.org/norms/BO-L-N548.xhtml"
+            },
+            {
+              "title": "DS 2377, regulation of Law 548",
+              "url": "https://web.oep.org.bo/wp-content/uploads/2023/02/DS-2377-REGLAMENTO-LEY-548.pdf"
+            },
+            {
+              "title": "Defensoría del Pueblo: compendium of children's law",
+              "url": "https://www.defensoria.gob.bo/uploads/files/compendio-normativo-ninyas,-ninyos-y-adolescentes.pdf"
+            }
+          ]
+        },
+        "sourcing": {
+          "text": "Trademarks are registered with SENAPI (Servicio Nacional de Propiedad Intelectual), online. The filing is published in the Gaceta Oficial, third parties have 30 days to oppose it, and registration takes about 6 to 8 months. A registration lasts 10 years and can be renewed. These details come from a consultancy guide: confirm fees and forms on SENAPI's site.",
+          "sources": [
+            {
+              "title": "SENAPI (official site)",
+              "url": "https://www.senapi.gob.bo/"
+            },
+            {
+              "title": "Biz Latin Hub: how to register a trademark in Bolivia",
+              "url": "https://www.bizlatinhub.com/es/guides/bolivia/registrar-marca-bolivia/"
+            }
+          ]
+        },
+        "people": {
+          "text": "DeMolay appears on DeMolay International's list of jurisdictions for Bolivia (a research suggestion in the review queue; not yet confirmed). DeMolay families could be a first source of prospective members and adult volunteers.",
+          "sources": [
+            {
+              "title": "DeMolay International: find a jurisdiction",
+              "url": "https://beademolay.org/find-a-jurisdiction/"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "iso": "BG",
+      "updated": "2026-12-21",
+      "summary": "Draft from public sources (web research, December 2026). Nothing here has been checked with a lawyer or with the Grand Lodge yet. The person responsible should confirm each point and fill in what is missing.",
+      "areas": {
+        "masonic": {
+          "text": "The United Grand Lodge of Bulgaria appears on the United Grand Lodge of England's list of recognized Grand Lodges (read by the site's robot). Not yet checked: a permission letter from the Grand Master, and who the current Grand Master is.",
+          "sources": [
+            {
+              "title": "UGLE: foreign Grand Lodges recognized",
+              "url": "https://www.ugle.org.uk/about-us/foreign-grand-lodges"
+            }
+          ]
+        },
+        "legal": {
+          "text": "Associations and foundations are governed by the Non-Profit Legal Entities Act (2000). Since 1 January 2018 they register electronically in the Register of Non-Profit Legal Entities kept by the Registry Agency (no longer at the district courts). The Act generally treats foreign and Bulgarian founders alike, and foreign NGOs may open branches, which are registered in the same register (documents mentioned: certificate of good standing and the foreign NGO's decision to open the branch). To check: current text of the Act, bank accounts, and sending funds abroad.",
+          "sources": [
+            {
+              "title": "Non-Profit Legal Entities Act 2000 (ICNL copy)",
+              "url": "https://www.icnl.org/wp-content/uploads/Bulgarian-Non-Profit-Legal-Entities-Act-of-2000.pdf"
+            },
+            {
+              "title": "CMS: electronic registration with the Registry Agency",
+              "url": "https://cms.law/en/bgr/legal-updates/Bulgaria-Electronic-registration-of-non-profit-legal-entities-with-the-Commercial-Register"
+            },
+            {
+              "title": "BCNL: Bulgarian Center for Not-for-Profit Law, legislation",
+              "url": "https://bcnl.org/en/legislation"
+            }
+          ]
+        },
+        "ypp": {
+          "text": "Main law: Child Protection Act (2000); the Ministry of Labour and Social Policy publishes it with its implementing rules. For some professions a criminal record certificate (svidetelstvo za sadimost, issued by the regional court of the place of birth) is required before work starts. The Ombudsman has asked that everyone hired to work with children also be checked in the national information system for the prevention of paedophilia, which is not yet mandatory in every case. To check: what applies to adult volunteers in a youth organization.",
+          "sources": [
+            {
+              "title": "Ministry of Labour and Social Policy: child protection",
+              "url": "https://www.mlsp.government.bg/eng/child-protection"
+            },
+            {
+              "title": "Ombudsman: recommendations to the Ministry of Interior",
+              "url": "https://www.ombudsman.bg/en/n/ombudsman-velislava-delcheva-issues-recommendations-to-the-ministry-of-interior-2660"
+            },
+            {
+              "title": "Council of Europe: Bulgaria's replies on screening of professionals",
+              "url": "https://rm.coe.int/bulgaria-replies-to-the-thematic-questionnaire-screening-of-profession/48802c74f7"
+            }
+          ]
+        },
+        "sourcing": {
+          "text": "National trademarks are registered with the Patent Office of the Republic of Bulgaria (online, in person or by mail); a registration lasts 10 years from filing. Applicants based abroad act through a local industrial-property representative. As Bulgaria is in the European Union, an EU trademark (EUIPO) also covers it.",
+          "sources": [
+            {
+              "title": "Patent Office of Bulgaria: national registration",
+              "url": "https://www.bpo.bg/en/obekti/marki/vazmozhnost-za-registratsiya/registratsiya-po-natsionalen-red"
+            },
+            {
+              "title": "EUIPO: EU trade marks",
+              "url": "https://www.euipo.europa.eu/en/trade-marks"
+            }
+          ]
+        },
+        "people": {
+          "text": "DeMolay appears on DeMolay International's list of jurisdictions for Bulgaria (a research suggestion in the review queue; not yet confirmed).",
+          "sources": [
+            {
+              "title": "DeMolay International: find a jurisdiction",
+              "url": "https://beademolay.org/find-a-jurisdiction/"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+;
+
+</script>
+  <script>
+// Generated from CLDR (Unicode, via Python babel): official languages and currency per country.
+window.COUNTRY_FACTS = {"AC":{"lang":[],"cur":["SHP"]},"AD":{"lang":["ca"],"cur":["EUR"]},"AE":{"lang":["ar"],"cur":["AED"]},"AF":{"lang":["fa","ps"],"cur":["AFN"]},"AG":{"lang":["en"],"cur":["XCD"]},"AI":{"lang":["en"],"cur":["XCD"]},"AL":{"lang":["sq"],"cur":["ALL"]},"AM":{"lang":["hy"],"cur":["AMD"]},"AO":{"lang":["pt"],"cur":["AOA"]},"AR":{"lang":["es"],"cur":["ARS"]},"AS":{"lang":["sm","en"],"cur":["USD"]},"AT":{"lang":["de"],"cur":["EUR"]},"AU":{"lang":["en"],"cur":["AUD"]},"AW":{"lang":["nl","pap"],"cur":["AWG"]},"AX":{"lang":["sv"],"cur":["EUR"]},"AZ":{"lang":["az","az_Cyrl"],"cur":["AZN"]},"BA":{"lang":["bs_Cyrl","bs","hr","sr_Latn"],"cur":["BAM"]},"BB":{"lang":["en"],"cur":["BBD"]},"BD":{"lang":["bn"],"cur":["BDT"]},"BE":{"lang":["nl","fr","de"],"cur":["EUR"]},"BF":{"lang":["fr"],"cur":["XOF"]},"BG":{"lang":["bg"],"cur":["EUR"]},"BH":{"lang":["ar"],"cur":["BHD"]},"BI":{"lang":["rn","fr","en"],"cur":["BIF"]},"BJ":{"lang":["fr"],"cur":["XOF"]},"BL":{"lang":["fr"],"cur":["EUR"]},"BM":{"lang":["en"],"cur":["BMD"]},"BN":{"lang":["ms","ms_Arab"],"cur":["BND"]},"BO":{"lang":["es","qu","ay"],"cur":["BOB"]},"BQ":{"lang":["nl"],"cur":["USD"]},"BR":{"lang":["pt"],"cur":["BRL"]},"BS":{"lang":["en"],"cur":["BSD"]},"BT":{"lang":["dz"],"cur":["INR"]},"BV":{"lang":[],"cur":["NOK"]},"BW":{"lang":["en","tn"],"cur":["BWP"]},"BY":{"lang":["ru","be"],"cur":["BYN"]},"BZ":{"lang":["en"],"cur":["BZD"]},"CA":{"lang":["en","fr"],"cur":["CAD"]},"CC":{"lang":["en"],"cur":["AUD"]},"CD":{"lang":["fr"],"cur":["CDF"]},"CF":{"lang":["sg","fr"],"cur":["XAF"]},"CG":{"lang":["fr"],"cur":["XAF"]},"CH":{"lang":["de","gsw","fr","it"],"cur":["CHF"]},"CI":{"lang":["fr"],"cur":["XOF"]},"CK":{"lang":["en"],"cur":["NZD"]},"CL":{"lang":["es"],"cur":["CLP"]},"CM":{"lang":["fr","en"],"cur":["XAF"]},"CN":{"lang":["zh"],"cur":["CNY"]},"CO":{"lang":["es"],"cur":["COP"]},"CQ":{"lang":["en"],"cur":[]},"CR":{"lang":["es"],"cur":["CRC"]},"CU":{"lang":["es"],"cur":["CUP"]},"CV":{"lang":["pt"],"cur":["CVE"]},"CW":{"lang":["pap","nl"],"cur":["XCG"]},"CX":{"lang":["en"],"cur":["AUD"]},"CY":{"lang":["el","tr"],"cur":["EUR"]},"CZ":{"lang":["cs"],"cur":["CZK"]},"DE":{"lang":["de"],"cur":["EUR"]},"DG":{"lang":["en"],"cur":["USD"]},"DJ":{"lang":["fr","ar"],"cur":["DJF"]},"DK":{"lang":["da"],"cur":["DKK"]},"DM":{"lang":["en"],"cur":["XCD"]},"DO":{"lang":["es"],"cur":["DOP"]},"DZ":{"lang":["ar","fr"],"cur":["DZD"]},"EA":{"lang":["es"],"cur":["EUR"]},"EC":{"lang":["es","qu"],"cur":["USD"]},"EE":{"lang":["et"],"cur":["EUR"]},"EG":{"lang":["ar"],"cur":["EGP"]},"EH":{"lang":["ar"],"cur":["MAD"]},"ER":{"lang":["ti","en","ar"],"cur":["ERN"]},"ES":{"lang":["es"],"cur":["EUR"]},"ET":{"lang":["am"],"cur":["ETB"]},"EU":{"lang":[],"cur":["EUR"]},"FI":{"lang":["fi","sv"],"cur":["EUR"]},"FJ":{"lang":["en","hif","fj"],"cur":["FJD"]},"FK":{"lang":["en"],"cur":["FKP"]},"FM":{"lang":["en"],"cur":["USD"]},"FO":{"lang":["fo"],"cur":["DKK"]},"FR":{"lang":["fr"],"cur":["EUR"]},"GA":{"lang":["fr"],"cur":["XAF"]},"GB":{"lang":["en"],"cur":["GBP"]},"GD":{"lang":["en"],"cur":["XCD"]},"GE":{"lang":["ka"],"cur":["GEL"]},"GF":{"lang":["fr"],"cur":["EUR"]},"GG":{"lang":["en"],"cur":["GBP"]},"GH":{"lang":["en"],"cur":["GHS"]},"GI":{"lang":["en"],"cur":["GIP"]},"GL":{"lang":["kl"],"cur":["DKK"]},"GM":{"lang":["en"],"cur":["GMD"]},"GN":{"lang":["fr"],"cur":["GNF"]},"GP":{"lang":["fr"],"cur":["EUR"]},"GQ":{"lang":["es","fr","pt"],"cur":["XAF"]},"GR":{"lang":["el"],"cur":["EUR"]},"GS":{"lang":["en"],"cur":["GBP"]},"GT":{"lang":["es"],"cur":["GTQ"]},"GU":{"lang":["en","ch"],"cur":["USD"]},"GW":{"lang":["pt"],"cur":["XOF"]},"GY":{"lang":["en"],"cur":["GYD"]},"HK":{"lang":["zh_Hant","en"],"cur":["HKD"]},"HM":{"lang":[],"cur":["AUD"]},"HN":{"lang":["es"],"cur":["HNL"]},"HR":{"lang":["hr"],"cur":["EUR"]},"HT":{"lang":["ht","fr"],"cur":["HTG"]},"HU":{"lang":["hu"],"cur":["HUF"]},"IC":{"lang":["es"],"cur":["EUR"]},"ID":{"lang":["id"],"cur":["IDR"]},"IE":{"lang":["en","ga"],"cur":["EUR"]},"IL":{"lang":["he","ar"],"cur":["ILS"]},"IM":{"lang":["en","gv"],"cur":["GBP"]},"IN":{"lang":["hi","en"],"cur":["INR"]},"IO":{"lang":["en"],"cur":["USD"]},"IQ":{"lang":["ar"],"cur":["IQD"]},"IR":{"lang":["fa"],"cur":["IRR"]},"IS":{"lang":["is"],"cur":["ISK"]},"IT":{"lang":["it"],"cur":["EUR"]},"JE":{"lang":["en"],"cur":["GBP"]},"JM":{"lang":["en"],"cur":["JMD"]},"JO":{"lang":["ar"],"cur":["JOD"]},"JP":{"lang":["ja"],"cur":["JPY"]},"KE":{"lang":["sw","en"],"cur":["KES"]},"KG":{"lang":["ky","ru"],"cur":["KGS"]},"KH":{"lang":["km"],"cur":["KHR"]},"KI":{"lang":["en","gil"],"cur":["AUD"]},"KM":{"lang":["ar","zdj","wni","fr"],"cur":["KMF"]},"KN":{"lang":["en"],"cur":["XCD"]},"KP":{"lang":["ko"],"cur":["KPW"]},"KR":{"lang":["ko"],"cur":["KRW"]},"KW":{"lang":["ar"],"cur":["KWD"]},"KY":{"lang":["en"],"cur":["KYD"]},"KZ":{"lang":["ru","kk"],"cur":["KZT"]},"LA":{"lang":["lo"],"cur":["LAK"]},"LB":{"lang":["ar"],"cur":["LBP"]},"LC":{"lang":["en"],"cur":["XCD"]},"LI":{"lang":["de","gsw"],"cur":["CHF"]},"LK":{"lang":["si","ta"],"cur":["LKR"]},"LR":{"lang":["en"],"cur":["LRD"]},"LS":{"lang":["st","en"],"cur":["ZAR"]},"LT":{"lang":["lt"],"cur":["EUR"]},"LU":{"lang":["fr","lb","de"],"cur":["EUR"]},"LV":{"lang":["lv"],"cur":["EUR"]},"LY":{"lang":["ar"],"cur":["LYD"]},"MA":{"lang":["ar","fr","tzm"],"cur":["MAD"]},"MC":{"lang":["fr"],"cur":["EUR"]},"MD":{"lang":["ro"],"cur":["MDL"]},"ME":{"lang":["sr_Latn"],"cur":["EUR"]},"MF":{"lang":["fr"],"cur":["EUR"]},"MG":{"lang":["mg","fr","en"],"cur":["MGA"]},"MH":{"lang":["en","mh"],"cur":["USD"]},"MK":{"lang":["mk"],"cur":["MKD"]},"ML":{"lang":["fr"],"cur":["XOF"]},"MM":{"lang":["my"],"cur":["MMK"]},"MN":{"lang":["mn"],"cur":["MNT"]},"MO":{"lang":["zh_Hant","yue","pt"],"cur":["MOP"]},"MP":{"lang":["en"],"cur":["USD"]},"MQ":{"lang":["fr"],"cur":["EUR"]},"MR":{"lang":["ar"],"cur":["MRU"]},"MS":{"lang":["en"],"cur":["XCD"]},"MT":{"lang":["mt","en"],"cur":["EUR"]},"MU":{"lang":["fr","en"],"cur":["MUR"]},"MV":{"lang":["dv"],"cur":["MVR"]},"MW":{"lang":["ny","en"],"cur":["MWK"]},"MX":{"lang":["es"],"cur":["MXN"]},"MY":{"lang":["ms"],"cur":["MYR"]},"MZ":{"lang":["pt"],"cur":["MZN"]},"NA":{"lang":["en"],"cur":["ZAR"]},"NC":{"lang":["fr"],"cur":["XPF"]},"NE":{"lang":["fr"],"cur":["XOF"]},"NF":{"lang":["en"],"cur":["AUD"]},"NG":{"lang":["en","yo"],"cur":["NGN"]},"NI":{"lang":["es"],"cur":["NIO"]},"NL":{"lang":["nl"],"cur":["EUR"]},"NO":{"lang":["no","nb","nn"],"cur":["NOK"]},"NP":{"lang":["ne"],"cur":["NPR"]},"NR":{"lang":["en","na"],"cur":["AUD"]},"NU":{"lang":["niu","en"],"cur":["NZD"]},"NZ":{"lang":["en","mi"],"cur":["NZD"]},"OM":{"lang":["ar"],"cur":["OMR"]},"PA":{"lang":["es"],"cur":["PAB"]},"PE":{"lang":["es","qu"],"cur":["PEN"]},"PF":{"lang":["fr","ty"],"cur":["XPF"]},"PG":{"lang":["tpi","en","ho"],"cur":["PGK"]},"PH":{"lang":["en","fil"],"cur":["PHP"]},"PK":{"lang":["ur","en"],"cur":["PKR"]},"PL":{"lang":["pl"],"cur":["PLN"]},"PM":{"lang":["fr"],"cur":["EUR"]},"PN":{"lang":["en"],"cur":["NZD"]},"PR":{"lang":["es","en"],"cur":["USD"]},"PS":{"lang":["ar"],"cur":["ILS"]},"PT":{"lang":["pt"],"cur":["EUR"]},"PW":{"lang":["pau","en"],"cur":["USD"]},"PY":{"lang":["gn","es"],"cur":["PYG"]},"QA":{"lang":["ar"],"cur":["QAR"]},"RE":{"lang":["fr"],"cur":["EUR"]},"RO":{"lang":["ro"],"cur":["RON"]},"RS":{"lang":["sr_Latn","sr"],"cur":["RSD"]},"RU":{"lang":["ru"],"cur":["RUB"]},"RW":{"lang":["rw","en","fr"],"cur":["RWF"]},"SA":{"lang":["ar"],"cur":["SAR"]},"SB":{"lang":["en"],"cur":["SBD"]},"SC":{"lang":["fr","en"],"cur":["SCR"]},"SD":{"lang":["en","ar"],"cur":["SDG"]},"SE":{"lang":["sv"],"cur":["SEK"]},"SG":{"lang":["en","zh","ms","ta"],"cur":["SGD"]},"SH":{"lang":["en"],"cur":["SHP"]},"SI":{"lang":["sl"],"cur":["EUR"]},"SJ":{"lang":["nb"],"cur":["NOK"]},"SK":{"lang":["sk"],"cur":["EUR"]},"SL":{"lang":["en"],"cur":["SLE"]},"SM":{"lang":["it"],"cur":["EUR"]},"SN":{"lang":["wo","fr"],"cur":["XOF"]},"SO":{"lang":["so","ar"],"cur":["SOS"]},"SR":{"lang":["nl"],"cur":["SRD"]},"SS":{"lang":["en"],"cur":["SSP"]},"ST":{"lang":["pt"],"cur":["STN"]},"SV":{"lang":["es"],"cur":["USD"]},"SX":{"lang":["en","nl"],"cur":["XCG"]},"SY":{"lang":["ar"],"cur":["SYP"]},"SZ":{"lang":["en","ss"],"cur":["SZL"]},"TA":{"lang":[],"cur":["GBP"]},"TC":{"lang":["en"],"cur":["USD"]},"TD":{"lang":["ar","fr"],"cur":["XAF"]},"TF":{"lang":[],"cur":["EUR"]},"TG":{"lang":["fr"],"cur":["XOF"]},"TH":{"lang":["th"],"cur":["THB"]},"TJ":{"lang":["tg"],"cur":["TJS"]},"TK":{"lang":["tkl","en"],"cur":["NZD"]},"TL":{"lang":["tet","pt"],"cur":["USD"]},"TM":{"lang":["tk"],"cur":["TMT"]},"TN":{"lang":["ar","fr"],"cur":["TND"]},"TO":{"lang":["to","en"],"cur":["TOP"]},"TR":{"lang":["tr"],"cur":["TRY"]},"TT":{"lang":["en"],"cur":["TTD"]},"TV":{"lang":["tvl","en"],"cur":["AUD"]},"TW":{"lang":["zh_Hant","nan_Hant","hak_Hant"],"cur":["TWD"]},"TZ":{"lang":["sw","en"],"cur":["TZS"]},"UA":{"lang":["uk","ru"],"cur":["UAH"]},"UG":{"lang":["sw","en"],"cur":["UGX"]},"UM":{"lang":["en"],"cur":["USD"]},"US":{"lang":["en"],"cur":["USD"]},"UY":{"lang":["es"],"cur":["UYU"]},"UZ":{"lang":["uz","uz_Cyrl"],"cur":["UZS"]},"VA":{"lang":["it"],"cur":["EUR"]},"VC":{"lang":["en"],"cur":["XCD"]},"VE":{"lang":["es"],"cur":["VES"]},"VG":{"lang":["en"],"cur":["USD"]},"VI":{"lang":["en"],"cur":["USD"]},"VN":{"lang":["vi"],"cur":["VND"]},"VU":{"lang":["bi","en","fr"],"cur":["VUV"]},"WF":{"lang":["fr"],"cur":["XPF"]},"WS":{"lang":["sm","en"],"cur":["WST"]},"XK":{"lang":["sq","sr_Latn","sr"],"cur":["EUR"]},"YE":{"lang":["ar"],"cur":["YER"]},"YT":{"lang":["fr"],"cur":["EUR"]},"ZA":{"lang":["en"],"cur":["ZAR"]},"ZM":{"lang":["en"],"cur":["ZMW"]},"ZW":{"lang":["sn","en","nd"],"cur":["USD"]}};
 
 </script>
   <script>
@@ -1951,6 +2221,91 @@ Object.assign(I18N.es, {
 
 </script>
   <script>
+// Strings for pre-studies, the person responsible, document import and the PDF.
+Object.assign(I18N.en, {
+  "status.prestudy": "Pre-study", assignee: "Person responsible", nobodyYet: "Nobody yet", assignedToYou: "Assigned to you",
+  openPrestudy: "Open pre-study", seeCountryFacts: "What we know", archiveTitle: "Archive and backup",
+  archiveHelp: "Save the studies as PDF (to keep in Drive, or to share with someone outside the site) and a full copy of the data.",
+  exportAllPdf: "All studies (PDF)", backupJson: "Data backup (JSON)", importDocs: "Import study documents",
+  downloadPdf: "PDF", importDoc: "Import document", removeCountry: "Remove", removeCountryConfirm: "Remove {name} and all its notes and history? This cannot be undone.",
+  lockedTo: "Only {name} (person responsible) and the admins can change this country.", lockedNobody: "Only the admins can change this country until they name a person responsible.",
+  prestudyIntro: "Pre-study: drafts compiled from public sources. The person responsible checks each area, copies what holds into the notes and adds what is missing.",
+  documents: "Study documents", docsDemo: "In the shared version, imported files are kept here.", noDocs: "No documents yet.",
+  factLanguages: "Official languages", factCurrency: "Currency", factBodies: "{n} Masonic bodies in the directory, {r} recognized",
+  factListed: "{n} bodies on the recognition lists: {names}", factOrgs: "Para-Masonic organizations here", autoFacts: "The site already knows",
+  prestudyDraft: "Pre-study draft", useDraft: "Copy into the notes", webLinks: "Links found by the robot", draftSources: "Sources",
+  prestudyFrom: "Pre-study of", noPrestudy: "No pre-study for this country yet.", startPrestudy: "Start a pre-study of this country", nothingYet: "Nothing yet.",
+  addCountry: "Add a country", subRegion: "Region (optional)", subRegionHelp: "e.g. Scotland, Baja California", addCountryBtn: "Add",
+  createdLog: "Country added to the tracker",
+  importIntro: "Choose the feasibility studies you already have (PDF, Word or text). The site reads each file, splits it by headings and suggests the area of each part. Check the suggestions, then import: the text goes into the area notes and the file is kept with the country.",
+  importNoCountry: "You are not the person responsible for any country yet. Ask an admin.", importPick: "Choose files or drop them here", importFormats: "PDF, Word (.docx) or text (.txt, .md)",
+  importReading: "Reading…", importError: "Could not read this file", importEmpty: "no text found (a scanned PDF?)", importDone: "Imported.",
+  importNewCountry: "New country (pre-study)", importTo: "Country", importMode: "Existing notes", "importMode.append": "Keep them and add below", "importMode.replace": "Replace them",
+  importSections: "{n} parts found. Check where each one goes:", importSection: "Part of the document", importGoesTo: "Goes to", importNoTitle: "(no heading)",
+  importAsNote: "Activity (note)", importSkip: "Ignore", importRatings: "Ratings found in the document", importKeepRating: "Keep current",
+  importApply: "Import", fromDoc: "From document", importedDoc: "Document imported", importNoFile: "text only: the file could not be stored",
+  pdfGenerated: "Generated on {date}", pdfInternal: "For internal use", pdfKicker: "Feasibility study", pdfSummary: "Summary", pdfRating: "Rating",
+  pdfHighlights: "Highlights", pdfNoNotes: "No notes yet.", notFound: "Not found.", pdfAllTitle: "Feasibility studies", pdfAllKicker: "Global expansion report",
+  pdfCountries: "countries and regions", pdfContents: "Contents", pdfSave: "Save as PDF",
+  pdfHint: "In the print window choose \"Save as PDF\" as the printer, and turn on \"Background graphics\"."
+});
+Object.assign(I18N.pt, {
+  "status.prestudy": "Pré-estudo", assignee: "Responsável", nobodyYet: "Ninguém ainda", assignedToYou: "Designado para você",
+  openPrestudy: "Abrir pré-estudo", seeCountryFacts: "O que já sabemos", archiveTitle: "Arquivo e backup",
+  archiveHelp: "Salve os estudos em PDF (para guardar no Drive ou mandar para quem não usa o site) e uma cópia completa dos dados.",
+  exportAllPdf: "Todos os estudos (PDF)", backupJson: "Backup dos dados (JSON)", importDocs: "Importar documentos de estudo",
+  downloadPdf: "PDF", importDoc: "Importar documento", removeCountry: "Remover", removeCountryConfirm: "Remover {name} com todas as notas e o histórico? Não dá para desfazer.",
+  lockedTo: "Só {name} (responsável) e os admins podem alterar este país.", lockedNobody: "Só os admins podem alterar este país até designarem um responsável.",
+  prestudyIntro: "Pré-estudo: rascunhos montados com fontes públicas. O responsável confere cada área, copia para as notas o que estiver certo e completa o que falta.",
+  documents: "Documentos do estudo", docsDemo: "Na versão compartilhada, os arquivos importados ficam guardados aqui.", noDocs: "Nenhum documento ainda.",
+  factLanguages: "Idiomas oficiais", factCurrency: "Moeda", factBodies: "{n} potências maçônicas no diretório, {r} reconhecidas",
+  factListed: "{n} potências nas listas de reconhecimento: {names}", factOrgs: "Paramaçônicas presentes", autoFacts: "O site já sabe",
+  prestudyDraft: "Rascunho do pré-estudo", useDraft: "Copiar para as notas", webLinks: "Links achados pelo robô", draftSources: "Fontes",
+  prestudyFrom: "Pré-estudo de", noPrestudy: "Ainda não há pré-estudo deste país.", startPrestudy: "Começar pré-estudo deste país", nothingYet: "Nada ainda.",
+  addCountry: "Adicionar país", subRegion: "Região (opcional)", subRegionHelp: "ex.: Escócia, Baja California", addCountryBtn: "Adicionar",
+  createdLog: "País adicionado ao acompanhamento",
+  importIntro: "Escolha os estudos de viabilidade que vocês já têm (PDF, Word ou texto). O site lê cada arquivo, divide pelos títulos e sugere a área de cada parte. Confira as sugestões e importe: o texto vai para as notas de cada área e o arquivo fica guardado com o país.",
+  importNoCountry: "Você ainda não é responsável por nenhum país. Peça a um admin.", importPick: "Escolha os arquivos ou arraste para cá", importFormats: "PDF, Word (.docx) ou texto (.txt, .md)",
+  importReading: "Lendo…", importError: "Não consegui ler este arquivo", importEmpty: "nenhum texto encontrado (PDF escaneado?)", importDone: "Importado.",
+  importNewCountry: "Novo país (pré-estudo)", importTo: "País", importMode: "Notas que já existem", "importMode.append": "Manter e acrescentar embaixo", "importMode.replace": "Substituir",
+  importSections: "{n} partes encontradas. Confira para onde vai cada uma:", importSection: "Parte do documento", importGoesTo: "Vai para", importNoTitle: "(sem título)",
+  importAsNote: "Atividade (nota)", importSkip: "Ignorar", importRatings: "Classificações achadas no documento", importKeepRating: "Manter a atual",
+  importApply: "Importar", fromDoc: "Do documento", importedDoc: "Documento importado", importNoFile: "só o texto: o arquivo não pôde ser guardado",
+  pdfGenerated: "Gerado em {date}", pdfInternal: "Uso interno", pdfKicker: "Estudo de viabilidade", pdfSummary: "Resumo", pdfRating: "Classificação",
+  pdfHighlights: "Destaques", pdfNoNotes: "Sem notas ainda.", notFound: "Não encontrado.", pdfAllTitle: "Estudos de viabilidade", pdfAllKicker: "Relatório de expansão global",
+  pdfCountries: "países e regiões", pdfContents: "Sumário", pdfSave: "Salvar como PDF",
+  pdfHint: "Na janela de impressão, escolha \"Salvar como PDF\" como impressora e ative \"Gráficos de fundo\"."
+});
+Object.assign(I18N.es, {
+  "status.prestudy": "Preestudio", assignee: "Responsable", nobodyYet: "Nadie todavía", assignedToYou: "Asignado a usted",
+  openPrestudy: "Abrir preestudio", seeCountryFacts: "Lo que ya sabemos", archiveTitle: "Archivo y respaldo",
+  archiveHelp: "Guarde los estudios en PDF (para Drive o para quien no usa el sitio) y una copia completa de los datos.",
+  exportAllPdf: "Todos los estudios (PDF)", backupJson: "Respaldo de datos (JSON)", importDocs: "Importar documentos de estudio",
+  downloadPdf: "PDF", importDoc: "Importar documento", removeCountry: "Quitar", removeCountryConfirm: "¿Quitar {name} con todas sus notas e historial? No se puede deshacer.",
+  lockedTo: "Solo {name} (responsable) y los administradores pueden cambiar este país.", lockedNobody: "Solo los administradores pueden cambiar este país hasta que nombren un responsable.",
+  prestudyIntro: "Preestudio: borradores armados con fuentes públicas. El responsable revisa cada área, copia a las notas lo que sea correcto y completa lo que falta.",
+  documents: "Documentos del estudio", docsDemo: "En la versión compartida, los archivos importados se guardan aquí.", noDocs: "Ningún documento todavía.",
+  factLanguages: "Idiomas oficiales", factCurrency: "Moneda", factBodies: "{n} cuerpos masónicos en el directorio, {r} reconocidos",
+  factListed: "{n} cuerpos en las listas de reconocimiento: {names}", factOrgs: "Organizaciones paramasónicas presentes", autoFacts: "El sitio ya sabe",
+  prestudyDraft: "Borrador del preestudio", useDraft: "Copiar a las notas", webLinks: "Enlaces hallados por el robot", draftSources: "Fuentes",
+  prestudyFrom: "Preestudio del", noPrestudy: "Todavía no hay preestudio de este país.", startPrestudy: "Empezar preestudio de este país", nothingYet: "Nada todavía.",
+  addCountry: "Agregar país", subRegion: "Región (opcional)", subRegionHelp: "p. ej. Escocia, Baja California", addCountryBtn: "Agregar",
+  createdLog: "País agregado al seguimiento",
+  importIntro: "Elija los estudios de viabilidad que ya tienen (PDF, Word o texto). El sitio lee cada archivo, lo divide por títulos y sugiere el área de cada parte. Revise las sugerencias e importe: el texto va a las notas de cada área y el archivo queda guardado con el país.",
+  importNoCountry: "Todavía no es responsable de ningún país. Pida a un administrador.", importPick: "Elija archivos o arrástrelos aquí", importFormats: "PDF, Word (.docx) o texto (.txt, .md)",
+  importReading: "Leyendo…", importError: "No se pudo leer este archivo", importEmpty: "no se encontró texto (¿PDF escaneado?)", importDone: "Importado.",
+  importNewCountry: "Nuevo país (preestudio)", importTo: "País", importMode: "Notas existentes", "importMode.append": "Mantener y agregar debajo", "importMode.replace": "Reemplazar",
+  importSections: "{n} partes encontradas. Revise a dónde va cada una:", importSection: "Parte del documento", importGoesTo: "Va a", importNoTitle: "(sin título)",
+  importAsNote: "Actividad (nota)", importSkip: "Ignorar", importRatings: "Calificaciones halladas en el documento", importKeepRating: "Mantener la actual",
+  importApply: "Importar", fromDoc: "Del documento", importedDoc: "Documento importado", importNoFile: "solo el texto: no se pudo guardar el archivo",
+  pdfGenerated: "Generado el {date}", pdfInternal: "Uso interno", pdfKicker: "Estudio de viabilidad", pdfSummary: "Resumen", pdfRating: "Calificación",
+  pdfHighlights: "Puntos clave", pdfNoNotes: "Sin notas todavía.", notFound: "No encontrado.", pdfAllTitle: "Estudios de viabilidad", pdfAllKicker: "Informe de expansión global",
+  pdfCountries: "países y regiones", pdfContents: "Contenido", pdfSave: "Guardar como PDF",
+  pdfHint: "En la ventana de impresión elija \"Guardar como PDF\" y active \"Gráficos de fondo\"."
+});
+
+</script>
+  <script>
 // Sample data for the prototype, taken from GE_Next_steps.xlsx.
 // Checkpoint codes, one letter per checkpoint (15 in total, same order as the spreadsheet):
 //   d = complete, p = in progress, t = not started, u = unknown ("?" in the sheet), n = "No"
@@ -2037,12 +2392,18 @@ window.createStore = function () {
         state = state || makeSeedState();
         if (!state.sources) state.sources = seedSources(); // saved before sources existed
         if (!state.entries) state.entries = JSON.parse(JSON.stringify((window.RECOGNITION_ENTRIES || {}).entries || []));
+        state.jur.forEach(j => { if (j.assignee === undefined) j.assignee = ""; });
+        state.prestudies = JSON.parse(JSON.stringify((window.PRESTUDIES || {}).prestudies || []));
+        state.members = [];
         return state;
       },
       reset() { state = makeSeedState(); saveAll(); return state; },
       saveJur: saveAll, addLog: saveAll, saveBody: saveAll, saveItem: saveAll,
       saveSource: async () => saveAll(), removeSource: async () => saveAll(),
       removeBody: saveAll,
+      createJur: async () => saveAll(), removeJur: async () => saveAll(),
+      // Demo mode keeps no files: only the extracted text is used.
+      uploadDoc: async () => null, listDocs: async () => [], docUrl: async () => null,
       pending: () => false
     };
   }
@@ -2080,8 +2441,9 @@ window.createStore = function () {
   const jurRow = j => ({
     id: j.id, iso: j.iso, sub: j.sub, status: j.status, stage: j.stage, lat: j.lat, lon: j.lon,
     deputy: j.deputy || "", paused: j.paused || "", cps: j.cps, feas: j.feas,
-    updated: j.updated, updated_by: me
+    ...(hasAssignee ? { assignee: j.assignee || "" } : {}), updated: j.updated, updated_by: me
   });
+  let hasAssignee = true;   // false until the database has the 2026-12 columns (supabase/schema.sql)
   const BODY_FIELDS = ["id", "example", "country", "category", "type", "name", "aliases", "territory", "website",
     "watch_url", "leader", "contact", "recognition", "verified"];
   const ITEM_FIELDS = ["id", "example", "created", "body_id", "kind", "field", "current", "proposed",
@@ -2118,21 +2480,25 @@ window.createStore = function () {
     async signOut() { await sb.auth.signOut(); },
 
     async load() {
-      const [active, jur, log, dir, queue, sources, entries] = await Promise.all([
+      const [active, jur, log, dir, queue, sources, entries, prestudies, members] = await Promise.all([
         run(sb.from("active_countries").select("iso"), "load"),
         run(sb.from("jurisdictions").select("*"), "load"),
         run(sb.from("activity_log").select("jurisdiction_id,date,text,key,author,created_at").order("created_at"), "load"),
         run(sb.from("bodies").select("*"), "load"),
         run(sb.from("review_items").select("*").order("created"), "load"),
         run(sb.from("recognition_sources").select("*").order("id"), "load"),
-        allRows(() => sb.from("recognition_entries").select("source_id,country,name,first_seen").order("source_id").order("country").order("name"))
+        allRows(() => sb.from("recognition_entries").select("source_id,country,name,first_seen").order("source_id").order("country").order("name")),
+        // tables added later: an older database without them still loads
+        sb.from("prestudies").select("*").then(r => r.data || []),
+        sb.from("members").select("email,name,role").order("email").then(r => r.data || [])
       ]);
+      hasAssignee = !jur.length || "assignee" in jur[0];
       return {
         active: active.map(r => r.iso),
         jur: jur.map(r => ({ ...r, log: log.filter(l => l.jurisdiction_id === r.id).map(l => ({ date: l.date, text: l.text, key: l.key, author: l.author })) })),
         dir, queue,
         sources: sources.map(r => ({ ...r, countries: r.countries || [], notes: r.notes || "", url: r.url || "", site: r.site || "" })),
-        entries
+        entries, prestudies, members
       };
     },
 
@@ -2153,11 +2519,33 @@ window.createStore = function () {
       inFlight++;
       timers[j.id] = setTimeout(() => {
         inFlight--;
-        run(sb.from("jurisdictions").upsert(jurRow(j)), "save").catch(() => {});
+        // update, not upsert: the person responsible may change the row but not create one
+        const { id, ...row } = jurRow(j);
+        run(sb.from("jurisdictions").update(row).eq("id", id).select("id"), "save")
+          .then(rows => { if (!rows.length) onError("save", new Error("no permission for this country")); })
+          .catch(() => {});
       }, 700);
     },
     addLog(j, entry) {
       return run(sb.from("activity_log").insert({ jurisdiction_id: j.id, date: entry.date, text: entry.text }), "save").catch(() => {});
+    },
+    // Admins only (the database refuses anyone else).
+    createJur(j) { return run(sb.from("jurisdictions").insert(jurRow(j)), "save"); },
+    removeJur(id) { return run(sb.from("jurisdictions").delete().eq("id", id), "save"); },
+    // Original study files: private bucket "documents", one folder per jurisdiction.
+    async uploadDoc(jid, file) {
+      const safe = file.name.normalize("NFD").replace(/[^\w.-]+/g, "_").slice(-80);
+      const path = `${jid}/${new Date().toISOString().slice(0, 10)}_${Math.random().toString(36).slice(2, 6)}_${safe}`;
+      await run(sb.storage.from("documents").upload(path, file, { contentType: file.type || undefined }), "save");
+      return path;
+    },
+    async listDocs(jid) {
+      const { data } = await sb.storage.from("documents").list(jid, { sortBy: { column: "name", order: "desc" } });
+      return (data || []).filter(f => f.name && !f.name.startsWith(".")).map(f => ({ name: f.name, path: `${jid}/${f.name}` }));
+    },
+    async docUrl(path) {
+      const { data } = await sb.storage.from("documents").createSignedUrl(path, 600);
+      return data && data.signedUrl;
     },
     saveBody(b) { return run(sb.from("bodies").upsert(pick(b, BODY_FIELDS)), "save").catch(() => {}); },
     removeBody(id) { return run(sb.from("bodies").delete().eq("id", id), "save").catch(() => {}); },
@@ -2175,6 +2563,232 @@ window.createStore = function () {
     removeMember(email) { return run(sb.from("members").delete().eq("email", email), "save"); }
   };
 };
+
+</script>
+  <script>
+// The GET logo: a globe with a gold orbit and a star (the team's mark, drawn for this site).
+window.GETLogo = function (size, opts) {
+  const o = opts || {};
+  const id = "g" + Math.random().toString(36).slice(2, 7);
+  const label = o.label === false ? "" : `<text x="32" y="38.5" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="800" font-size="15.5" letter-spacing="1" fill="#fff">GET</text>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="GET">
+  <defs>
+    <linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8a5ad6"/><stop offset="1" stop-color="#3b1d73"/></linearGradient>
+    <linearGradient id="${id}o" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f7d27a"/><stop offset="1" stop-color="#e59a2c"/></linearGradient>
+    <clipPath id="${id}c"><circle cx="32" cy="32" r="25"/></clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="25" fill="url(#${id}b)"/>
+  <g clip-path="url(#${id}c)" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.1">
+    <ellipse cx="32" cy="32" rx="10" ry="25"/><ellipse cx="32" cy="32" rx="19" ry="25"/>
+    <line x1="7" y1="32" x2="57" y2="32"/><path d="M9 21 Q32 26 55 21"/><path d="M9 43 Q32 38 55 43"/>
+  </g>
+  <ellipse cx="32" cy="32" rx="30.5" ry="10.5" transform="rotate(-24 32 32)" fill="none" stroke="url(#${id}o)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="150 18" stroke-dashoffset="-6"/>
+  <path d="M57.5 12.2 l1.5 3.9 3.9 1.5 -3.9 1.5 -1.5 3.9 -1.5 -3.9 -3.9 -1.5 3.9 -1.5z" fill="#f7c95a"/>
+  ${label}
+</svg>`;
+};
+
+// Tab icon
+(function () {
+  const link = document.createElement("link");
+  link.rel = "icon";
+  link.href = "data:image/svg+xml," + encodeURIComponent(window.GETLogo(64));
+  document.head.appendChild(link);
+})();
+
+</script>
+  <script>
+// Reading feasibility-study documents the team already has (PDF, Word, text) and guessing where
+// each part goes on the site. Nothing here saves anything: the import screen shows the guesses and
+// a person confirms them. The heavy readers (pdf.js, mammoth) load only when a file is opened.
+window.GETDocs = (function () {
+  const norm = s => String(s || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+  // Words that point at each feasibility area (EN, PT, ES), without accents.
+  const AREA_WORDS = {
+    masonic: ["masonic", "mason", "grand lodge", "grand master", "lodge", "demolay", "eastern star", "oes", "rainbow",
+      "maconic", "maconaria", "grande loja", "grao-mestre", "grao mestre", "loja", "masonico", "masoneria", "gran logia",
+      "gran maestro", "logia", "recogni", "reconhec", "reconoc", "regular", "permission letter", "carta de permissao"],
+    legal: ["legal", "law", "lawyer", "non-profit", "nonprofit", "not-for-profit", "charity", "association", "registration",
+      "register", "bank account", "tax", "governed", "self-govern", "statute", "bylaws", "juridic", "lei ", "leis",
+      "advogado", "sem fins lucrativos", "associacao", "registro", "conta bancaria", "imposto", "estatuto", "ley ",
+      "leyes", "abogado", "sin fines de lucro", "asociacion", "cuenta bancaria", "impuesto", "fundacion", "ong"],
+    currency: ["currency", "exchange rate", "ppp", "purchasing power", "dues", "fees", "start-up cost", "startup cost",
+      "budget", "p&l", "cost", "usd", "moeda", "cambio", "taxas", "custo", "orcamento", "moneda", "tipo de cambio",
+      "cuotas", "costo", "presupuesto"],
+    insurance: ["insurance", "liability", "policy", "misconduct", "seguro", "responsabilidade civil", "apolice",
+      "responsabilidad civil", "poliza"],
+    ypp: ["youth protection", "child protection", "safeguard", "background check", "minor", "privacy", "gdpr",
+      "data protection", "protecao a juventude", "protecao da crianca", "protecao infantil", "estatuto da crianca", "eca",
+      "antecedentes", "menores", "privacidade", "lgpd", "proteccion de menores", "proteccion infantil", "privacidad",
+      "proteccion de datos"],
+    language: ["language", "translation", "translate", "interpreter", "idioma", "lingua", "traducao", "traduzir",
+      "traduccion", "traducir", "lengua"],
+    sourcing: ["sourcing", "supplier", "ritual", "robes", "jewelry", "paraphernalia", "trademark", "shipping", "customs",
+      "fornecedor", "rituais", "tunicas", "joias", "paramentos", "marca", "alfandega", "proveedor", "rituales", "tunicas",
+      "joyas", "aduana"],
+    people: ["people", "pessoas", "personas", "families", "familias", "interested", "interessad", "interesad", "members", "membership", "prospective", "guardian council", "bgc", "bethel guardian", "alumni", "adult",
+      "volunteer", "girls", "daughters", "membros", "membras", "conselho guardiao", "voluntari", "meninas", "filhas",
+      "miembros", "consejo guardian", "voluntari", "ninas", "hijas", "jovens", "jovenes"]
+  };
+
+  // A word must start a word ("recogni" matches "recognized"); short ones ("oes", "ong") must be whole words.
+  const wordRe = {};
+  const reOf = w => wordRe[w] || (wordRe[w] = new RegExp(`(^|[^a-z])${w.trim().replace(/[.*+?^${}()|[\]\\&]/g, "\\$&")}${w.trim().length <= 4 ? "(?![a-z])" : ""}`, "g"));
+  const count = (s, w) => (s.match(reOf(w)) || []).length;
+
+  function guessArea(title, text) {
+    const T = norm(title), X = norm(text).slice(0, 4000);
+    let best = "", bestScore = 0;
+    for (const [area, words] of Object.entries(AREA_WORDS)) {
+      let score = 0;
+      for (const w of words) {
+        if (count(T, w)) score += 5;                            // the heading counts most
+        score += Math.min(count(X, w), 4);
+      }
+      if (score > bestScore) { best = area; bestScore = score; }
+    }
+    return bestScore >= 3 ? best : "";
+  }
+
+  // A rating written in the text ("Rating: green", "Classificação: amarelo", "🟢").
+  function guessRating(text) {
+    const X = norm(text);
+    const m = X.match(/\b(rating|status|classificacao|classificacion|avaliacao|evaluacion|semaforo)\b[^.\n]{0,40}?\b(green|verde|yellow|amarelo|amarillo|red|vermelho|rojo)\b/)
+      || X.match(/^\s*(green|verde|yellow|amarelo|amarillo|red|vermelho|rojo)\s*$/m);
+    const word = m && (m[2] || m[1]);
+    const emoji = /🟢/.test(text) ? "green" : /🟡/.test(text) ? "yellow" : /🔴/.test(text) ? "red" : "";
+    if (!word) return emoji;
+    if (["green", "verde"].includes(word)) return "green";
+    if (["yellow", "amarelo", "amarillo"].includes(word)) return "yellow";
+    return "red";
+  }
+
+  // Country named in the file name (counts most) or in the text, in English, Portuguese or Spanish.
+  let namesCache = null;
+  function countryNames(codes) {
+    if (namesCache) return namesCache;
+    const out = [];
+    for (const l of ["en", "pt", "es"]) {
+      let dn = null;
+      try { dn = new Intl.DisplayNames([l], { type: "region", fallback: "none" }); } catch { continue; }
+      for (const c of codes) { const n = dn.of(c); if (n && n.length > 3) out.push([norm(n), c]); }
+    }
+    namesCache = out.sort((a, b) => b[0].length - a[0].length);
+    return namesCache;
+  }
+  function guessCountry(fileName, text, codes) {
+    const score = {};
+    const F = " " + norm(fileName).replace(/[_\-.]+/g, " ") + " ", X = " " + norm(text).slice(0, 20000) + " ";
+    for (const [name, code] of countryNames(codes)) {
+      const re = new RegExp(`[^a-z]${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^a-z]`, "g");
+      const inFile = (F.match(re) || []).length, inText = (X.match(re) || []).length;
+      if (inFile || inText) score[code] = (score[code] || 0) + inFile * 20 + Math.min(inText, 15);
+    }
+    const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
+    return best ? best[0] : "";
+  }
+
+  // Blocks [{text, heading}] -> sections [{title, text}].
+  function sections(blocks) {
+    const out = [];
+    let cur = { title: "", text: "" };
+    for (const b of blocks) {
+      const tx = b.text.replace(/\s+/g, " ").trim();
+      if (!tx) continue;
+      if (b.heading && tx.length <= 120) {
+        if (cur.title || cur.text.trim()) out.push(cur);
+        cur = { title: tx, text: "" };
+      } else cur.text += (cur.text ? "\n" : "") + tx;
+    }
+    if (cur.title || cur.text.trim()) out.push(cur);
+    // a heading straight after another heading: keep the second as a sub-title of the same section
+    const merged = [];
+    for (const s of out) {
+      const prev = merged[merged.length - 1];
+      if (prev && !prev.text.trim()) prev.title = `${prev.title} · ${s.title}`, prev.text = s.text;
+      else merged.push(s);
+    }
+    return merged;
+  }
+
+  // Lines that look like headings in plain text: numbered ("2. Legal"), all caps, or short and ending in ':'.
+  const looksLikeHeading = line => {
+    const l = line.trim();
+    if (!l || l.length > 90) return false;
+    if (/^(\d+(\.\d+)*[.)]?|[IVX]+\.)\s+\S/.test(l) && l.split(" ").length <= 10) return true;
+    if (l.length >= 4 && l === l.toUpperCase() && /[A-ZÀ-Ý]{3}/.test(l)) return true;
+    return /:$/.test(l) && l.split(" ").length <= 8;
+  };
+  const textBlocks = text => text.split(/\r?\n/).map(l => ({ text: l, heading: looksLikeHeading(l) }));
+
+  // ---- readers
+  const loaded = {};
+  function loadScript(src) {
+    return loaded[src] || (loaded[src] = new Promise((ok, fail) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = ok; s.onerror = () => fail(new Error("could not load " + src));
+      document.head.appendChild(s);
+    }));
+  }
+  const vendor = path => new URL("vendor/" + path, document.baseURI).href;
+
+  async function readPdf(file) {
+    const pdfjs = await import(vendor("pdfjs/pdf.min.mjs"));
+    pdfjs.GlobalWorkerOptions.workerSrc = vendor("pdfjs/pdf.worker.min.mjs");
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+    const lines = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      let line = null;
+      for (const it of content.items) {
+        if (!("str" in it)) continue;
+        const y = Math.round(it.transform[5]), size = Math.round(Math.abs(it.transform[3]) || it.height || 0);
+        const bold = /bold|black|heavy/i.test((content.styles[it.fontName] || {}).fontFamily || "") || /bold/i.test(it.fontName || "");
+        if (!line || Math.abs(line.y - y) > 2) {
+          if (line) lines.push(line);
+          line = { y, size, bold, text: it.str };
+        } else { line.text += (it.str.startsWith(" ") || line.text.endsWith(" ") ? "" : " ") + it.str; line.size = Math.max(line.size, size); line.bold = line.bold && bold; }
+        if (it.hasEOL) { lines.push(line); line = null; }
+      }
+      if (line) lines.push(line);
+    }
+    // body text size = the size that carries the most characters
+    const chars = {};
+    for (const l of lines) chars[l.size] = (chars[l.size] || 0) + l.text.trim().length;
+    const body = +(Object.entries(chars).sort((x, y) => y[1] - x[1])[0] || [10])[0] || 10;
+    const blocks = lines.map(l => ({ text: l.text, heading: l.size >= body * 1.15 || (l.bold && l.text.trim().length < 90) || looksLikeHeading(l.text) }));
+    return { text: lines.map(l => l.text).join("\n"), blocks };
+  }
+
+  async function readDocx(file) {
+    await loadScript(vendor("mammoth/mammoth.browser.min.js"));
+    const { value } = await window.mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+    const dom = new DOMParser().parseFromString(value, "text/html");
+    const blocks = [];
+    dom.body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr").forEach(el => {
+      if (el.tagName === "P" && el.closest("li,td")) return;
+      const text = el.tagName === "TR" ? [...el.children].map(c => c.textContent.trim()).filter(Boolean).join(" | ") : el.textContent;
+      const strongOnly = el.tagName === "P" && el.children.length === 1 && el.firstElementChild.tagName === "STRONG" && el.textContent.trim() === el.firstElementChild.textContent.trim();
+      blocks.push({ text, heading: /^H\d$/.test(el.tagName) || strongOnly || (el.tagName === "P" && looksLikeHeading(text)) });
+    });
+    return { text: blocks.map(b => b.text).join("\n"), blocks };
+  }
+
+  async function read(file) {
+    const name = file.name.toLowerCase();
+    if (name.endsWith(".pdf") || file.type === "application/pdf") return readPdf(file);
+    if (name.endsWith(".docx")) return readDocx(file);
+    if (name.endsWith(".txt") || name.endsWith(".md") || (file.type || "").startsWith("text/")) {
+      const text = await file.text();
+      return { text, blocks: textBlocks(text) };
+    }
+    throw new Error("unsupported");
+  }
+
+  return { read, sections, guessArea, guessRating, guessCountry, textBlocks, norm };
+})();
 
 </script>
   <script>
@@ -2339,6 +2953,7 @@ window.createStore = function () {
   const COLORS = {
     active: "#9b6bdf",
     paused: "#d0625a",
+    prestudy: "#7fb3e6",
     none: "#2d4163",
     study: ["#fbe7a4", "#f7cc66", "#f0ad3a", "#e58a29", "#d4691b"]
   };
@@ -2350,7 +2965,7 @@ window.createStore = function () {
   // ---------- state ----------
   const storage = (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return localStorage; } catch { return null; } })();
   const store = createStore();          // Supabase when src/config.js is filled in, else this browser only
-  let state = { active: [], jur: [], dir: [], queue: [], sources: [], entries: [] };
+  let state = { active: [], jur: [], dir: [], queue: [], sources: [], entries: [], prestudies: [], members: [] };
   let lang = (storage && storage.getItem(LANG_KEY)) || guessLang();
   let globe = null;
   let screen = "loading";               // loading | login | noaccess | import | app
@@ -2360,6 +2975,12 @@ window.createStore = function () {
   const cloud = store.mode === "cloud";
   const canEdit = () => !cloud || session.role === "admin" || session.role === "editor";
   const isAdmin = () => cloud && session.role === "admin";
+  const canAdmin = () => !cloud || isAdmin();   // demo mode: everything is allowed
+  const myEmail = () => (session.user && session.user.email) || "";
+  // A country is changed only by an admin and its person responsible.
+  const canEditJur = j => !cloud || isAdmin() || (!!j.assignee && j.assignee === myEmail() && !!session.role);
+  const memberName = email => { const m = (state.members || []).find(x => x.email === email); return m && m.name ? m.name : email; };
+  const prestudyOf = iso => (state.prestudies || []).find(p => p.iso === iso);
   function guessLang() { const l = (navigator.language || "en").slice(0, 2); return I18N[l] ? l : "en"; }
   function today() { return new Date().toISOString().slice(0, 10); }
   function touch(j) { j.updated = today(); store.saveJur(j); }
@@ -2388,7 +3009,7 @@ window.createStore = function () {
   const fmtDate = d => { try { return new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(new Date(d + "T12:00:00")); } catch { return d; } };
   const doneCount = j => j.cps.filter(c => c === "d").length;
   const hasUnknown = j => j.cps.includes("u");
-  const colorOf = j => j.status === "study" ? COLORS.study[j.stage] : COLORS[j.status];
+  const colorOf = j => j.status === "study" ? COLORS.study[j.stage] : COLORS[j.status] || COLORS.none;
   const isoOfFeature = f => NUM2ISO[f.id] || NUM_FALLBACK[f.properties.name] || null;
   const byId = id => state.jur.find(j => j.id === id);
   // Countries with JDI: from JDI's own site when the robot has mapped it, else the list typed in.
@@ -2400,7 +3021,7 @@ window.createStore = function () {
   const statusBadge = s => `<span class="badge badge-${s}">${esc(t("status." + s))}</span>`;
 
   function sortedJur() {
-    const order = { study: 0, paused: 1 };
+    const order = { study: 0, prestudy: 1, paused: 2 };
     return [...state.jur].sort((a, b) => (order[a.status] - order[b.status]) || (b.stage - a.stage) || jurTitle(a).localeCompare(jurTitle(b), lang));
   }
 
@@ -2438,7 +3059,7 @@ window.createStore = function () {
     const route = currentRoute();
     document.getElementById("topbar").innerHTML = `
       <a class="brand" href="#/">
-        <span class="brand-mark" aria-hidden="true">GET</span>
+        <span class="brand-mark" aria-hidden="true">${GETLogo(48)}</span>
         <span class="brand-text"><strong>${esc(t("appTitle"))}</strong><small>${esc(t("tagline"))}</small></span>
       </a>
       ${screen !== "app" ? `<span class="nav"></span>` : `<nav class="nav">
@@ -2471,6 +3092,9 @@ window.createStore = function () {
       return { name: "directory", tab, country: q.get("c") || "" };
     }
     if (h === "review") return { name: "review" };
+    if (/^pre\/[A-Z]{2}$/.test(h)) return { name: "pre", iso: h.slice(4) };
+    if (h.startsWith("print/")) return { name: "print", id: h.slice(6) };
+    if (h.startsWith("import")) return { name: "import", jid: new URLSearchParams(h.split("?")[1] || "").get("j") || "" };
     if (h === "team") return { name: "team" };
     return { name: "home" };
   }
@@ -2483,7 +3107,10 @@ window.createStore = function () {
     document.body.classList.toggle("readonly", !canEdit());
     if (screen !== "app") { main.innerHTML = gateView(); main.focus({ preventScroll: true }); return; }
     if (r.name === "pipeline") main.innerHTML = pipelineView();
-    else if (r.name === "detail" && byId(r.id)) main.innerHTML = detailView(byId(r.id));
+    else if (r.name === "detail" && byId(r.id)) { main.innerHTML = detailView(byId(r.id)); loadDocs(byId(r.id)); }
+    else if (r.name === "pre") main.innerHTML = prestudyView(r.iso);
+    else if (r.name === "print") { main.innerHTML = printView(r.id); afterPrintRender(); }
+    else if (r.name === "import") main.innerHTML = importView(r.jid);
     else if (r.name === "directory") main.innerHTML = directoryView(r);
     else if (r.name === "review") main.innerHTML = reviewView();
     else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
@@ -2513,6 +3140,7 @@ window.createStore = function () {
           <h3>${esc(t("legend"))}</h3>
           <div class="lg"><i style="background:${COLORS.active}"></i>${esc(t("status.active"))}</div>
           <div class="lg"><span class="ramp">${COLORS.study.map(c => `<i style="background:${c}"></i>`).join("")}</span>${esc(t("legendStudy"))}</div>
+          <div class="lg"><i style="background:${COLORS.prestudy}"></i>${esc(t("status.prestudy"))}</div>
           <div class="lg"><i style="background:${COLORS.paused}"></i>${esc(t("status.paused"))}</div>
           <div class="lg"><i style="background:${COLORS.none}"></i>${esc(t("status.none"))}</div>
           <div class="lg"><i class="dot"></i>${esc(t("legendPin"))}</div>
@@ -2533,7 +3161,7 @@ window.createStore = function () {
             <li><button class="jrow" data-focus="${j.id}">
               <i class="sw" style="background:${colorOf(j)}"></i>
               <span class="jname">${esc(jurTitle(j))}${j.sub ? `<small>${esc(countryName(j.iso))}</small>` : ""}</span>
-              <span class="jmeta">${j.status === "paused" ? esc(t("status.paused")) : esc(t("stageShort." + j.stage))}${hasUnknown(j) ? ` <span class="warn" title="${esc(t("needsVerify"))}">?</span>` : ""}</span>
+              <span class="jmeta">${j.status !== "study" ? esc(t("status." + j.status)) : esc(t("stageShort." + j.stage))}${j.assignee && j.assignee === myEmail() ? ` <span class="mine" title="${esc(t("assignedToYou"))}">★</span>` : ""}${hasUnknown(j) ? ` <span class="warn" title="${esc(t("needsVerify"))}">?</span>` : ""}</span>
             </button></li>`).join("")}
         </ul>
         <h2>${esc(t("activeList"))} <small class="muted">(${jdiSource() ? `<a href="${esc(jdiSource().found_url || jdiSource().site)}" target="_blank" rel="noopener">${esc(t("activeFromJdi"))} ↗</a>` : esc(t("toConfirm"))})</small></h2>
@@ -2567,6 +3195,7 @@ window.createStore = function () {
       <div class="bar"><span style="width:${n / 15 * 100}%;background:${colorOf(j)}"></span></div>
       <p class="muted small">${n} ${esc(t("of"))} 15 ${esc(t("checkpointsDone"))}${hasUnknown(j) ? ` · <span class="warn-text">${esc(t("needsVerify"))}</span>` : ""}</p>
       ${j.deputy ? `<p class="small"><strong>${esc(t("supremeDeputy"))}:</strong> ${esc(j.deputy)}</p>` : ""}
+      ${j.assignee ? `<p class="small"><strong>${esc(t("assignee"))}:</strong> ${esc(memberName(j.assignee))}</p>` : ""}
       ${j.status === "paused" && j.paused ? `<p class="small"><strong>${esc(t("pausedReason"))}:</strong> ${esc(j.paused)}</p>` : ""}
       ${bodiesLine(j.iso)}
       <a class="btn" href="#/j/${j.id}">${esc(t("openDetails"))} →</a>`;
@@ -2671,13 +3300,15 @@ window.createStore = function () {
       <p>${statusBadge(active ? "active" : js.length ? js[0].status : "none")}</p>
       ${js.length ? `<ul class="mini">${js.map(j => `<li><a href="#/j/${j.id}">${esc(jurTitle(j))}</a> · ${esc(t("status." + j.status))}</li>`).join("")}</ul>`
         : active ? "" : `<p class="muted small">${esc(t("noJdiYet"))}</p>`}
-      ${bodiesLine(iso)}`;
+      ${bodiesLine(iso)}
+      ${iso && !js.length && !active ? `<a class="btn ghost" href="#/pre/${iso}">${esc(t(prestudyOf(iso) ? "openPrestudy" : "seeCountryFacts"))} →</a>` : ""}`;
     card.hidden = false;
   }
 
   // ---------- pipeline ----------
   function pipelineView() {
-    const cols = [0, 1, 2, 3, 4].map(s => ({ title: t("stage." + s), items: state.jur.filter(j => j.status === "study" && j.stage === s), color: COLORS.study[s] }));
+    const cols = [{ title: t("status.prestudy"), items: state.jur.filter(j => j.status === "prestudy"), color: COLORS.prestudy }];
+    cols.push(...[0, 1, 2, 3, 4].map(s => ({ title: t("stage." + s), items: state.jur.filter(j => j.status === "study" && j.stage === s), color: COLORS.study[s] })));
     cols.push({ title: t("pausedCol"), items: state.jur.filter(j => j.status === "paused"), color: COLORS.paused });
     return `
     <section class="pipeline">
@@ -2692,19 +3323,158 @@ window.createStore = function () {
               <div class="bar"><span style="width:${n / 15 * 100}%;background:${colorOf(j)}"></span></div>
               <small class="muted">${n}/15${hasUnknown(j) ? ` · <span class="warn-text">${esc(t("needsVerify"))}</span>` : ""}</small>
               ${j.deputy ? `<small>${esc(t("supremeDeputy"))}: ${esc(j.deputy)}</small>` : ""}
+              <small class="${j.assignee ? "" : "muted"}">${esc(t("assignee"))}: ${j.assignee ? esc(memberName(j.assignee)) + (j.assignee === myEmail() ? " ★" : "") : esc(t("nobodyYet"))}</small>
             </a>`;
           }).join("")}
         </div>`).join("")}
-    </section>`;
+    </section>
+    <div class="pipe-tools">
+      ${canAdmin() ? newJurForm() : ""}
+      <div class="pipe-export">
+        <h3>${esc(t("archiveTitle"))}</h3>
+        <p class="muted small">${esc(t("archiveHelp"))}</p>
+        <a class="btn" href="#/print/all">⤓ ${esc(t("exportAllPdf"))}</a>
+        <button class="btn ghost" data-backup>⤓ ${esc(t("backupJson"))}</button>
+        <a class="btn ghost" href="#/import">📄 ${esc(t("importDocs"))}</a>
+      </div>
+    </div>`;
   }
 
   // ---------- detail ----------
+  // What the site already knows about a country, per feasibility area (computed, never stored).
+  function autoFacts(iso, area) {
+    const f = (window.COUNTRY_FACTS || {})[iso] || {};
+    const dn = type => { try { return new Intl.DisplayNames([lang], { type }); } catch { return null; } };
+    if (area === "language" && (f.lang || []).length) {
+      const L = dn("language");
+      return [t("factLanguages") + ": " + f.lang.map(c => (L && L.of(c)) || c).join(", ")];
+    }
+    if (area === "currency" && (f.cur || []).length) {
+      const C = dn("currency");
+      return [t("factCurrency") + ": " + f.cur.map(c => `${(C && C.of(c)) || c} (${c})`).join(", ")];
+    }
+    if (area === "masonic") {
+      const bs = state.dir.filter(b => b.country === iso && b.category === "masonic");
+      const out = [];
+      if (bs.length) out.push(t("factBodies").replace("{n}", bs.length).replace("{r}", bs.filter(isRecognized).length));
+      const listed = listedIn(iso);
+      if (listed.length) out.push(t("factListed").replace("{n}", listed.length).replace("{names}", listed.slice(0, 4).map(r => r.name).join("; ") + (listed.length > 4 ? "…" : "")));
+      const orgs = orgsFor(iso).filter(s => entriesOf(s.id).some(e => e.country === iso)).map(s => t("type." + (s.org || "other")));
+      if (orgs.length) out.push(t("factOrgs") + ": " + orgs.join(", "));
+      return out;
+    }
+    return [];
+  }
+
+  function areaExtras(iso, area, editable, j) {
+    const facts = autoFacts(iso, area);
+    const ps = prestudyOf(iso);
+    const d = ps && ps.areas && ps.areas[area];
+    const leads = state.queue.filter(i => i.kind === "web_lead" && i.status !== "rejected" && (i.payload || {}).country === iso && (i.payload || {}).area === area);
+    if (!facts.length && !(d && d.text) && !leads.length) return "";
+    return `<div class="extras">
+      ${facts.length ? `<div class="facts"><span class="xlabel">${esc(t("autoFacts"))}</span><ul>${facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      ${d && d.text ? `<details class="draft" ${j && j.status === "prestudy" && !(j.feas[area].notes || "").trim() ? "open" : ""}>
+        <summary><span class="xlabel">${esc(t("prestudyDraft"))}</span> <small class="muted">${esc(fmtDate(ps.updated))}</small></summary>
+        <p>${esc(d.text).replace(/\n/g, "<br>")}</p>
+        ${(d.sources || []).length ? `<ul class="srcs">${d.sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)} ↗</a></li>`).join("")}</ul>` : ""}
+        ${editable && j ? `<button class="btn ghost small" data-use-draft="${area}">${esc(t("useDraft"))}</button>` : ""}
+      </details>` : ""}
+      ${leads.length ? `<details class="draft"><summary><span class="xlabel">${esc(t("webLinks"))}</span> <small class="muted">${leads.length}</small></summary>
+        <ul class="srcs">${leads.map(i => `<li><a href="${esc(i.evidence_url)}" target="_blank" rel="noopener">${esc((i.payload || {}).title || i.evidence_url)} ↗</a></li>`).join("")}</ul></details>` : ""}
+    </div>`;
+  }
+
+  // A country nobody tracks yet: what the site knows, and the pre-study if there is one.
+  function prestudyView(iso) {
+    const ps = prestudyOf(iso);
+    const js = state.jur.filter(j => j.iso === iso);
+    return `
+    <section class="detail prestudy-page">
+      <a href="#/" class="back">← ${esc(t("back"))}</a>
+      <header class="dhead"><div>
+        <small class="muted">${esc(t("country"))}</small>
+        <h1>${esc(countryName(iso))}</h1>
+        <p class="muted small">${ps ? esc(t("prestudyFrom")) + " " + esc(fmtDate(ps.updated)) : esc(t("noPrestudy"))}</p>
+      </div>
+      <div class="dactions">
+        ${js.map(j => `<a class="btn ghost" href="#/j/${j.id}">${esc(jurTitle(j))} →</a>`).join("")}
+        ${canAdmin() && !js.length ? `<button class="btn" data-start-prestudy="${iso}">${esc(t("startPrestudy"))}</button>` : ""}
+      </div></header>
+      ${ps && ps.summary ? `<p class="prenote">${esc(ps.summary)}</p>` : ""}
+      <div class="feas">
+        ${FEASIBILITY_AREAS.map(a => `<div class="farea"><h4>${esc(t("area." + a))}</h4>
+          <ul class="qs">${t("area." + a + ".q").map(q => `<li>${esc(q)}</li>`).join("")}</ul>
+          ${areaExtras(iso, a, false, null) || `<p class="muted small">${esc(t("nothingYet"))}</p>`}</div>`).join("")}
+      </div>
+      <h2>${esc(t("bodiesHere"))} <a class="small" href="#/directory?c=${iso}">${esc(t("seeDirectory"))} →</a></h2>
+      ${bodiesMini(iso)}
+    </section>`;
+  }
+
+  function newJurForm() {
+    return `<form class="newjur" data-new-jur>
+      <h3>${esc(t("addCountry"))}</h3>
+      <div class="srcgrid">
+        <label>${esc(t("country"))}<select name="iso" required><option value=""></option>
+          ${allCountryCodes().map(c => `<option value="${c}">${esc(countryName(c))}</option>`).join("")}</select></label>
+        <label>${esc(t("subRegion"))}<input name="sub" placeholder="${esc(t("subRegionHelp"))}"></label>
+        <label>${esc(t("status"))}<select name="status">
+          ${["prestudy", "study"].map(s => `<option value="${s}">${esc(t("status." + s))}</option>`).join("")}</select></label>
+        <label>${esc(t("assignee"))}${cloud ? `<select name="assignee"><option value="">${esc(t("nobodyYet"))}</option>
+          ${(state.members || []).map(m => `<option value="${esc(m.email)}">${esc(m.name ? `${m.name} · ${m.email}` : m.email)}</option>`).join("")}</select>`
+          : `<input name="assignee" type="email" placeholder="name@example.org">`}</label>
+      </div>
+      <button class="btn" type="submit">${esc(t("addCountryBtn"))}</button>
+    </form>`;
+  }
+
+  function makeJur(iso, subEn, status, assignee) {
+    const f = FEATURES.find(x => isoOfFeature(x) === iso);
+    const [lon, lat] = f ? mainCentroid(f) : [0, 0];
+    const slug = norm(`${englishNames ? englishNames.of(iso) : iso} ${subEn || ""}`).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    let id = slug, k = 2;
+    while (byId(id)) id = `${slug}-${k++}`;
+    return {
+      id, iso, sub: subEn ? { en: subEn, pt: subEn, es: subEn } : null, status, stage: 0,
+      lat: Math.round(lat * 10) / 10, lon: Math.round(lon * 10) / 10, deputy: "", paused: "",
+      cps: Array(15).fill("t"), assignee: assignee || "",
+      feas: Object.fromEntries(FEASIBILITY_AREAS.map(a => [a, { r: "none", notes: "" }])),
+      log: [{ date: today(), key: "createdLog", author: myEmail() }], updated: today()
+    };
+  }
+  async function addJur(j) {
+    try { await store.createJur(j); } catch { return; }
+    state.jur.push(j);
+    location.hash = `#/j/${j.id}`;
+  }
+
+  function assigneeField(j) {
+    if (!canAdmin()) return `<label>${esc(t("assignee"))}<input value="${esc(j.assignee ? memberName(j.assignee) : t("nobodyYet"))}" disabled></label>`;
+    const ms = state.members || [];
+    const opts = ms.some(m => m.email === j.assignee) || !j.assignee ? ms : [...ms, { email: j.assignee, name: "" }];
+    return `<label>${esc(t("assignee"))}
+      ${cloud ? `<select data-assignee>
+        <option value="">${esc(t("nobodyYet"))}</option>
+        ${opts.map(m => `<option value="${esc(m.email)}" ${m.email === j.assignee ? "selected" : ""}>${esc(m.name ? `${m.name} · ${m.email}` : m.email)}</option>`).join("")}
+      </select>` : `<input data-assignee-text type="email" value="${esc(j.assignee)}" placeholder="name@example.org">`}</label>`;
+  }
+
   function detailView(j) {
     const n = doneCount(j);
     const stages = [0, 1, 2, 3, 4];
+    const ed = canEditJur(j), dis = ed ? "" : "disabled";
     return `
-    <section class="detail" data-id="${j.id}">
-      <a href="#/" class="back">← ${esc(t("back"))}</a>
+    <section class="detail ${ed ? "" : "locked"}" data-id="${j.id}">
+      <div class="dtop">
+        <a href="#/" class="back">← ${esc(t("back"))}</a>
+        <div class="dactions">
+          <a class="btn ghost small" href="#/print/${j.id}">⤓ ${esc(t("downloadPdf"))}</a>
+          ${ed ? `<a class="btn ghost small" href="#/import?j=${j.id}">📄 ${esc(t("importDoc"))}</a>` : ""}
+          ${canAdmin() ? `<button class="btn ghost small danger" data-jur-remove="${j.id}">${esc(t("removeCountry"))}</button>` : ""}
+        </div>
+      </div>
+      ${ed ? "" : `<p class="lockmsg">🔒 ${esc(j.assignee ? t("lockedTo").replace("{name}", memberName(j.assignee)) : t("lockedNobody"))}</p>`}
       <header class="dhead">
         <div>
           <small class="muted">${esc(jurSubtitle(j))}</small>
@@ -2713,19 +3483,21 @@ window.createStore = function () {
         </div>
         <div class="dfields">
           <label>${esc(t("status"))}
-            <select data-field="status">
-              ${["study", "paused"].map(s => `<option value="${s}" ${j.status === s ? "selected" : ""}>${esc(t("status." + s))}</option>`).join("")}
+            <select data-field="status" ${dis}>
+              ${["prestudy", "study", "paused"].map(s => `<option value="${s}" ${j.status === s ? "selected" : ""}>${esc(t("status." + s))}</option>`).join("")}
             </select></label>
           <label>${esc(t("currentStage"))}
-            <select data-field="stage">
+            <select data-field="stage" ${dis}>
               ${stages.map(s => `<option value="${s}" ${j.stage === s ? "selected" : ""}>${esc(t("stage." + s))}</option>`).join("")}
             </select></label>
           <label>${esc(t("supremeDeputy"))}
-            <input data-field="deputy" value="${esc(j.deputy)}" placeholder="${esc(t("none"))}"></label>
+            <input data-field="deputy" value="${esc(j.deputy)}" placeholder="${esc(t("none"))}" ${dis}></label>
+          ${assigneeField(j)}
           ${j.status === "paused" ? `<label class="wide">${esc(t("pausedReason"))}
-            <input data-field="paused" value="${esc(j.paused)}"></label>` : ""}
+            <input data-field="paused" value="${esc(j.paused)}" ${dis}></label>` : ""}
         </div>
       </header>
+      ${j.status === "prestudy" ? `<p class="prenote">${esc(t("prestudyIntro"))}</p>` : ""}
 
       <div class="progress-summary">
         <div class="bar big"><span style="width:${n / 15 * 100}%;background:${colorOf(j)}"></span></div>
@@ -2738,7 +3510,7 @@ window.createStore = function () {
           <div class="stage ${j.stage === s && j.status === "study" ? "current" : ""}">
             <h4><i class="sw" style="background:${COLORS.study[s]}"></i>${esc(t("stage." + s))}</h4>
             ${STAGE_OF_CHECKPOINT.map((st, i) => st !== s ? "" : `
-              <button class="cp cp-${CP_STATE[j.cps[i]]}" data-cp="${i}">
+              <button class="cp cp-${CP_STATE[j.cps[i]]}" data-cp="${i}" ${dis}>
                 <span class="cp-icon" aria-hidden="true"></span>
                 <span class="cp-text">${esc(t("cp." + i))}<small>${esc(t("cps." + CP_STATE[j.cps[i]]))}</small></span>
               </button>`).join("")}
@@ -2753,10 +3525,11 @@ window.createStore = function () {
           <div class="farea rate-${f.r}">
             <h4>${esc(t("area." + a))}</h4>
             <div class="rates" role="group">
-              ${["green", "yellow", "red", "none"].map(r => `<button data-area="${a}" data-rate="${r}" class="rb rb-${r} ${f.r === r ? "on" : ""}">${esc(t("rate." + r))}</button>`).join("")}
+              ${["green", "yellow", "red", "none"].map(r => `<button data-area="${a}" data-rate="${r}" class="rb rb-${r} ${f.r === r ? "on" : ""}" ${dis}>${esc(t("rate." + r))}</button>`).join("")}
             </div>
             <ul class="qs">${t("area." + a + ".q").map(q => `<li>${esc(q)}</li>`).join("")}</ul>
-            <textarea data-notes="${a}" rows="3" placeholder="${esc(t("notesPlaceholder"))}">${esc(f.notes)}</textarea>
+            <textarea data-notes="${a}" rows="${Math.min(14, Math.max(3, (f.notes || "").split("\n").length + 1))}" placeholder="${esc(t("notesPlaceholder"))}" ${dis}>${esc(f.notes)}</textarea>
+            ${areaExtras(j.iso, a, ed, j)}
           </div>`;
         }).join("")}
       </div>
@@ -2764,11 +3537,14 @@ window.createStore = function () {
       <h2>${esc(t("bodiesHere"))} <a class="small" href="#/directory?c=${j.iso}">${esc(t("seeDirectory"))} →</a></h2>
       ${bodiesMini(j.iso)}
 
+      <h2>${esc(t("documents"))}</h2>
+      <div class="docs" data-docs="${j.id}"><p class="muted small">${esc(cloud ? t("loading") : t("docsDemo"))}</p></div>
+
       <h2>${esc(t("activity"))}</h2>
-      <form class="logform" data-log>
+      ${ed ? `<form class="logform" data-log>
         <input name="text" placeholder="${esc(t("writeNote"))}" autocomplete="off">
         <button class="btn" type="submit">${esc(t("add"))}</button>
-      </form>
+      </form>` : ""}
       <ul class="log">
         ${j.log.length ? [...j.log].reverse().map(e => `<li><time>${esc(fmtDate(e.date))}</time><span>${esc(e.key ? t(e.key) : e.text)}${e.author ? ` <small class="muted">· ${esc(e.author)}</small>` : ""}</span></li>`).join("")
           : `<li class="muted">${esc(t("noEntries"))}</li>`}
@@ -3303,7 +4079,7 @@ window.createStore = function () {
     return `
     <article class="ritem ${resolved ? "done" : ""} rk-web_lead" data-item="${esc(i.id)}">
       <header>
-        <span class="rkind">${esc(t("kind.web_lead"))} · ${esc(t("lead." + (p.topic || "masonic")))}</span>
+        <span class="rkind">${esc(t("kind.web_lead"))} · ${esc(I18N.en["lead." + (p.topic || "masonic")] ? t("lead." + (p.topic || "masonic")) : t("area." + p.topic))}</span>
         <span class="muted small">${esc(t("createdOn"))} ${esc(fmtDate(i.created))} · ${esc(t("src.web_search"))}</span>
       </header>
       <h3><a href="${esc(i.evidence_url)}" target="_blank" rel="noopener">${esc(p.title || i.evidence_url)} ↗</a>
@@ -3437,9 +4213,24 @@ window.createStore = function () {
     if (el.id === "import-seed") { importSeed(el); return; }
     if (el.hasAttribute("data-close-card")) { document.getElementById("card").hidden = true; return; }
     if (el.dataset.focus) { const j = byId(el.dataset.focus); globe && globe.flyTo(j.lon, j.lat); showCard(j); return; }
+    if (el.dataset.startPrestudy && canAdmin()) { addJur(makeJur(el.dataset.startPrestudy, "", "prestudy", "")); return; }
+    if (el.hasAttribute("data-backup")) { downloadBackup(); return; }
     const detail = el.closest(".detail");
-    if (!detail || !canEdit()) return;
-    const j = byId(detail.dataset.id);
+    const j = detail && byId(detail.dataset.id);
+    if (!j) return;
+    if (el.dataset.jurRemove && canAdmin()) {
+      if (!confirm(t("removeCountryConfirm").replace("{name}", jurTitle(j)))) return;
+      store.removeJur(j.id).then(() => { state.jur = state.jur.filter(x => x !== j); location.hash = "#/pipeline"; }).catch(() => {});
+      return;
+    }
+    if (!canEditJur(j)) return;
+    if (el.dataset.useDraft) {
+      const a = el.dataset.useDraft, d = prestudyOf(j.iso).areas[a];
+      const src = (d.sources || []).map(x => `- ${x.title || x.url}: ${x.url}`).join("\n");
+      const text = `${d.text}${src ? `\n${t("draftSources")}:\n${src}` : ""}`;
+      j.feas[a].notes = (j.feas[a].notes || "").trim() ? `${j.feas[a].notes.trim()}\n\n${text}` : text;
+      touch(j); rerenderDetail(); return;
+    }
     if (el.dataset.cp) {
       const i = +el.dataset.cp;
       j.cps[i] = CP_CYCLE[(CP_CYCLE.indexOf(j.cps[i]) + 1) % CP_CYCLE.length];
@@ -3450,8 +4241,14 @@ window.createStore = function () {
 
   document.addEventListener("change", ev => {
     const el = ev.target, detail = el.closest(".detail");
-    if (!detail || !el.dataset.field || !canEdit()) return;
-    const j = byId(detail.dataset.id);
+    const j = detail && byId(detail.dataset.id);
+    if (j && (el.hasAttribute("data-assignee") || el.hasAttribute("data-assignee-text")) && canAdmin()) {
+      j.assignee = el.value.trim().toLowerCase();
+      const entry = { date: today(), text: `${t("assignee")}: ${j.assignee ? memberName(j.assignee) : t("nobodyYet")}`, author: myEmail() };
+      j.log.push(entry); store.addLog(j, entry);
+      touch(j); rerenderDetail(); return;
+    }
+    if (!j || !el.dataset.field || !canEditJur(j)) return;
     const f = el.dataset.field;
     j[f] = f === "stage" ? +el.value : el.value;
     touch(j);
@@ -3460,8 +4257,8 @@ window.createStore = function () {
 
   document.addEventListener("input", ev => {
     const el = ev.target, detail = el.closest(".detail");
-    if (!detail || !canEdit()) return;
-    const j = byId(detail.dataset.id);
+    const j = detail && byId(detail.dataset.id);
+    if (!j || !canEditJur(j)) return;
     if (el.dataset.notes) { j.feas[el.dataset.notes].notes = el.value; touch(j); }
     else if (el.dataset.field === "deputy" || el.dataset.field === "paused") { j[el.dataset.field] = el.value; touch(j); }
   });
@@ -3472,12 +4269,276 @@ window.createStore = function () {
     ev.preventDefault();
     const text = form.text.value.trim();
     if (!text) return;
-    if (!canEdit()) return;
     const j = byId(form.closest(".detail").dataset.id);
+    if (!j || !canEditJur(j)) return;
     const entry = { date: today(), text, author: (store.me && store.me()) || "" };
     j.log.push(entry);
     store.addLog(j, entry);
     touch(j); rerenderDetail();
+  });
+
+  document.addEventListener("submit", ev => {
+    const form = ev.target;
+    if (!form.hasAttribute("data-new-jur")) return;
+    ev.preventDefault();
+    if (!canAdmin()) return;
+    const f = form.elements;
+    if (!f["iso"].value) return;
+    addJur(makeJur(f["iso"].value, f["sub"].value.trim(), f["status"].value, f["assignee"].value.trim().toLowerCase()));
+  });
+
+  // Everything the team can read, in one file: kept apart from the site in case it goes down.
+  function downloadBackup() {
+    const data = { exported: new Date().toISOString(), by: myEmail(), active: state.active, jurisdictions: state.jur,
+      bodies: state.dir, recognition_sources: state.sources, prestudies: state.prestudies };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+    a.download = `GET-backup-${today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  async function loadDocs(j) {
+    const box = document.querySelector(`[data-docs="${j.id}"]`);
+    if (!box || !cloud) return;
+    let docs = [];
+    try { docs = await store.listDocs(j.id); } catch { docs = []; }
+    if (!document.body.contains(box)) return;
+    box.innerHTML = docs.length ? `<ul class="doclist">${docs.map(d => `<li><button class="link" data-doc="${esc(d.path)}">📄 ${esc(d.name.replace(/^\d{4}-\d\d-\d\d_\w{4}_/, ""))}</button>
+        <small class="muted">${esc(fmtDate(d.name.slice(0, 10)))}</small></li>`).join("")}</ul>`
+      : `<p class="muted small">${esc(t("noDocs"))}</p>`;
+  }
+  document.addEventListener("click", async ev => {
+    const el = ev.target.closest("[data-doc]");
+    if (!el) return;
+    const url = await store.docUrl(el.dataset.doc);
+    if (url) window.open(url, "_blank", "noopener");
+  });
+
+  // ---------- PDF (print view) ----------
+  // A designed document, one per country or all of them: the browser saves it as PDF.
+  const RATE_COLOR = { green: "#2f9e6a", yellow: "#e0a422", red: "#d0625a", none: "#a7a3b8" };
+  const CP_MARK = { d: "✓", p: "◐", t: "○", u: "?", n: "✕" };
+  const chip = r => `<span class="pchip" style="background:${RATE_COLOR[r] || RATE_COLOR.none}">${esc(t("rate." + (r || "none")))}</span>`;
+
+  function printCover(title, kicker, sub, meta) {
+    return `<section class="pcover">
+      <div class="pc-brand">${GETLogo(92)}<div><strong>Global Expansion Team</strong><span>Job's Daughters International</span></div></div>
+      <div class="pc-mid">
+        <span class="pc-kicker">${esc(kicker)}</span>
+        <h1>${esc(title)}</h1>
+        ${sub ? `<p class="pc-sub">${esc(sub)}</p>` : ""}
+      </div>
+      ${meta ? `<dl class="pc-meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
+      <p class="pc-foot">${esc(t("pdfGenerated").replace("{date}", fmtDate(today())))}${myEmail() ? ` · ${esc(myEmail())}` : ""} · ${esc(t("pdfInternal"))}</p>
+    </section>`;
+  }
+
+  function printJur(j, withCover) {
+    const n = doneCount(j);
+    const stageTxt = j.status === "study" ? t("stage." + j.stage) : "—";
+    const meta = [
+      [t("status"), esc(t("status." + j.status))], [t("currentStage"), esc(stageTxt)],
+      [t("checkpoints"), `${n} / 15`], [t("supremeDeputy"), esc(j.deputy || "—")],
+      [t("assignee"), esc(j.assignee ? memberName(j.assignee) : "—")], [t("lastUpdated"), esc(fmtDate(j.updated))]];
+    const bodies = state.dir.filter(b => b.country === j.iso);
+    const log = [...j.log].reverse().slice(0, 40);
+    return `<article class="pdoc">
+      ${withCover ? printCover(jurTitle(j), t("pdfKicker"), jurSubtitle(j), meta)
+        : `<header class="pband"><span class="pc-kicker">${esc(t("pdfKicker"))}</span><h1>${esc(jurTitle(j))}</h1><p>${esc(jurSubtitle(j))}</p>
+            <dl class="pband-meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl></header>`}
+      <section class="psec">
+        <h2>${esc(t("pdfSummary"))}</h2>
+        <table class="ptable"><thead><tr><th>${esc(t("feasibility"))}</th><th>${esc(t("pdfRating"))}</th><th>${esc(t("pdfHighlights"))}</th></tr></thead>
+          <tbody>${FEASIBILITY_AREAS.map(a => { const f = j.feas[a]; const ls = (f.notes || "").split("\n").map(x => x.trim()).filter(x => x && !x.startsWith("["));
+            const first = ls.find(x => x.length >= 40) || ls[0] || "";
+            return `<tr><td><strong>${esc(t("area." + a))}</strong></td><td>${chip(f.r)}</td><td class="small">${esc(first.slice(0, 180))}${first.length > 180 ? "…" : ""}</td></tr>`; }).join("")}</tbody></table>
+        <h2>${esc(t("checkpoints"))}</h2>
+        <div class="pstages">${[0, 1, 2, 3, 4].map(st => `<div class="pstage"><h4><i style="background:${COLORS.study[st]}"></i>${esc(t("stage." + st))}</h4>
+          <ul>${STAGE_OF_CHECKPOINT.map((x, i) => x !== st ? "" : `<li class="pcp-${CP_STATE[j.cps[i]]}"><b>${CP_MARK[j.cps[i]]}</b>${esc(t("cp." + i))}</li>`).join("")}</ul></div>`).join("")}</div>
+        <p class="plegend">${["d", "p", "t", "u", "n"].map(c => `<span><b>${CP_MARK[c]}</b> ${esc(t("cps." + CP_STATE[c]))}</span>`).join("")}</p>
+      </section>
+      <section class="psec pbreak">
+        <h2>${esc(t("feasibility"))}</h2>
+        ${FEASIBILITY_AREAS.map(a => { const f = j.feas[a]; const facts = autoFacts(j.iso, a);
+          return `<div class="parea"><h3>${esc(t("area." + a))} ${chip(f.r)}</h3>
+            <ul class="pqs">${t("area." + a + ".q").map(q => `<li>${esc(q)}</li>`).join("")}</ul>
+            ${facts.length ? `<p class="pfacts">${facts.map(esc).join(" · ")}</p>` : ""}
+            ${(f.notes || "").trim() ? `<div class="pnotes">${esc(f.notes.trim())}</div>` : `<p class="pempty">${esc(t("pdfNoNotes"))}</p>`}
+          </div>`; }).join("")}
+      </section>
+      <section class="psec">
+        <h2>${esc(t("bodiesHere"))}</h2>
+        ${bodies.length ? `<table class="ptable"><thead><tr><th>${esc(t("bName"))}</th><th>${esc(t("bType"))}</th><th>${esc(t("leader"))}</th><th>${esc(t("officialSite"))}</th></tr></thead>
+          <tbody>${bodies.map(b => `<tr><td><strong>${esc(b.name)}</strong>${b.category === "masonic" && isRecognized(b) ? ` <span class="pok">✓ ${esc(t("rec.listed"))}</span>` : ""}</td>
+            <td>${esc(t("type." + b.type))}</td><td>${esc([(b.leader || {}).title, (b.leader || {}).name].filter(Boolean).join(": ") || "—")}</td>
+            <td class="small">${esc(b.website || "—")}</td></tr>`).join("")}</tbody></table>` : `<p class="pempty">${esc(t("noBodies"))}</p>`}
+        <h2>${esc(t("activity"))}</h2>
+        ${log.length ? `<table class="ptable plog"><tbody>${log.map(e => `<tr><td class="nowrap">${esc(fmtDate(e.date))}</td><td>${esc(e.key ? t(e.key) : e.text)}${e.author ? ` <span class="muted">· ${esc(e.author)}</span>` : ""}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="pempty">${esc(t("noEntries"))}</p>`}
+      </section>
+    </article>`;
+  }
+
+  function printView(id) {
+    const all = id === "all";
+    const list = all ? sortedJur() : [byId(id)].filter(Boolean);
+    if (!list.length) return `<section class="importer"><p>${esc(t("notFound"))}</p></section>`;
+    const toc = all ? printCover(t("pdfAllTitle"), t("pdfAllKicker"), `${list.length} ${t("pdfCountries")}`, null)
+      + `<section class="psec ptoc"><h2>${esc(t("pdfContents"))}</h2><table class="ptable"><tbody>${list.map(j => `<tr><td><strong>${esc(jurTitle(j))}</strong>${j.sub ? ` <span class="muted">${esc(countryName(j.iso))}</span>` : ""}</td>
+          <td>${esc(t("status." + j.status))}${j.status === "study" ? " · " + esc(t("stageShort." + j.stage)) : ""}</td><td>${doneCount(j)} / 15</td>
+          <td>${FEASIBILITY_AREAS.map(a => `<i class="pdot" style="background:${RATE_COLOR[j.feas[a].r] || RATE_COLOR.none}" title="${esc(t("area." + a))}"></i>`).join("")}</td></tr>`).join("")}</tbody></table></section>` : "";
+    return `
+    <div class="ptoolbar">
+      <a href="${all ? "#/pipeline" : `#/j/${list[0].id}`}" class="back">← ${esc(t("back"))}</a>
+      <button class="btn" data-print>⤓ ${esc(t("pdfSave"))}</button>
+      <span class="muted small">${esc(t("pdfHint"))}</span>
+    </div>
+    <div class="paper">${toc}${list.map(j => printJur(j, !all)).join("")}</div>`;
+  }
+  function afterPrintRender() {
+    const r = currentRoute();
+    const j = byId(r.id);
+    document.title = r.id === "all" ? `GET - ${t("pdfAllTitle")} - ${today()}` : `GET - ${j ? jurTitle(j) : ""} - ${today()}`;
+  }
+  document.addEventListener("click", ev => { if (ev.target.closest("[data-print]")) window.print(); });
+
+  // ---------- importing study documents ----------
+  // Each file is read in the browser, cut into sections, and every section gets a guessed area.
+  // A person checks the guesses; only then is anything written.
+  const imp = { files: [] };
+  const IMPORT_TARGETS = () => [...FEASIBILITY_AREAS, "note", "skip"];
+  function importView(jid) {
+    const j = jid && byId(jid);
+    const editable = state.jur.filter(canEditJur);
+    return `
+    <section class="importer">
+      <a href="${j ? `#/j/${j.id}` : "#/pipeline"}" class="back">← ${esc(t("back"))}</a>
+      <h1>${esc(t("importDocs"))}${j ? ` · ${esc(jurTitle(j))}` : ""}</h1>
+      <p class="muted">${esc(t("importIntro"))}</p>
+      ${!editable.length && !canAdmin() ? `<p class="lockmsg">🔒 ${esc(t("importNoCountry"))}</p>` : `
+      <label class="dropzone" data-drop>
+        <input type="file" data-import-files multiple accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+        <strong>${esc(t("importPick"))}</strong><span class="muted small">${esc(t("importFormats"))}</span>
+      </label>`}
+      ${imp.files.map((f, k) => importCard(f, k, jid)).join("")}
+    </section>`;
+  }
+
+  function importCard(f, k, jid) {
+    if (f.status === "reading") return `<article class="impcard"><h3>📄 ${esc(f.name)}</h3><p class="muted">${esc(t("importReading"))}</p></article>`;
+    if (f.status === "error") return `<article class="impcard"><h3>📄 ${esc(f.name)}</h3><p class="warn-text">${esc(t("importError"))} (${esc(f.error)})</p></article>`;
+    if (f.status === "done") return `<article class="impcard done"><h3>✓ ${esc(f.name)}</h3><p>${esc(t("importDone"))} <a href="#/j/${esc(f.doneId)}">${esc(jurTitle(byId(f.doneId)) || "")} →</a></p></article>`;
+    const options = state.jur.filter(canEditJur).map(j => `<option value="${esc(j.id)}" ${f.target === j.id ? "selected" : ""}>${esc(jurTitle(j))}${j.sub ? ` (${esc(countryName(j.iso))})` : ""}</option>`);
+    if (canAdmin()) options.push(`<option value="new" ${f.target === "new" ? "selected" : ""}>${esc(t("importNewCountry"))}</option>`);
+    const rated = FEASIBILITY_AREAS.filter(a => f.sections.some(s => s.area === a));
+    return `
+    <article class="impcard" data-imp="${k}">
+      <header><h3>📄 ${esc(f.name)}</h3><button class="link small" data-imp-drop="${k}">${esc(t("remove"))}</button></header>
+      <div class="srcgrid">
+        <label>${esc(t("importTo"))}<select data-imp-target="${k}" ${jid ? "disabled" : ""}>
+          <option value="">—</option>${options.join("")}</select></label>
+        ${f.target === "new" ? `<label>${esc(t("country"))}<select data-imp-iso="${k}"><option value=""></option>
+          ${allCountryCodes().map(c => `<option value="${c}" ${f.iso === c ? "selected" : ""}>${esc(countryName(c))}</option>`).join("")}</select></label>` : `<span></span>`}
+        <label>${esc(t("importMode"))}<select data-imp-mode="${k}">
+          ${["append", "replace"].map(m => `<option value="${m}" ${f.mode === m ? "selected" : ""}>${esc(t("importMode." + m))}</option>`).join("")}</select></label>
+      </div>
+      <p class="muted small">${esc(t("importSections").replace("{n}", f.sections.length))}</p>
+      <table class="impsecs">
+        <thead><tr><th>${esc(t("importSection"))}</th><th>${esc(t("importGoesTo"))}</th></tr></thead>
+        <tbody>${f.sections.map((s, i) => `<tr class="${s.area === "skip" ? "skip" : ""}">
+          <td><details><summary><strong>${esc(s.title || t("importNoTitle"))}</strong> <small class="muted">${esc(s.text.slice(0, 110))}${s.text.length > 110 ? "…" : ""}</small></summary>
+            <p class="small pre">${esc(s.text)}</p></details></td>
+          <td><select data-imp-sec="${k}:${i}">${IMPORT_TARGETS().map(a => `<option value="${a}" ${s.area === a ? "selected" : ""}>${esc(a === "note" ? t("importAsNote") : a === "skip" ? t("importSkip") : t("area." + a))}</option>`).join("")}</select></td>
+        </tr>`).join("")}</tbody>
+      </table>
+      ${rated.length ? `<div class="imprates"><span class="xlabel">${esc(t("importRatings"))}</span>
+        ${rated.map(a => `<label>${esc(t("area." + a))}<select data-imp-rate="${k}:${a}">
+          ${["", "green", "yellow", "red"].map(r => `<option value="${r}" ${(f.rates[a] || "") === r ? "selected" : ""}>${esc(r ? t("rate." + r) : t("importKeepRating"))}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
+      <button class="btn" data-imp-apply="${k}" ${f.target && (f.target !== "new" || f.iso) ? "" : "disabled"}>${esc(t("importApply"))}</button>
+    </article>`;
+  }
+
+  function rerenderKeep() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+
+  async function addImportFiles(files) {
+    const jid = currentRoute().jid;
+    for (const file of files) {
+      const f = { name: file.name, file, status: "reading", sections: [], rates: {}, mode: "append", target: jid || "", iso: "" };
+      imp.files.push(f);
+      rerenderKeep();
+      try {
+        const { text, blocks } = await GETDocs.read(file);
+        if (!text.trim()) throw new Error(t("importEmpty"));
+        f.sections = GETDocs.sections(blocks).map(s => ({ ...s, area: GETDocs.guessArea(s.title, s.text) || "note" }));
+        for (const s of f.sections) {
+          const r = FEASIBILITY_AREAS.includes(s.area) && GETDocs.guessRating(`${s.title}\n${s.text}`);
+          if (r && !f.rates[s.area]) f.rates[s.area] = r;
+        }
+        if (!jid) {
+          const iso = GETDocs.guessCountry(file.name, text, allCountryCodes());
+          const j = iso && state.jur.find(x => x.iso === iso && canEditJur(x));
+          f.target = j ? j.id : iso && canAdmin() ? "new" : "";
+          f.iso = iso;
+        }
+        f.status = "ready";
+      } catch (e) {
+        f.status = "error"; f.error = e.message === "unsupported" ? t("importFormats") : e.message;
+      }
+      rerenderKeep();
+    }
+  }
+
+  async function applyImport(f, button) {
+    button.disabled = true;
+    let j = f.target === "new" ? null : byId(f.target);
+    if (f.target === "new") {
+      if (!canAdmin() || !f.iso) return;
+      j = state.jur.find(x => x.iso === f.iso && !x.sub) || null;
+      if (!j) { j = makeJur(f.iso, "", "prestudy", ""); try { await store.createJur(j); } catch { button.disabled = false; return; } state.jur.push(j); }
+    }
+    if (!j || !canEditJur(j)) { button.disabled = false; return; }
+    const head = `[${t("fromDoc")}: ${f.name} · ${today()}]`;
+    for (const a of FEASIBILITY_AREAS) {
+      const parts = f.sections.filter(s => s.area === a);
+      if (!parts.length) continue;
+      const text = `${head}\n` + parts.map(s => (s.title ? `${s.title}\n` : "") + s.text).join("\n\n");
+      const old = (j.feas[a].notes || "").trim();
+      j.feas[a].notes = f.mode === "replace" || !old ? text : `${old}\n\n${text}`;
+      if (f.rates[a]) j.feas[a].r = f.rates[a];
+    }
+    let path = null;
+    try { path = await store.uploadDoc(j.id, f.file); } catch { /* the text is still imported */ }
+    const entries = f.sections.filter(s => s.area === "note").map(s => ({ date: today(), text: `${s.title ? s.title + ": " : ""}${s.text}`.slice(0, 2000), author: myEmail() }));
+    entries.push({ date: today(), text: `${t("importedDoc")}: ${f.name}${path ? "" : cloud ? ` (${t("importNoFile")})` : ""}`, author: myEmail() });
+    for (const e of entries) { j.log.push(e); store.addLog(j, e); }
+    touch(j);
+    f.status = "done"; f.doneId = j.id; f.file = null;
+    rerenderKeep();
+  }
+
+  document.addEventListener("change", ev => {
+    const el = ev.target;
+    if (el.hasAttribute("data-import-files")) { addImportFiles([...el.files]); el.value = ""; return; }
+    const pick = (attr) => el.getAttribute(attr);
+    if (pick("data-imp-target") !== null) { imp.files[+pick("data-imp-target")].target = el.value; rerenderKeep(); }
+    else if (pick("data-imp-iso") !== null) { imp.files[+pick("data-imp-iso")].iso = el.value; rerenderKeep(); }
+    else if (pick("data-imp-mode") !== null) { imp.files[+pick("data-imp-mode")].mode = el.value; }
+    else if (pick("data-imp-sec") !== null) { const [k, i] = pick("data-imp-sec").split(":").map(Number); imp.files[k].sections[i].area = el.value; rerenderKeep(); }
+    else if (pick("data-imp-rate") !== null) { const [k, a] = pick("data-imp-rate").split(":"); imp.files[+k].rates[a] = el.value; }
+  });
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-imp-apply], [data-imp-drop]");
+    if (!el) return;
+    if (el.dataset.impDrop) { imp.files.splice(+el.dataset.impDrop, 1); rerenderKeep(); return; }
+    applyImport(imp.files[+el.dataset.impApply], el);
+  });
+  document.addEventListener("dragover", ev => { if (ev.target.closest("[data-drop]")) { ev.preventDefault(); ev.target.closest("[data-drop]").classList.add("over"); } });
+  document.addEventListener("dragleave", ev => { const d = ev.target.closest("[data-drop]"); if (d) d.classList.remove("over"); });
+  document.addEventListener("drop", ev => {
+    const d = ev.target.closest("[data-drop]");
+    if (!d) return;
+    ev.preventDefault(); d.classList.remove("over");
+    addImportFiles([...ev.dataTransfer.files]);
   });
 
   function rerenderDetail() {
@@ -3492,7 +4553,7 @@ window.createStore = function () {
     if (screen === "login") return `
       <section class="gate">
         <div class="gate-card">
-          <span class="brand-mark big" aria-hidden="true">GET</span>
+          <span class="brand-mark big" aria-hidden="true">${GETLogo(84)}</span>
           <h1>${esc(t("loginTitle"))}</h1>
           <p class="muted">${esc(t("loginIntro"))}</p>
           <form id="login-form">

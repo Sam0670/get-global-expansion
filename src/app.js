@@ -5,6 +5,7 @@
   const COLORS = {
     active: "#9b6bdf",
     paused: "#d0625a",
+    prestudy: "#7fb3e6",
     none: "#2d4163",
     study: ["#fbe7a4", "#f7cc66", "#f0ad3a", "#e58a29", "#d4691b"]
   };
@@ -16,7 +17,7 @@
   // ---------- state ----------
   const storage = (() => { try { localStorage.setItem("_t", "1"); localStorage.removeItem("_t"); return localStorage; } catch { return null; } })();
   const store = createStore();          // Supabase when src/config.js is filled in, else this browser only
-  let state = { active: [], jur: [], dir: [], queue: [], sources: [], entries: [] };
+  let state = { active: [], jur: [], dir: [], queue: [], sources: [], entries: [], prestudies: [], members: [] };
   let lang = (storage && storage.getItem(LANG_KEY)) || guessLang();
   let globe = null;
   let screen = "loading";               // loading | login | noaccess | import | app
@@ -26,6 +27,12 @@
   const cloud = store.mode === "cloud";
   const canEdit = () => !cloud || session.role === "admin" || session.role === "editor";
   const isAdmin = () => cloud && session.role === "admin";
+  const canAdmin = () => !cloud || isAdmin();   // demo mode: everything is allowed
+  const myEmail = () => (session.user && session.user.email) || "";
+  // A country is changed only by an admin and its person responsible.
+  const canEditJur = j => !cloud || isAdmin() || (!!j.assignee && j.assignee === myEmail() && !!session.role);
+  const memberName = email => { const m = (state.members || []).find(x => x.email === email); return m && m.name ? m.name : email; };
+  const prestudyOf = iso => (state.prestudies || []).find(p => p.iso === iso);
   function guessLang() { const l = (navigator.language || "en").slice(0, 2); return I18N[l] ? l : "en"; }
   function today() { return new Date().toISOString().slice(0, 10); }
   function touch(j) { j.updated = today(); store.saveJur(j); }
@@ -54,7 +61,7 @@
   const fmtDate = d => { try { return new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(new Date(d + "T12:00:00")); } catch { return d; } };
   const doneCount = j => j.cps.filter(c => c === "d").length;
   const hasUnknown = j => j.cps.includes("u");
-  const colorOf = j => j.status === "study" ? COLORS.study[j.stage] : COLORS[j.status];
+  const colorOf = j => j.status === "study" ? COLORS.study[j.stage] : COLORS[j.status] || COLORS.none;
   const isoOfFeature = f => NUM2ISO[f.id] || NUM_FALLBACK[f.properties.name] || null;
   const byId = id => state.jur.find(j => j.id === id);
   // Countries with JDI: from JDI's own site when the robot has mapped it, else the list typed in.
@@ -66,7 +73,7 @@
   const statusBadge = s => `<span class="badge badge-${s}">${esc(t("status." + s))}</span>`;
 
   function sortedJur() {
-    const order = { study: 0, paused: 1 };
+    const order = { study: 0, prestudy: 1, paused: 2 };
     return [...state.jur].sort((a, b) => (order[a.status] - order[b.status]) || (b.stage - a.stage) || jurTitle(a).localeCompare(jurTitle(b), lang));
   }
 
@@ -104,7 +111,7 @@
     const route = currentRoute();
     document.getElementById("topbar").innerHTML = `
       <a class="brand" href="#/">
-        <span class="brand-mark" aria-hidden="true">GET</span>
+        <span class="brand-mark" aria-hidden="true">${GETLogo(48)}</span>
         <span class="brand-text"><strong>${esc(t("appTitle"))}</strong><small>${esc(t("tagline"))}</small></span>
       </a>
       ${screen !== "app" ? `<span class="nav"></span>` : `<nav class="nav">
@@ -137,6 +144,9 @@
       return { name: "directory", tab, country: q.get("c") || "" };
     }
     if (h === "review") return { name: "review" };
+    if (/^pre\/[A-Z]{2}$/.test(h)) return { name: "pre", iso: h.slice(4) };
+    if (h.startsWith("print/")) return { name: "print", id: h.slice(6) };
+    if (h.startsWith("import")) return { name: "import", jid: new URLSearchParams(h.split("?")[1] || "").get("j") || "" };
     if (h === "team") return { name: "team" };
     return { name: "home" };
   }
@@ -149,7 +159,10 @@
     document.body.classList.toggle("readonly", !canEdit());
     if (screen !== "app") { main.innerHTML = gateView(); main.focus({ preventScroll: true }); return; }
     if (r.name === "pipeline") main.innerHTML = pipelineView();
-    else if (r.name === "detail" && byId(r.id)) main.innerHTML = detailView(byId(r.id));
+    else if (r.name === "detail" && byId(r.id)) { main.innerHTML = detailView(byId(r.id)); loadDocs(byId(r.id)); }
+    else if (r.name === "pre") main.innerHTML = prestudyView(r.iso);
+    else if (r.name === "print") { main.innerHTML = printView(r.id); afterPrintRender(); }
+    else if (r.name === "import") main.innerHTML = importView(r.jid);
     else if (r.name === "directory") main.innerHTML = directoryView(r);
     else if (r.name === "review") main.innerHTML = reviewView();
     else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
@@ -179,6 +192,7 @@
           <h3>${esc(t("legend"))}</h3>
           <div class="lg"><i style="background:${COLORS.active}"></i>${esc(t("status.active"))}</div>
           <div class="lg"><span class="ramp">${COLORS.study.map(c => `<i style="background:${c}"></i>`).join("")}</span>${esc(t("legendStudy"))}</div>
+          <div class="lg"><i style="background:${COLORS.prestudy}"></i>${esc(t("status.prestudy"))}</div>
           <div class="lg"><i style="background:${COLORS.paused}"></i>${esc(t("status.paused"))}</div>
           <div class="lg"><i style="background:${COLORS.none}"></i>${esc(t("status.none"))}</div>
           <div class="lg"><i class="dot"></i>${esc(t("legendPin"))}</div>
@@ -199,7 +213,7 @@
             <li><button class="jrow" data-focus="${j.id}">
               <i class="sw" style="background:${colorOf(j)}"></i>
               <span class="jname">${esc(jurTitle(j))}${j.sub ? `<small>${esc(countryName(j.iso))}</small>` : ""}</span>
-              <span class="jmeta">${j.status === "paused" ? esc(t("status.paused")) : esc(t("stageShort." + j.stage))}${hasUnknown(j) ? ` <span class="warn" title="${esc(t("needsVerify"))}">?</span>` : ""}</span>
+              <span class="jmeta">${j.status !== "study" ? esc(t("status." + j.status)) : esc(t("stageShort." + j.stage))}${j.assignee && j.assignee === myEmail() ? ` <span class="mine" title="${esc(t("assignedToYou"))}">★</span>` : ""}${hasUnknown(j) ? ` <span class="warn" title="${esc(t("needsVerify"))}">?</span>` : ""}</span>
             </button></li>`).join("")}
         </ul>
         <h2>${esc(t("activeList"))} <small class="muted">(${jdiSource() ? `<a href="${esc(jdiSource().found_url || jdiSource().site)}" target="_blank" rel="noopener">${esc(t("activeFromJdi"))} ↗</a>` : esc(t("toConfirm"))})</small></h2>
@@ -233,6 +247,7 @@
       <div class="bar"><span style="width:${n / 15 * 100}%;background:${colorOf(j)}"></span></div>
       <p class="muted small">${n} ${esc(t("of"))} 15 ${esc(t("checkpointsDone"))}${hasUnknown(j) ? ` · <span class="warn-text">${esc(t("needsVerify"))}</span>` : ""}</p>
       ${j.deputy ? `<p class="small"><strong>${esc(t("supremeDeputy"))}:</strong> ${esc(j.deputy)}</p>` : ""}
+      ${j.assignee ? `<p class="small"><strong>${esc(t("assignee"))}:</strong> ${esc(memberName(j.assignee))}</p>` : ""}
       ${j.status === "paused" && j.paused ? `<p class="small"><strong>${esc(t("pausedReason"))}:</strong> ${esc(j.paused)}</p>` : ""}
       ${bodiesLine(j.iso)}
       <a class="btn" href="#/j/${j.id}">${esc(t("openDetails"))} →</a>`;
@@ -337,13 +352,15 @@
       <p>${statusBadge(active ? "active" : js.length ? js[0].status : "none")}</p>
       ${js.length ? `<ul class="mini">${js.map(j => `<li><a href="#/j/${j.id}">${esc(jurTitle(j))}</a> · ${esc(t("status." + j.status))}</li>`).join("")}</ul>`
         : active ? "" : `<p class="muted small">${esc(t("noJdiYet"))}</p>`}
-      ${bodiesLine(iso)}`;
+      ${bodiesLine(iso)}
+      ${iso && !js.length && !active ? `<a class="btn ghost" href="#/pre/${iso}">${esc(t(prestudyOf(iso) ? "openPrestudy" : "seeCountryFacts"))} →</a>` : ""}`;
     card.hidden = false;
   }
 
   // ---------- pipeline ----------
   function pipelineView() {
-    const cols = [0, 1, 2, 3, 4].map(s => ({ title: t("stage." + s), items: state.jur.filter(j => j.status === "study" && j.stage === s), color: COLORS.study[s] }));
+    const cols = [{ title: t("status.prestudy"), items: state.jur.filter(j => j.status === "prestudy"), color: COLORS.prestudy }];
+    cols.push(...[0, 1, 2, 3, 4].map(s => ({ title: t("stage." + s), items: state.jur.filter(j => j.status === "study" && j.stage === s), color: COLORS.study[s] })));
     cols.push({ title: t("pausedCol"), items: state.jur.filter(j => j.status === "paused"), color: COLORS.paused });
     return `
     <section class="pipeline">
@@ -358,19 +375,158 @@
               <div class="bar"><span style="width:${n / 15 * 100}%;background:${colorOf(j)}"></span></div>
               <small class="muted">${n}/15${hasUnknown(j) ? ` · <span class="warn-text">${esc(t("needsVerify"))}</span>` : ""}</small>
               ${j.deputy ? `<small>${esc(t("supremeDeputy"))}: ${esc(j.deputy)}</small>` : ""}
+              <small class="${j.assignee ? "" : "muted"}">${esc(t("assignee"))}: ${j.assignee ? esc(memberName(j.assignee)) + (j.assignee === myEmail() ? " ★" : "") : esc(t("nobodyYet"))}</small>
             </a>`;
           }).join("")}
         </div>`).join("")}
-    </section>`;
+    </section>
+    <div class="pipe-tools">
+      ${canAdmin() ? newJurForm() : ""}
+      <div class="pipe-export">
+        <h3>${esc(t("archiveTitle"))}</h3>
+        <p class="muted small">${esc(t("archiveHelp"))}</p>
+        <a class="btn" href="#/print/all">⤓ ${esc(t("exportAllPdf"))}</a>
+        <button class="btn ghost" data-backup>⤓ ${esc(t("backupJson"))}</button>
+        <a class="btn ghost" href="#/import">📄 ${esc(t("importDocs"))}</a>
+      </div>
+    </div>`;
   }
 
   // ---------- detail ----------
+  // What the site already knows about a country, per feasibility area (computed, never stored).
+  function autoFacts(iso, area) {
+    const f = (window.COUNTRY_FACTS || {})[iso] || {};
+    const dn = type => { try { return new Intl.DisplayNames([lang], { type }); } catch { return null; } };
+    if (area === "language" && (f.lang || []).length) {
+      const L = dn("language");
+      return [t("factLanguages") + ": " + f.lang.map(c => (L && L.of(c)) || c).join(", ")];
+    }
+    if (area === "currency" && (f.cur || []).length) {
+      const C = dn("currency");
+      return [t("factCurrency") + ": " + f.cur.map(c => `${(C && C.of(c)) || c} (${c})`).join(", ")];
+    }
+    if (area === "masonic") {
+      const bs = state.dir.filter(b => b.country === iso && b.category === "masonic");
+      const out = [];
+      if (bs.length) out.push(t("factBodies").replace("{n}", bs.length).replace("{r}", bs.filter(isRecognized).length));
+      const listed = listedIn(iso);
+      if (listed.length) out.push(t("factListed").replace("{n}", listed.length).replace("{names}", listed.slice(0, 4).map(r => r.name).join("; ") + (listed.length > 4 ? "…" : "")));
+      const orgs = orgsFor(iso).filter(s => entriesOf(s.id).some(e => e.country === iso)).map(s => t("type." + (s.org || "other")));
+      if (orgs.length) out.push(t("factOrgs") + ": " + orgs.join(", "));
+      return out;
+    }
+    return [];
+  }
+
+  function areaExtras(iso, area, editable, j) {
+    const facts = autoFacts(iso, area);
+    const ps = prestudyOf(iso);
+    const d = ps && ps.areas && ps.areas[area];
+    const leads = state.queue.filter(i => i.kind === "web_lead" && i.status !== "rejected" && (i.payload || {}).country === iso && (i.payload || {}).area === area);
+    if (!facts.length && !(d && d.text) && !leads.length) return "";
+    return `<div class="extras">
+      ${facts.length ? `<div class="facts"><span class="xlabel">${esc(t("autoFacts"))}</span><ul>${facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+      ${d && d.text ? `<details class="draft" ${j && j.status === "prestudy" && !(j.feas[area].notes || "").trim() ? "open" : ""}>
+        <summary><span class="xlabel">${esc(t("prestudyDraft"))}</span> <small class="muted">${esc(fmtDate(ps.updated))}</small></summary>
+        <p>${esc(d.text).replace(/\n/g, "<br>")}</p>
+        ${(d.sources || []).length ? `<ul class="srcs">${d.sources.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)} ↗</a></li>`).join("")}</ul>` : ""}
+        ${editable && j ? `<button class="btn ghost small" data-use-draft="${area}">${esc(t("useDraft"))}</button>` : ""}
+      </details>` : ""}
+      ${leads.length ? `<details class="draft"><summary><span class="xlabel">${esc(t("webLinks"))}</span> <small class="muted">${leads.length}</small></summary>
+        <ul class="srcs">${leads.map(i => `<li><a href="${esc(i.evidence_url)}" target="_blank" rel="noopener">${esc((i.payload || {}).title || i.evidence_url)} ↗</a></li>`).join("")}</ul></details>` : ""}
+    </div>`;
+  }
+
+  // A country nobody tracks yet: what the site knows, and the pre-study if there is one.
+  function prestudyView(iso) {
+    const ps = prestudyOf(iso);
+    const js = state.jur.filter(j => j.iso === iso);
+    return `
+    <section class="detail prestudy-page">
+      <a href="#/" class="back">← ${esc(t("back"))}</a>
+      <header class="dhead"><div>
+        <small class="muted">${esc(t("country"))}</small>
+        <h1>${esc(countryName(iso))}</h1>
+        <p class="muted small">${ps ? esc(t("prestudyFrom")) + " " + esc(fmtDate(ps.updated)) : esc(t("noPrestudy"))}</p>
+      </div>
+      <div class="dactions">
+        ${js.map(j => `<a class="btn ghost" href="#/j/${j.id}">${esc(jurTitle(j))} →</a>`).join("")}
+        ${canAdmin() && !js.length ? `<button class="btn" data-start-prestudy="${iso}">${esc(t("startPrestudy"))}</button>` : ""}
+      </div></header>
+      ${ps && ps.summary ? `<p class="prenote">${esc(ps.summary)}</p>` : ""}
+      <div class="feas">
+        ${FEASIBILITY_AREAS.map(a => `<div class="farea"><h4>${esc(t("area." + a))}</h4>
+          <ul class="qs">${t("area." + a + ".q").map(q => `<li>${esc(q)}</li>`).join("")}</ul>
+          ${areaExtras(iso, a, false, null) || `<p class="muted small">${esc(t("nothingYet"))}</p>`}</div>`).join("")}
+      </div>
+      <h2>${esc(t("bodiesHere"))} <a class="small" href="#/directory?c=${iso}">${esc(t("seeDirectory"))} →</a></h2>
+      ${bodiesMini(iso)}
+    </section>`;
+  }
+
+  function newJurForm() {
+    return `<form class="newjur" data-new-jur>
+      <h3>${esc(t("addCountry"))}</h3>
+      <div class="srcgrid">
+        <label>${esc(t("country"))}<select name="iso" required><option value=""></option>
+          ${allCountryCodes().map(c => `<option value="${c}">${esc(countryName(c))}</option>`).join("")}</select></label>
+        <label>${esc(t("subRegion"))}<input name="sub" placeholder="${esc(t("subRegionHelp"))}"></label>
+        <label>${esc(t("status"))}<select name="status">
+          ${["prestudy", "study"].map(s => `<option value="${s}">${esc(t("status." + s))}</option>`).join("")}</select></label>
+        <label>${esc(t("assignee"))}${cloud ? `<select name="assignee"><option value="">${esc(t("nobodyYet"))}</option>
+          ${(state.members || []).map(m => `<option value="${esc(m.email)}">${esc(m.name ? `${m.name} · ${m.email}` : m.email)}</option>`).join("")}</select>`
+          : `<input name="assignee" type="email" placeholder="name@example.org">`}</label>
+      </div>
+      <button class="btn" type="submit">${esc(t("addCountryBtn"))}</button>
+    </form>`;
+  }
+
+  function makeJur(iso, subEn, status, assignee) {
+    const f = FEATURES.find(x => isoOfFeature(x) === iso);
+    const [lon, lat] = f ? mainCentroid(f) : [0, 0];
+    const slug = norm(`${englishNames ? englishNames.of(iso) : iso} ${subEn || ""}`).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    let id = slug, k = 2;
+    while (byId(id)) id = `${slug}-${k++}`;
+    return {
+      id, iso, sub: subEn ? { en: subEn, pt: subEn, es: subEn } : null, status, stage: 0,
+      lat: Math.round(lat * 10) / 10, lon: Math.round(lon * 10) / 10, deputy: "", paused: "",
+      cps: Array(15).fill("t"), assignee: assignee || "",
+      feas: Object.fromEntries(FEASIBILITY_AREAS.map(a => [a, { r: "none", notes: "" }])),
+      log: [{ date: today(), key: "createdLog", author: myEmail() }], updated: today()
+    };
+  }
+  async function addJur(j) {
+    try { await store.createJur(j); } catch { return; }
+    state.jur.push(j);
+    location.hash = `#/j/${j.id}`;
+  }
+
+  function assigneeField(j) {
+    if (!canAdmin()) return `<label>${esc(t("assignee"))}<input value="${esc(j.assignee ? memberName(j.assignee) : t("nobodyYet"))}" disabled></label>`;
+    const ms = state.members || [];
+    const opts = ms.some(m => m.email === j.assignee) || !j.assignee ? ms : [...ms, { email: j.assignee, name: "" }];
+    return `<label>${esc(t("assignee"))}
+      ${cloud ? `<select data-assignee>
+        <option value="">${esc(t("nobodyYet"))}</option>
+        ${opts.map(m => `<option value="${esc(m.email)}" ${m.email === j.assignee ? "selected" : ""}>${esc(m.name ? `${m.name} · ${m.email}` : m.email)}</option>`).join("")}
+      </select>` : `<input data-assignee-text type="email" value="${esc(j.assignee)}" placeholder="name@example.org">`}</label>`;
+  }
+
   function detailView(j) {
     const n = doneCount(j);
     const stages = [0, 1, 2, 3, 4];
+    const ed = canEditJur(j), dis = ed ? "" : "disabled";
     return `
-    <section class="detail" data-id="${j.id}">
-      <a href="#/" class="back">← ${esc(t("back"))}</a>
+    <section class="detail ${ed ? "" : "locked"}" data-id="${j.id}">
+      <div class="dtop">
+        <a href="#/" class="back">← ${esc(t("back"))}</a>
+        <div class="dactions">
+          <a class="btn ghost small" href="#/print/${j.id}">⤓ ${esc(t("downloadPdf"))}</a>
+          ${ed ? `<a class="btn ghost small" href="#/import?j=${j.id}">📄 ${esc(t("importDoc"))}</a>` : ""}
+          ${canAdmin() ? `<button class="btn ghost small danger" data-jur-remove="${j.id}">${esc(t("removeCountry"))}</button>` : ""}
+        </div>
+      </div>
+      ${ed ? "" : `<p class="lockmsg">🔒 ${esc(j.assignee ? t("lockedTo").replace("{name}", memberName(j.assignee)) : t("lockedNobody"))}</p>`}
       <header class="dhead">
         <div>
           <small class="muted">${esc(jurSubtitle(j))}</small>
@@ -379,19 +535,21 @@
         </div>
         <div class="dfields">
           <label>${esc(t("status"))}
-            <select data-field="status">
-              ${["study", "paused"].map(s => `<option value="${s}" ${j.status === s ? "selected" : ""}>${esc(t("status." + s))}</option>`).join("")}
+            <select data-field="status" ${dis}>
+              ${["prestudy", "study", "paused"].map(s => `<option value="${s}" ${j.status === s ? "selected" : ""}>${esc(t("status." + s))}</option>`).join("")}
             </select></label>
           <label>${esc(t("currentStage"))}
-            <select data-field="stage">
+            <select data-field="stage" ${dis}>
               ${stages.map(s => `<option value="${s}" ${j.stage === s ? "selected" : ""}>${esc(t("stage." + s))}</option>`).join("")}
             </select></label>
           <label>${esc(t("supremeDeputy"))}
-            <input data-field="deputy" value="${esc(j.deputy)}" placeholder="${esc(t("none"))}"></label>
+            <input data-field="deputy" value="${esc(j.deputy)}" placeholder="${esc(t("none"))}" ${dis}></label>
+          ${assigneeField(j)}
           ${j.status === "paused" ? `<label class="wide">${esc(t("pausedReason"))}
-            <input data-field="paused" value="${esc(j.paused)}"></label>` : ""}
+            <input data-field="paused" value="${esc(j.paused)}" ${dis}></label>` : ""}
         </div>
       </header>
+      ${j.status === "prestudy" ? `<p class="prenote">${esc(t("prestudyIntro"))}</p>` : ""}
 
       <div class="progress-summary">
         <div class="bar big"><span style="width:${n / 15 * 100}%;background:${colorOf(j)}"></span></div>
@@ -404,7 +562,7 @@
           <div class="stage ${j.stage === s && j.status === "study" ? "current" : ""}">
             <h4><i class="sw" style="background:${COLORS.study[s]}"></i>${esc(t("stage." + s))}</h4>
             ${STAGE_OF_CHECKPOINT.map((st, i) => st !== s ? "" : `
-              <button class="cp cp-${CP_STATE[j.cps[i]]}" data-cp="${i}">
+              <button class="cp cp-${CP_STATE[j.cps[i]]}" data-cp="${i}" ${dis}>
                 <span class="cp-icon" aria-hidden="true"></span>
                 <span class="cp-text">${esc(t("cp." + i))}<small>${esc(t("cps." + CP_STATE[j.cps[i]]))}</small></span>
               </button>`).join("")}
@@ -419,10 +577,11 @@
           <div class="farea rate-${f.r}">
             <h4>${esc(t("area." + a))}</h4>
             <div class="rates" role="group">
-              ${["green", "yellow", "red", "none"].map(r => `<button data-area="${a}" data-rate="${r}" class="rb rb-${r} ${f.r === r ? "on" : ""}">${esc(t("rate." + r))}</button>`).join("")}
+              ${["green", "yellow", "red", "none"].map(r => `<button data-area="${a}" data-rate="${r}" class="rb rb-${r} ${f.r === r ? "on" : ""}" ${dis}>${esc(t("rate." + r))}</button>`).join("")}
             </div>
             <ul class="qs">${t("area." + a + ".q").map(q => `<li>${esc(q)}</li>`).join("")}</ul>
-            <textarea data-notes="${a}" rows="3" placeholder="${esc(t("notesPlaceholder"))}">${esc(f.notes)}</textarea>
+            <textarea data-notes="${a}" rows="${Math.min(14, Math.max(3, (f.notes || "").split("\n").length + 1))}" placeholder="${esc(t("notesPlaceholder"))}" ${dis}>${esc(f.notes)}</textarea>
+            ${areaExtras(j.iso, a, ed, j)}
           </div>`;
         }).join("")}
       </div>
@@ -430,11 +589,14 @@
       <h2>${esc(t("bodiesHere"))} <a class="small" href="#/directory?c=${j.iso}">${esc(t("seeDirectory"))} →</a></h2>
       ${bodiesMini(j.iso)}
 
+      <h2>${esc(t("documents"))}</h2>
+      <div class="docs" data-docs="${j.id}"><p class="muted small">${esc(cloud ? t("loading") : t("docsDemo"))}</p></div>
+
       <h2>${esc(t("activity"))}</h2>
-      <form class="logform" data-log>
+      ${ed ? `<form class="logform" data-log>
         <input name="text" placeholder="${esc(t("writeNote"))}" autocomplete="off">
         <button class="btn" type="submit">${esc(t("add"))}</button>
-      </form>
+      </form>` : ""}
       <ul class="log">
         ${j.log.length ? [...j.log].reverse().map(e => `<li><time>${esc(fmtDate(e.date))}</time><span>${esc(e.key ? t(e.key) : e.text)}${e.author ? ` <small class="muted">· ${esc(e.author)}</small>` : ""}</span></li>`).join("")
           : `<li class="muted">${esc(t("noEntries"))}</li>`}
@@ -969,7 +1131,7 @@
     return `
     <article class="ritem ${resolved ? "done" : ""} rk-web_lead" data-item="${esc(i.id)}">
       <header>
-        <span class="rkind">${esc(t("kind.web_lead"))} · ${esc(t("lead." + (p.topic || "masonic")))}</span>
+        <span class="rkind">${esc(t("kind.web_lead"))} · ${esc(I18N.en["lead." + (p.topic || "masonic")] ? t("lead." + (p.topic || "masonic")) : t("area." + p.topic))}</span>
         <span class="muted small">${esc(t("createdOn"))} ${esc(fmtDate(i.created))} · ${esc(t("src.web_search"))}</span>
       </header>
       <h3><a href="${esc(i.evidence_url)}" target="_blank" rel="noopener">${esc(p.title || i.evidence_url)} ↗</a>
@@ -1103,9 +1265,24 @@
     if (el.id === "import-seed") { importSeed(el); return; }
     if (el.hasAttribute("data-close-card")) { document.getElementById("card").hidden = true; return; }
     if (el.dataset.focus) { const j = byId(el.dataset.focus); globe && globe.flyTo(j.lon, j.lat); showCard(j); return; }
+    if (el.dataset.startPrestudy && canAdmin()) { addJur(makeJur(el.dataset.startPrestudy, "", "prestudy", "")); return; }
+    if (el.hasAttribute("data-backup")) { downloadBackup(); return; }
     const detail = el.closest(".detail");
-    if (!detail || !canEdit()) return;
-    const j = byId(detail.dataset.id);
+    const j = detail && byId(detail.dataset.id);
+    if (!j) return;
+    if (el.dataset.jurRemove && canAdmin()) {
+      if (!confirm(t("removeCountryConfirm").replace("{name}", jurTitle(j)))) return;
+      store.removeJur(j.id).then(() => { state.jur = state.jur.filter(x => x !== j); location.hash = "#/pipeline"; }).catch(() => {});
+      return;
+    }
+    if (!canEditJur(j)) return;
+    if (el.dataset.useDraft) {
+      const a = el.dataset.useDraft, d = prestudyOf(j.iso).areas[a];
+      const src = (d.sources || []).map(x => `- ${x.title || x.url}: ${x.url}`).join("\n");
+      const text = `${d.text}${src ? `\n${t("draftSources")}:\n${src}` : ""}`;
+      j.feas[a].notes = (j.feas[a].notes || "").trim() ? `${j.feas[a].notes.trim()}\n\n${text}` : text;
+      touch(j); rerenderDetail(); return;
+    }
     if (el.dataset.cp) {
       const i = +el.dataset.cp;
       j.cps[i] = CP_CYCLE[(CP_CYCLE.indexOf(j.cps[i]) + 1) % CP_CYCLE.length];
@@ -1116,8 +1293,14 @@
 
   document.addEventListener("change", ev => {
     const el = ev.target, detail = el.closest(".detail");
-    if (!detail || !el.dataset.field || !canEdit()) return;
-    const j = byId(detail.dataset.id);
+    const j = detail && byId(detail.dataset.id);
+    if (j && (el.hasAttribute("data-assignee") || el.hasAttribute("data-assignee-text")) && canAdmin()) {
+      j.assignee = el.value.trim().toLowerCase();
+      const entry = { date: today(), text: `${t("assignee")}: ${j.assignee ? memberName(j.assignee) : t("nobodyYet")}`, author: myEmail() };
+      j.log.push(entry); store.addLog(j, entry);
+      touch(j); rerenderDetail(); return;
+    }
+    if (!j || !el.dataset.field || !canEditJur(j)) return;
     const f = el.dataset.field;
     j[f] = f === "stage" ? +el.value : el.value;
     touch(j);
@@ -1126,8 +1309,8 @@
 
   document.addEventListener("input", ev => {
     const el = ev.target, detail = el.closest(".detail");
-    if (!detail || !canEdit()) return;
-    const j = byId(detail.dataset.id);
+    const j = detail && byId(detail.dataset.id);
+    if (!j || !canEditJur(j)) return;
     if (el.dataset.notes) { j.feas[el.dataset.notes].notes = el.value; touch(j); }
     else if (el.dataset.field === "deputy" || el.dataset.field === "paused") { j[el.dataset.field] = el.value; touch(j); }
   });
@@ -1138,12 +1321,276 @@
     ev.preventDefault();
     const text = form.text.value.trim();
     if (!text) return;
-    if (!canEdit()) return;
     const j = byId(form.closest(".detail").dataset.id);
+    if (!j || !canEditJur(j)) return;
     const entry = { date: today(), text, author: (store.me && store.me()) || "" };
     j.log.push(entry);
     store.addLog(j, entry);
     touch(j); rerenderDetail();
+  });
+
+  document.addEventListener("submit", ev => {
+    const form = ev.target;
+    if (!form.hasAttribute("data-new-jur")) return;
+    ev.preventDefault();
+    if (!canAdmin()) return;
+    const f = form.elements;
+    if (!f["iso"].value) return;
+    addJur(makeJur(f["iso"].value, f["sub"].value.trim(), f["status"].value, f["assignee"].value.trim().toLowerCase()));
+  });
+
+  // Everything the team can read, in one file: kept apart from the site in case it goes down.
+  function downloadBackup() {
+    const data = { exported: new Date().toISOString(), by: myEmail(), active: state.active, jurisdictions: state.jur,
+      bodies: state.dir, recognition_sources: state.sources, prestudies: state.prestudies };
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: "application/json" }));
+    a.download = `GET-backup-${today()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  async function loadDocs(j) {
+    const box = document.querySelector(`[data-docs="${j.id}"]`);
+    if (!box || !cloud) return;
+    let docs = [];
+    try { docs = await store.listDocs(j.id); } catch { docs = []; }
+    if (!document.body.contains(box)) return;
+    box.innerHTML = docs.length ? `<ul class="doclist">${docs.map(d => `<li><button class="link" data-doc="${esc(d.path)}">📄 ${esc(d.name.replace(/^\d{4}-\d\d-\d\d_\w{4}_/, ""))}</button>
+        <small class="muted">${esc(fmtDate(d.name.slice(0, 10)))}</small></li>`).join("")}</ul>`
+      : `<p class="muted small">${esc(t("noDocs"))}</p>`;
+  }
+  document.addEventListener("click", async ev => {
+    const el = ev.target.closest("[data-doc]");
+    if (!el) return;
+    const url = await store.docUrl(el.dataset.doc);
+    if (url) window.open(url, "_blank", "noopener");
+  });
+
+  // ---------- PDF (print view) ----------
+  // A designed document, one per country or all of them: the browser saves it as PDF.
+  const RATE_COLOR = { green: "#2f9e6a", yellow: "#e0a422", red: "#d0625a", none: "#a7a3b8" };
+  const CP_MARK = { d: "✓", p: "◐", t: "○", u: "?", n: "✕" };
+  const chip = r => `<span class="pchip" style="background:${RATE_COLOR[r] || RATE_COLOR.none}">${esc(t("rate." + (r || "none")))}</span>`;
+
+  function printCover(title, kicker, sub, meta) {
+    return `<section class="pcover">
+      <div class="pc-brand">${GETLogo(92)}<div><strong>Global Expansion Team</strong><span>Job's Daughters International</span></div></div>
+      <div class="pc-mid">
+        <span class="pc-kicker">${esc(kicker)}</span>
+        <h1>${esc(title)}</h1>
+        ${sub ? `<p class="pc-sub">${esc(sub)}</p>` : ""}
+      </div>
+      ${meta ? `<dl class="pc-meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}
+      <p class="pc-foot">${esc(t("pdfGenerated").replace("{date}", fmtDate(today())))}${myEmail() ? ` · ${esc(myEmail())}` : ""} · ${esc(t("pdfInternal"))}</p>
+    </section>`;
+  }
+
+  function printJur(j, withCover) {
+    const n = doneCount(j);
+    const stageTxt = j.status === "study" ? t("stage." + j.stage) : "—";
+    const meta = [
+      [t("status"), esc(t("status." + j.status))], [t("currentStage"), esc(stageTxt)],
+      [t("checkpoints"), `${n} / 15`], [t("supremeDeputy"), esc(j.deputy || "—")],
+      [t("assignee"), esc(j.assignee ? memberName(j.assignee) : "—")], [t("lastUpdated"), esc(fmtDate(j.updated))]];
+    const bodies = state.dir.filter(b => b.country === j.iso);
+    const log = [...j.log].reverse().slice(0, 40);
+    return `<article class="pdoc">
+      ${withCover ? printCover(jurTitle(j), t("pdfKicker"), jurSubtitle(j), meta)
+        : `<header class="pband"><span class="pc-kicker">${esc(t("pdfKicker"))}</span><h1>${esc(jurTitle(j))}</h1><p>${esc(jurSubtitle(j))}</p>
+            <dl class="pband-meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl></header>`}
+      <section class="psec">
+        <h2>${esc(t("pdfSummary"))}</h2>
+        <table class="ptable"><thead><tr><th>${esc(t("feasibility"))}</th><th>${esc(t("pdfRating"))}</th><th>${esc(t("pdfHighlights"))}</th></tr></thead>
+          <tbody>${FEASIBILITY_AREAS.map(a => { const f = j.feas[a]; const ls = (f.notes || "").split("\n").map(x => x.trim()).filter(x => x && !x.startsWith("["));
+            const first = ls.find(x => x.length >= 40) || ls[0] || "";
+            return `<tr><td><strong>${esc(t("area." + a))}</strong></td><td>${chip(f.r)}</td><td class="small">${esc(first.slice(0, 180))}${first.length > 180 ? "…" : ""}</td></tr>`; }).join("")}</tbody></table>
+        <h2>${esc(t("checkpoints"))}</h2>
+        <div class="pstages">${[0, 1, 2, 3, 4].map(st => `<div class="pstage"><h4><i style="background:${COLORS.study[st]}"></i>${esc(t("stage." + st))}</h4>
+          <ul>${STAGE_OF_CHECKPOINT.map((x, i) => x !== st ? "" : `<li class="pcp-${CP_STATE[j.cps[i]]}"><b>${CP_MARK[j.cps[i]]}</b>${esc(t("cp." + i))}</li>`).join("")}</ul></div>`).join("")}</div>
+        <p class="plegend">${["d", "p", "t", "u", "n"].map(c => `<span><b>${CP_MARK[c]}</b> ${esc(t("cps." + CP_STATE[c]))}</span>`).join("")}</p>
+      </section>
+      <section class="psec pbreak">
+        <h2>${esc(t("feasibility"))}</h2>
+        ${FEASIBILITY_AREAS.map(a => { const f = j.feas[a]; const facts = autoFacts(j.iso, a);
+          return `<div class="parea"><h3>${esc(t("area." + a))} ${chip(f.r)}</h3>
+            <ul class="pqs">${t("area." + a + ".q").map(q => `<li>${esc(q)}</li>`).join("")}</ul>
+            ${facts.length ? `<p class="pfacts">${facts.map(esc).join(" · ")}</p>` : ""}
+            ${(f.notes || "").trim() ? `<div class="pnotes">${esc(f.notes.trim())}</div>` : `<p class="pempty">${esc(t("pdfNoNotes"))}</p>`}
+          </div>`; }).join("")}
+      </section>
+      <section class="psec">
+        <h2>${esc(t("bodiesHere"))}</h2>
+        ${bodies.length ? `<table class="ptable"><thead><tr><th>${esc(t("bName"))}</th><th>${esc(t("bType"))}</th><th>${esc(t("leader"))}</th><th>${esc(t("officialSite"))}</th></tr></thead>
+          <tbody>${bodies.map(b => `<tr><td><strong>${esc(b.name)}</strong>${b.category === "masonic" && isRecognized(b) ? ` <span class="pok">✓ ${esc(t("rec.listed"))}</span>` : ""}</td>
+            <td>${esc(t("type." + b.type))}</td><td>${esc([(b.leader || {}).title, (b.leader || {}).name].filter(Boolean).join(": ") || "—")}</td>
+            <td class="small">${esc(b.website || "—")}</td></tr>`).join("")}</tbody></table>` : `<p class="pempty">${esc(t("noBodies"))}</p>`}
+        <h2>${esc(t("activity"))}</h2>
+        ${log.length ? `<table class="ptable plog"><tbody>${log.map(e => `<tr><td class="nowrap">${esc(fmtDate(e.date))}</td><td>${esc(e.key ? t(e.key) : e.text)}${e.author ? ` <span class="muted">· ${esc(e.author)}</span>` : ""}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="pempty">${esc(t("noEntries"))}</p>`}
+      </section>
+    </article>`;
+  }
+
+  function printView(id) {
+    const all = id === "all";
+    const list = all ? sortedJur() : [byId(id)].filter(Boolean);
+    if (!list.length) return `<section class="importer"><p>${esc(t("notFound"))}</p></section>`;
+    const toc = all ? printCover(t("pdfAllTitle"), t("pdfAllKicker"), `${list.length} ${t("pdfCountries")}`, null)
+      + `<section class="psec ptoc"><h2>${esc(t("pdfContents"))}</h2><table class="ptable"><tbody>${list.map(j => `<tr><td><strong>${esc(jurTitle(j))}</strong>${j.sub ? ` <span class="muted">${esc(countryName(j.iso))}</span>` : ""}</td>
+          <td>${esc(t("status." + j.status))}${j.status === "study" ? " · " + esc(t("stageShort." + j.stage)) : ""}</td><td>${doneCount(j)} / 15</td>
+          <td>${FEASIBILITY_AREAS.map(a => `<i class="pdot" style="background:${RATE_COLOR[j.feas[a].r] || RATE_COLOR.none}" title="${esc(t("area." + a))}"></i>`).join("")}</td></tr>`).join("")}</tbody></table></section>` : "";
+    return `
+    <div class="ptoolbar">
+      <a href="${all ? "#/pipeline" : `#/j/${list[0].id}`}" class="back">← ${esc(t("back"))}</a>
+      <button class="btn" data-print>⤓ ${esc(t("pdfSave"))}</button>
+      <span class="muted small">${esc(t("pdfHint"))}</span>
+    </div>
+    <div class="paper">${toc}${list.map(j => printJur(j, !all)).join("")}</div>`;
+  }
+  function afterPrintRender() {
+    const r = currentRoute();
+    const j = byId(r.id);
+    document.title = r.id === "all" ? `GET - ${t("pdfAllTitle")} - ${today()}` : `GET - ${j ? jurTitle(j) : ""} - ${today()}`;
+  }
+  document.addEventListener("click", ev => { if (ev.target.closest("[data-print]")) window.print(); });
+
+  // ---------- importing study documents ----------
+  // Each file is read in the browser, cut into sections, and every section gets a guessed area.
+  // A person checks the guesses; only then is anything written.
+  const imp = { files: [] };
+  const IMPORT_TARGETS = () => [...FEASIBILITY_AREAS, "note", "skip"];
+  function importView(jid) {
+    const j = jid && byId(jid);
+    const editable = state.jur.filter(canEditJur);
+    return `
+    <section class="importer">
+      <a href="${j ? `#/j/${j.id}` : "#/pipeline"}" class="back">← ${esc(t("back"))}</a>
+      <h1>${esc(t("importDocs"))}${j ? ` · ${esc(jurTitle(j))}` : ""}</h1>
+      <p class="muted">${esc(t("importIntro"))}</p>
+      ${!editable.length && !canAdmin() ? `<p class="lockmsg">🔒 ${esc(t("importNoCountry"))}</p>` : `
+      <label class="dropzone" data-drop>
+        <input type="file" data-import-files multiple accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain">
+        <strong>${esc(t("importPick"))}</strong><span class="muted small">${esc(t("importFormats"))}</span>
+      </label>`}
+      ${imp.files.map((f, k) => importCard(f, k, jid)).join("")}
+    </section>`;
+  }
+
+  function importCard(f, k, jid) {
+    if (f.status === "reading") return `<article class="impcard"><h3>📄 ${esc(f.name)}</h3><p class="muted">${esc(t("importReading"))}</p></article>`;
+    if (f.status === "error") return `<article class="impcard"><h3>📄 ${esc(f.name)}</h3><p class="warn-text">${esc(t("importError"))} (${esc(f.error)})</p></article>`;
+    if (f.status === "done") return `<article class="impcard done"><h3>✓ ${esc(f.name)}</h3><p>${esc(t("importDone"))} <a href="#/j/${esc(f.doneId)}">${esc(jurTitle(byId(f.doneId)) || "")} →</a></p></article>`;
+    const options = state.jur.filter(canEditJur).map(j => `<option value="${esc(j.id)}" ${f.target === j.id ? "selected" : ""}>${esc(jurTitle(j))}${j.sub ? ` (${esc(countryName(j.iso))})` : ""}</option>`);
+    if (canAdmin()) options.push(`<option value="new" ${f.target === "new" ? "selected" : ""}>${esc(t("importNewCountry"))}</option>`);
+    const rated = FEASIBILITY_AREAS.filter(a => f.sections.some(s => s.area === a));
+    return `
+    <article class="impcard" data-imp="${k}">
+      <header><h3>📄 ${esc(f.name)}</h3><button class="link small" data-imp-drop="${k}">${esc(t("remove"))}</button></header>
+      <div class="srcgrid">
+        <label>${esc(t("importTo"))}<select data-imp-target="${k}" ${jid ? "disabled" : ""}>
+          <option value="">—</option>${options.join("")}</select></label>
+        ${f.target === "new" ? `<label>${esc(t("country"))}<select data-imp-iso="${k}"><option value=""></option>
+          ${allCountryCodes().map(c => `<option value="${c}" ${f.iso === c ? "selected" : ""}>${esc(countryName(c))}</option>`).join("")}</select></label>` : `<span></span>`}
+        <label>${esc(t("importMode"))}<select data-imp-mode="${k}">
+          ${["append", "replace"].map(m => `<option value="${m}" ${f.mode === m ? "selected" : ""}>${esc(t("importMode." + m))}</option>`).join("")}</select></label>
+      </div>
+      <p class="muted small">${esc(t("importSections").replace("{n}", f.sections.length))}</p>
+      <table class="impsecs">
+        <thead><tr><th>${esc(t("importSection"))}</th><th>${esc(t("importGoesTo"))}</th></tr></thead>
+        <tbody>${f.sections.map((s, i) => `<tr class="${s.area === "skip" ? "skip" : ""}">
+          <td><details><summary><strong>${esc(s.title || t("importNoTitle"))}</strong> <small class="muted">${esc(s.text.slice(0, 110))}${s.text.length > 110 ? "…" : ""}</small></summary>
+            <p class="small pre">${esc(s.text)}</p></details></td>
+          <td><select data-imp-sec="${k}:${i}">${IMPORT_TARGETS().map(a => `<option value="${a}" ${s.area === a ? "selected" : ""}>${esc(a === "note" ? t("importAsNote") : a === "skip" ? t("importSkip") : t("area." + a))}</option>`).join("")}</select></td>
+        </tr>`).join("")}</tbody>
+      </table>
+      ${rated.length ? `<div class="imprates"><span class="xlabel">${esc(t("importRatings"))}</span>
+        ${rated.map(a => `<label>${esc(t("area." + a))}<select data-imp-rate="${k}:${a}">
+          ${["", "green", "yellow", "red"].map(r => `<option value="${r}" ${(f.rates[a] || "") === r ? "selected" : ""}>${esc(r ? t("rate." + r) : t("importKeepRating"))}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
+      <button class="btn" data-imp-apply="${k}" ${f.target && (f.target !== "new" || f.iso) ? "" : "disabled"}>${esc(t("importApply"))}</button>
+    </article>`;
+  }
+
+  function rerenderKeep() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+
+  async function addImportFiles(files) {
+    const jid = currentRoute().jid;
+    for (const file of files) {
+      const f = { name: file.name, file, status: "reading", sections: [], rates: {}, mode: "append", target: jid || "", iso: "" };
+      imp.files.push(f);
+      rerenderKeep();
+      try {
+        const { text, blocks } = await GETDocs.read(file);
+        if (!text.trim()) throw new Error(t("importEmpty"));
+        f.sections = GETDocs.sections(blocks).map(s => ({ ...s, area: GETDocs.guessArea(s.title, s.text) || "note" }));
+        for (const s of f.sections) {
+          const r = FEASIBILITY_AREAS.includes(s.area) && GETDocs.guessRating(`${s.title}\n${s.text}`);
+          if (r && !f.rates[s.area]) f.rates[s.area] = r;
+        }
+        if (!jid) {
+          const iso = GETDocs.guessCountry(file.name, text, allCountryCodes());
+          const j = iso && state.jur.find(x => x.iso === iso && canEditJur(x));
+          f.target = j ? j.id : iso && canAdmin() ? "new" : "";
+          f.iso = iso;
+        }
+        f.status = "ready";
+      } catch (e) {
+        f.status = "error"; f.error = e.message === "unsupported" ? t("importFormats") : e.message;
+      }
+      rerenderKeep();
+    }
+  }
+
+  async function applyImport(f, button) {
+    button.disabled = true;
+    let j = f.target === "new" ? null : byId(f.target);
+    if (f.target === "new") {
+      if (!canAdmin() || !f.iso) return;
+      j = state.jur.find(x => x.iso === f.iso && !x.sub) || null;
+      if (!j) { j = makeJur(f.iso, "", "prestudy", ""); try { await store.createJur(j); } catch { button.disabled = false; return; } state.jur.push(j); }
+    }
+    if (!j || !canEditJur(j)) { button.disabled = false; return; }
+    const head = `[${t("fromDoc")}: ${f.name} · ${today()}]`;
+    for (const a of FEASIBILITY_AREAS) {
+      const parts = f.sections.filter(s => s.area === a);
+      if (!parts.length) continue;
+      const text = `${head}\n` + parts.map(s => (s.title ? `${s.title}\n` : "") + s.text).join("\n\n");
+      const old = (j.feas[a].notes || "").trim();
+      j.feas[a].notes = f.mode === "replace" || !old ? text : `${old}\n\n${text}`;
+      if (f.rates[a]) j.feas[a].r = f.rates[a];
+    }
+    let path = null;
+    try { path = await store.uploadDoc(j.id, f.file); } catch { /* the text is still imported */ }
+    const entries = f.sections.filter(s => s.area === "note").map(s => ({ date: today(), text: `${s.title ? s.title + ": " : ""}${s.text}`.slice(0, 2000), author: myEmail() }));
+    entries.push({ date: today(), text: `${t("importedDoc")}: ${f.name}${path ? "" : cloud ? ` (${t("importNoFile")})` : ""}`, author: myEmail() });
+    for (const e of entries) { j.log.push(e); store.addLog(j, e); }
+    touch(j);
+    f.status = "done"; f.doneId = j.id; f.file = null;
+    rerenderKeep();
+  }
+
+  document.addEventListener("change", ev => {
+    const el = ev.target;
+    if (el.hasAttribute("data-import-files")) { addImportFiles([...el.files]); el.value = ""; return; }
+    const pick = (attr) => el.getAttribute(attr);
+    if (pick("data-imp-target") !== null) { imp.files[+pick("data-imp-target")].target = el.value; rerenderKeep(); }
+    else if (pick("data-imp-iso") !== null) { imp.files[+pick("data-imp-iso")].iso = el.value; rerenderKeep(); }
+    else if (pick("data-imp-mode") !== null) { imp.files[+pick("data-imp-mode")].mode = el.value; }
+    else if (pick("data-imp-sec") !== null) { const [k, i] = pick("data-imp-sec").split(":").map(Number); imp.files[k].sections[i].area = el.value; rerenderKeep(); }
+    else if (pick("data-imp-rate") !== null) { const [k, a] = pick("data-imp-rate").split(":"); imp.files[+k].rates[a] = el.value; }
+  });
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-imp-apply], [data-imp-drop]");
+    if (!el) return;
+    if (el.dataset.impDrop) { imp.files.splice(+el.dataset.impDrop, 1); rerenderKeep(); return; }
+    applyImport(imp.files[+el.dataset.impApply], el);
+  });
+  document.addEventListener("dragover", ev => { if (ev.target.closest("[data-drop]")) { ev.preventDefault(); ev.target.closest("[data-drop]").classList.add("over"); } });
+  document.addEventListener("dragleave", ev => { const d = ev.target.closest("[data-drop]"); if (d) d.classList.remove("over"); });
+  document.addEventListener("drop", ev => {
+    const d = ev.target.closest("[data-drop]");
+    if (!d) return;
+    ev.preventDefault(); d.classList.remove("over");
+    addImportFiles([...ev.dataTransfer.files]);
   });
 
   function rerenderDetail() {
@@ -1158,7 +1605,7 @@
     if (screen === "login") return `
       <section class="gate">
         <div class="gate-card">
-          <span class="brand-mark big" aria-hidden="true">GET</span>
+          <span class="brand-mark big" aria-hidden="true">${GETLogo(84)}</span>
           <h1>${esc(t("loginTitle"))}</h1>
           <p class="muted">${esc(t("loginIntro"))}</p>
           <form id="login-form">

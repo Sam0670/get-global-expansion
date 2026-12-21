@@ -562,3 +562,153 @@ window.RECOGNITION_ENTRIES = {
   ]
 }
 ;
+window.PRESTUDIES = {
+  "_readme": "Pre-studies: drafts of a country's feasibility study, compiled from public sources, one per country (ISO code). The robot copies them into the database; on the site the person responsible reviews them and copies what holds into the study. areas: masonic, legal, currency, insurance, ypp, language, sourcing, people.",
+  "prestudies": [
+    {
+      "iso": "BO",
+      "updated": "2026-12-21",
+      "summary": "Draft from public sources (web research, December 2026). Nothing here has been checked with a lawyer or with the Grand Lodge yet. The person responsible should confirm each point and fill in what is missing.",
+      "areas": {
+        "masonic": {
+          "text": "The Gran Logia de Bolivia appears on the United Grand Lodge of England's list of recognized Grand Lodges (read by the site's robot). Not yet checked: whether a permission letter from the Grand Master can be requested, and who the current Grand Master is.",
+          "sources": [
+            {
+              "title": "UGLE: foreign Grand Lodges recognized",
+              "url": "https://www.ugle.org.uk/about-us/foreign-grand-lodges"
+            }
+          ]
+        },
+        "legal": {
+          "text": "Non-profit entities that work in more than one department get their legal personality (personalidad jurídica) from the central government under Law 351 of 2013 (Ley de Otorgación de Personalidades Jurídicas) and its regulations (DS 1597 of 2013, DS 1987 of 2014). Bodies working in a single department register with that department's government instead. NGOs must put the abbreviation \"ONG\" before their name. DS 1987 also covers framework cooperation agreements between the State and foreign NGOs and foundations. To check: which ministry handles the procedure now, the full list of documents for a foreign organization, and whether a Bethel could open a bank account and send funds abroad.",
+          "sources": [
+            {
+              "title": "Law 351 (ICNL copy)",
+              "url": "https://www.icnl.org/wp-content/uploads/Bolivia_ley351.pdf"
+            },
+            {
+              "title": "Law 351 (Vice Presidency of Bolivia)",
+              "url": "https://va.presidencia.gob.bo/images/personalidadesJuridicas/Normativa/1-ley-351_de_otorgacion_de_personalidades_jurdicas.pdf"
+            },
+            {
+              "title": "DS 1987 of 2014, partial regulation of Law 351",
+              "url": "https://www.lexivox.org/norms/BO-DS-N1987.html"
+            }
+          ]
+        },
+        "ypp": {
+          "text": "Main law: Código Niña, Niño y Adolescente (Law 548 of 17 July 2014), regulated by DS 2377 of 2015 and amended by Law 1168 (2019) and Law 1371 (2021). Municipal Defensorías de la Niñez y Adolescencia are the local child-protection services. No rule was found requiring a criminal-record check for adults who volunteer with minors: to check which certificate a local Youth Protection program should ask for.",
+          "sources": [
+            {
+              "title": "Law 548 (Lexivox)",
+              "url": "https://www.lexivox.org/norms/BO-L-N548.xhtml"
+            },
+            {
+              "title": "DS 2377, regulation of Law 548",
+              "url": "https://web.oep.org.bo/wp-content/uploads/2023/02/DS-2377-REGLAMENTO-LEY-548.pdf"
+            },
+            {
+              "title": "Defensoría del Pueblo: compendium of children's law",
+              "url": "https://www.defensoria.gob.bo/uploads/files/compendio-normativo-ninyas,-ninyos-y-adolescentes.pdf"
+            }
+          ]
+        },
+        "sourcing": {
+          "text": "Trademarks are registered with SENAPI (Servicio Nacional de Propiedad Intelectual), online. The filing is published in the Gaceta Oficial, third parties have 30 days to oppose it, and registration takes about 6 to 8 months. A registration lasts 10 years and can be renewed. These details come from a consultancy guide: confirm fees and forms on SENAPI's site.",
+          "sources": [
+            {
+              "title": "SENAPI (official site)",
+              "url": "https://www.senapi.gob.bo/"
+            },
+            {
+              "title": "Biz Latin Hub: how to register a trademark in Bolivia",
+              "url": "https://www.bizlatinhub.com/es/guides/bolivia/registrar-marca-bolivia/"
+            }
+          ]
+        },
+        "people": {
+          "text": "DeMolay appears on DeMolay International's list of jurisdictions for Bolivia (a research suggestion in the review queue; not yet confirmed). DeMolay families could be a first source of prospective members and adult volunteers.",
+          "sources": [
+            {
+              "title": "DeMolay International: find a jurisdiction",
+              "url": "https://beademolay.org/find-a-jurisdiction/"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "iso": "BG",
+      "updated": "2026-12-21",
+      "summary": "Draft from public sources (web research, December 2026). Nothing here has been checked with a lawyer or with the Grand Lodge yet. The person responsible should confirm each point and fill in what is missing.",
+      "areas": {
+        "masonic": {
+          "text": "The United Grand Lodge of Bulgaria appears on the United Grand Lodge of England's list of recognized Grand Lodges (read by the site's robot). Not yet checked: a permission letter from the Grand Master, and who the current Grand Master is.",
+          "sources": [
+            {
+              "title": "UGLE: foreign Grand Lodges recognized",
+              "url": "https://www.ugle.org.uk/about-us/foreign-grand-lodges"
+            }
+          ]
+        },
+        "legal": {
+          "text": "Associations and foundations are governed by the Non-Profit Legal Entities Act (2000). Since 1 January 2018 they register electronically in the Register of Non-Profit Legal Entities kept by the Registry Agency (no longer at the district courts). The Act generally treats foreign and Bulgarian founders alike, and foreign NGOs may open branches, which are registered in the same register (documents mentioned: certificate of good standing and the foreign NGO's decision to open the branch). To check: current text of the Act, bank accounts, and sending funds abroad.",
+          "sources": [
+            {
+              "title": "Non-Profit Legal Entities Act 2000 (ICNL copy)",
+              "url": "https://www.icnl.org/wp-content/uploads/Bulgarian-Non-Profit-Legal-Entities-Act-of-2000.pdf"
+            },
+            {
+              "title": "CMS: electronic registration with the Registry Agency",
+              "url": "https://cms.law/en/bgr/legal-updates/Bulgaria-Electronic-registration-of-non-profit-legal-entities-with-the-Commercial-Register"
+            },
+            {
+              "title": "BCNL: Bulgarian Center for Not-for-Profit Law, legislation",
+              "url": "https://bcnl.org/en/legislation"
+            }
+          ]
+        },
+        "ypp": {
+          "text": "Main law: Child Protection Act (2000); the Ministry of Labour and Social Policy publishes it with its implementing rules. For some professions a criminal record certificate (svidetelstvo za sadimost, issued by the regional court of the place of birth) is required before work starts. The Ombudsman has asked that everyone hired to work with children also be checked in the national information system for the prevention of paedophilia, which is not yet mandatory in every case. To check: what applies to adult volunteers in a youth organization.",
+          "sources": [
+            {
+              "title": "Ministry of Labour and Social Policy: child protection",
+              "url": "https://www.mlsp.government.bg/eng/child-protection"
+            },
+            {
+              "title": "Ombudsman: recommendations to the Ministry of Interior",
+              "url": "https://www.ombudsman.bg/en/n/ombudsman-velislava-delcheva-issues-recommendations-to-the-ministry-of-interior-2660"
+            },
+            {
+              "title": "Council of Europe: Bulgaria's replies on screening of professionals",
+              "url": "https://rm.coe.int/bulgaria-replies-to-the-thematic-questionnaire-screening-of-profession/48802c74f7"
+            }
+          ]
+        },
+        "sourcing": {
+          "text": "National trademarks are registered with the Patent Office of the Republic of Bulgaria (online, in person or by mail); a registration lasts 10 years from filing. Applicants based abroad act through a local industrial-property representative. As Bulgaria is in the European Union, an EU trademark (EUIPO) also covers it.",
+          "sources": [
+            {
+              "title": "Patent Office of Bulgaria: national registration",
+              "url": "https://www.bpo.bg/en/obekti/marki/vazmozhnost-za-registratsiya/registratsiya-po-natsionalen-red"
+            },
+            {
+              "title": "EUIPO: EU trade marks",
+              "url": "https://www.euipo.europa.eu/en/trade-marks"
+            }
+          ]
+        },
+        "people": {
+          "text": "DeMolay appears on DeMolay International's list of jurisdictions for Bulgaria (a research suggestion in the review queue; not yet confirmed).",
+          "sources": [
+            {
+              "title": "DeMolay International: find a jurisdiction",
+              "url": "https://beademolay.org/find-a-jurisdiction/"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+;
