@@ -12,6 +12,9 @@ rejects on the site. Checks:
    address) it finds the list, reads every Masonic body on it with its country
    (recognition.py), and saves that map. A body of the directory that leaves,
    or joins, a list that covers its country becomes a suggestion.
+4. Research: bodies in data/candidates.json go to the review queue once.
+5. Web leads (optional, with BRAVE_API_KEY or TAVILY_API_KEY): searches the web
+   for each place under study and puts new links in the review queue (websearch.py).
 
 Where it reads and writes:
     * the shared database (Supabase) when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set;
@@ -43,6 +46,7 @@ from bs4 import BeautifulSoup
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import recognition as rec  # noqa: E402
+import websearch  # noqa: E402
 
 log = logging.getLogger("get-robot")
 
@@ -225,6 +229,12 @@ class JsonStore:
     def known_ids(self, ids: list[str], queue: dict) -> set[str]:
         return {i["id"] for i in queue["items"]} & set(ids)
 
+    def places(self) -> list[dict]:
+        """Jurisdictions under study: [{"id", "iso", "sub"}]. The JSON files have none unless jurisdictions.json exists."""
+        path = self.data_dir / "jurisdictions.json"
+        rows = load_json(path).get("jurisdictions", []) if path.exists() else []
+        return [r for r in rows if r.get("status") == "study"]
+
     def save(self, queue: dict, new_items: list[dict], state: dict, mapped: Optional[dict] = None) -> None:
         save_json(self.data_dir / "review_queue.json", queue)
         save_json(self.data_dir / "robot_state.json", state)
@@ -280,8 +290,14 @@ class SupabaseStore:
         """Review items with these ids, whatever their status (accepted / rejected ones included)."""
         if not ids:
             return set()
-        rows = self._get("review_items?select=id&id=in.(" + ",".join(ids) + ")")
-        return {r["id"] for r in rows}
+        found: set[str] = set()
+        for i in range(0, len(ids), 100):  # keeps the address short
+            rows = self._get("review_items?select=id&id=in.(" + ",".join(ids[i:i + 100]) + ")")
+            found |= {r["id"] for r in rows}
+        return found
+
+    def places(self) -> list[dict]:
+        return self._get("jurisdictions?select=id,iso,sub,status&status=eq.study&order=id")
 
     def save(self, queue: dict, new_items: list[dict], state: dict, mapped: Optional[dict] = None) -> None:
         if new_items:
@@ -308,13 +324,14 @@ class Robot:
                  fetch: Callable[[str], tuple[Optional[str], Optional[str]]] = fetch_text,
                  extractor: Optional[Callable[[dict, str], Optional[dict]]] = None,
                  fetch_bytes: Callable[[str], tuple[Optional[bytes], str]] = fetch_raw,
-                 candidates: Optional[Path] = None):
+                 candidates: Optional[Path] = None, search: Optional[websearch.Search] = None):
         self.store = store if hasattr(store, "load") else JsonStore(store)  # a folder path still works
         self.today = today
         self.fetch = fetch
         self.extractor = extractor
         self.fetch_bytes = fetch_bytes
         self.candidates = candidates  # data/candidates.json: bodies found by research
+        self.search = search          # optional web search (websearch.py)
         self.directory, self.sources, self.queue, self.state, self.entries = self.store.load()
         self.mapped: dict[str, dict] = {}
         self.state.setdefault("pages", {})
@@ -481,6 +498,53 @@ class Robot:
             self.added.append(item)
             log.info("research suggestion: %s (%s)", c["body"]["name"], c["body"]["country"])
 
+    # -- 5. web leads
+    @staticmethod
+    def place_name(p: dict) -> str:
+        country = rec.ENGLISH.get(p["iso"], p["iso"])
+        sub = (p.get("sub") or {}).get("en", "") if isinstance(p.get("sub"), dict) else ""
+        return f"{sub}, {country}" if sub else country
+
+    def web_leads(self) -> None:
+        places = self.store.places()
+        if not places:
+            return
+        # a different slice of places each week when there are more than MAX_PLACES_PER_RUN
+        start = self.state.get("web_offset", 0) % len(places)
+        chosen = (places[start:] + places[:start])[:websearch.MAX_PLACES_PER_RUN]
+        self.state["web_offset"] = start + len(chosen)
+        found: list[dict] = []
+        for p in chosen:
+            place = self.place_name(p)
+            for topic, q in websearch.QUERIES:
+                query = q.format(place=place)
+                try:
+                    results = self.search(query)
+                except Exception as e:  # quota, network: stop quietly, try again next week
+                    log.warning("web search stopped: %s", e)
+                    self._add_leads(found)
+                    return
+                for r in results:
+                    if r.get("url", "").startswith("http"):
+                        found.append({"id": websearch.lead_id(r["url"]), "place": p, "topic": topic,
+                                      "query": query, **r})
+        self._add_leads(found)
+
+    def _add_leads(self, found: list[dict]) -> None:
+        known = self.store.known_ids(sorted({f["id"] for f in found}), self.queue)
+        for f in found:
+            if f["id"] in known:
+                continue
+            known.add(f["id"])
+            item = {"id": f["id"], "created": self.today.isoformat(), "body_id": None, "kind": "web_lead",
+                    "field": None, "current": None, "proposed": None, "evidence_url": f["url"],
+                    "evidence_quote": (f.get("snippet") or "")[:500], "source": "web_search", "status": "pending",
+                    "payload": {"title": f.get("title", "")[:300], "country": f["place"]["iso"],
+                                "jurisdiction": f["place"]["id"], "topic": f["topic"], "query": f["query"]}}
+            self.queue["items"].append(item)
+            self.added.append(item)
+            log.info("web lead: %s (%s)", f["url"], f["query"])
+
     def run(self) -> list[dict]:
         for body in self.directory["bodies"]:
             if body.get("example"):
@@ -491,6 +555,8 @@ class Robot:
         self.check_recognition()
         if self.candidates:
             self.import_candidates(self.candidates)
+        if self.search:
+            self.web_leads()
         self.store.save(self.queue, self.added, self.state, self.mapped)
         return self.added
 
@@ -510,7 +576,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     store = SupabaseStore(url, key) if url and key else JsonStore(args.data)
     log.info("storage: %s", "database (Supabase)" if url and key else f"JSON files in {args.data}")
     robot = Robot(store, today, extractor=make_ai_extractor() if use_ai else None,
-                  candidates=Path(__file__).resolve().parent.parent / "data" / "candidates.json")
+                  candidates=Path(__file__).resolve().parent.parent / "data" / "candidates.json",
+                  search=websearch.from_env())
+    log.info("web search %s", "on" if robot.search else "off (no BRAVE_API_KEY / TAVILY_API_KEY)")
     added = robot.run()
     log.info("%d new suggestion(s)", len(added))
     return 0

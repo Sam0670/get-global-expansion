@@ -42,6 +42,7 @@ MAX_NAME_WORDS = 18
 _NAMES = json.loads((Path(__file__).with_name("country_names.json")).read_text(encoding="utf-8"))
 COUNTRY_NAMES: dict[str, str] = _NAMES["names"]
 AMBIGUOUS: dict[str, list[str]] = _NAMES["ambiguous"]
+ENGLISH: dict[str, str] = _NAMES.get("english", {})     # ISO code -> English name
 STATES: set[str] = set(_NAMES.get("states", []))   # state / province names (not countries)
 _ALL_NAMES = sorted({**COUNTRY_NAMES, **AMBIGUOUS}, key=len, reverse=True)
 _COUNTRY_RE = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in _ALL_NAMES) + r")(?![\w-])")

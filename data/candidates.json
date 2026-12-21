@@ -434,6 +434,28 @@
         "contact": {},
         "note": "DeMolay International's official jurisdictions page lists it (seen through a web search: the site blocks robots, so the robot cannot check it every week). Wikipedia says Greece is affiliated to the Romania jurisdiction: confirm."
       }
+    },
+    {
+      "id": "research-20261221-22",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://www.gob.org.br/wp-content/uploads/Informativo-GOB-JUNTO-DE-VOC%C3%8A-%E2%80%93-Edi%C3%A7%C3%A3o-n.-177-de-18-de-abril-de-2023.pdf",
+      "evidence_quote": "",
+      "body": {
+        "name": "Ação Paramaçônica Juvenil (APJ)",
+        "country": "BR",
+        "category": "paramasonic",
+        "type": "apj",
+        "aliases": [
+          "APJ",
+          "Ação Paramaçônica Juvenil do Grande Oriente do Brasil"
+        ],
+        "territory": "",
+        "website": "https://www.gob.org.br/",
+        "leader": {},
+        "contact": {},
+        "note": "Youth body created by the Grande Oriente do Brasil (GOB) on 15 April 1983, per GOB newsletter no. 177 (2023). Brazil only; no APJ website of its own was found, so contact goes through GOB's Secretaria Geral de Entidades Paramaçônicas. National leader not found."
+      }
     }
   ]
 }

@@ -959,8 +959,44 @@
     const y = window.scrollY; render(); window.scrollTo(0, y);
   });
 
+  // A link found by the robot's web search, for a place under study. A person opens it and decides.
+  function webLeadItem(i) {
+    const p = i.payload || {};
+    const resolved = i.status !== "pending";
+    const jur = state.jur.find(j => j.id === p.jurisdiction);
+    let host = "";
+    try { host = new URL(i.evidence_url).hostname.replace(/^www\./, ""); } catch (e) { /* bad link */ }
+    return `
+    <article class="ritem ${resolved ? "done" : ""} rk-web_lead" data-item="${esc(i.id)}">
+      <header>
+        <span class="rkind">${esc(t("kind.web_lead"))} · ${esc(t("lead." + (p.topic || "masonic")))}</span>
+        <span class="muted small">${esc(t("createdOn"))} ${esc(fmtDate(i.created))} · ${esc(t("src.web_search"))}</span>
+      </header>
+      <h3><a href="${esc(i.evidence_url)}" target="_blank" rel="noopener">${esc(p.title || i.evidence_url)} ↗</a>
+        <small class="muted">${esc(host)}</small></h3>
+      <p class="small muted">${jur ? `<a href="#/j/${esc(jur.id)}">${esc(jurTitle(jur))}</a>` : esc(countryName(p.country))} · ${esc(t("leadQuery"))}: “${esc(p.query || "")}”</p>
+      ${i.evidence_quote ? `<blockquote>${esc(i.evidence_quote)}</blockquote>` : ""}
+      ${resolved ? `<p class="small muted">${esc(t("lead." + i.status))} · ${esc(fmtDate(i.resolved || i.created))}</p>`
+        : `<p class="small muted">${esc(t("leadHelp"))}</p>
+          <div class="ractions"><button class="btn" data-lead-keep="${esc(i.id)}">${esc(t("leadKeep"))}</button>
+            <button class="btn ghost" data-lead-dismiss="${esc(i.id)}">${esc(t("leadDismiss"))}</button></div>`}
+    </article>`;
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-lead-keep], [data-lead-dismiss]");
+    if (!el || !canEdit()) return;
+    const i = state.queue.find(x => x.id === (el.dataset.leadKeep || el.dataset.leadDismiss));
+    if (!i) return;
+    i.status = el.dataset.leadKeep ? "accepted" : "rejected";
+    i.resolved = today();
+    store.saveItem(i);
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
   function reviewItem(i) {
     if (i.kind === "new_body") return newBodyItem(i);
+    if (i.kind === "web_lead") return webLeadItem(i);
     const b = bodyById(i.body_id);
     if (!b) return "";
     const isProposal = i.proposed != null;
