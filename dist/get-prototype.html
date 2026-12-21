@@ -369,6 +369,9 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #c9b6ea; b
 .btn.small { padding: 5px 10px; font-size: .82rem; margin: 0; }
 .nbdl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 0; font-size: .88rem; }
 .nbdl dt { color: var(--muted); } .nbdl dd { margin: 0; overflow-wrap: anywhere; }
+.bform h3 { margin: 0; font-size: 1rem; }
+.bform .srcgrid { grid-template-columns: 1fr 1fr; }
+.bhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 
 </style>
 </head>
@@ -1806,6 +1809,10 @@ Object.assign(I18N.en, { orgsIn1: "in 1 country" });
 Object.assign(I18N.pt, { orgsIn1: "em 1 país" });
 Object.assign(I18N.es, { orgsIn1: "en 1 país" });
 
+Object.assign(I18N.en, { edit: "Edit", editBody: "Edit body", cancel: "Cancel", bName: "Name", bType: "Type", bTerritory: "Territory (blank = national)", bAliases: "Other names", bAliasesHelp: "Other names: separate with ; (they help match the body with the recognition lists).", bWatch: "Page that names the leader (the robot watches it)", bLeaderTitle: "Leader's title", bLeaderName: "Leader's name", bTermStart: "Term starts", bTermEnd: "Term ends", bDelete: "Delete body", bDeleteConfirm: "Delete this body from the directory?" });
+Object.assign(I18N.pt, { edit: "Editar", editBody: "Editar potência", cancel: "Cancelar", bName: "Nome", bType: "Tipo", bTerritory: "Território (vazio = nacional)", bAliases: "Outros nomes", bAliasesHelp: "Outros nomes: separe com ; (ajudam a reconhecer a potência nas listas de reconhecimento).", bWatch: "Página que mostra o dirigente (o robô vigia)", bLeaderTitle: "Cargo do dirigente", bLeaderName: "Nome do dirigente", bTermStart: "Início do mandato", bTermEnd: "Fim do mandato", bDelete: "Excluir potência", bDeleteConfirm: "Excluir esta potência do diretório?" });
+Object.assign(I18N.es, { edit: "Editar", editBody: "Editar cuerpo", cancel: "Cancelar", bName: "Nombre", bType: "Tipo", bTerritory: "Territorio (vacío = nacional)", bAliases: "Otros nombres", bAliasesHelp: "Otros nombres: separe con ; (ayudan a reconocer el cuerpo en las listas de reconocimiento).", bWatch: "Página que muestra al dirigente (el robot la vigila)", bLeaderTitle: "Cargo del dirigente", bLeaderName: "Nombre del dirigente", bTermStart: "Inicio del mandato", bTermEnd: "Fin del mandato", bDelete: "Eliminar cuerpo", bDeleteConfirm: "¿Eliminar este cuerpo del directorio?" });
+
 </script>
   <script>
 // Strings for sign-in, access levels and the Team screen.
@@ -2004,6 +2011,7 @@ window.createStore = function () {
       reset() { state = makeSeedState(); saveAll(); return state; },
       saveJur: saveAll, addLog: saveAll, saveBody: saveAll, saveItem: saveAll,
       saveSource: async () => saveAll(), removeSource: async () => saveAll(),
+      removeBody: saveAll,
       pending: () => false
     };
   }
@@ -2121,6 +2129,7 @@ window.createStore = function () {
       return run(sb.from("activity_log").insert({ jurisdiction_id: j.id, date: entry.date, text: entry.text }), "save").catch(() => {});
     },
     saveBody(b) { return run(sb.from("bodies").upsert(pick(b, BODY_FIELDS)), "save").catch(() => {}); },
+    removeBody(id) { return run(sb.from("bodies").delete().eq("id", id), "save").catch(() => {}); },
     saveItem(i) {
       return run(sb.from("review_items").update({ status: i.status, resolved: i.resolved, resolved_by: me, body_id: i.body_id || null }).eq("id", i.id), "save").catch(() => {});
     },
@@ -2802,7 +2811,77 @@ window.createStore = function () {
     </li>`).join("")}</ul>`;
   }
 
+  // ---------- editing a body ----------
+  let editingBody = null;
+  const TYPES = { masonic: ["grand_lodge", "grand_orient", "other"], paramasonic: ["demolay", "rainbow", "jdi", "apj", "oes", "amaranth", "other"] };
+  function bodyForm(b) {
+    const L = b.leader || {}, C = b.contact || {};
+    const f = (name, label, value, type = "text", cls = "") => `<label class="${cls}">${esc(label)}<input name="${name}" type="${type}" value="${esc(value || "")}"></label>`;
+    return `
+    <form class="bcard bform" data-body-form="${esc(b.id)}" id="b-${esc(b.id)}">
+      <h3>${esc(t("editBody"))}</h3>
+      <div class="srcgrid">
+        ${f("name", t("bName"), b.name, "text", "wide")}
+        <label>${esc(t("bType"))}<select name="type">${TYPES[b.category].map(x => `<option value="${x}" ${x === b.type ? "selected" : ""}>${esc(t("type." + x))}</option>`).join("")}</select></label>
+        ${f("territory", t("bTerritory"), b.territory)}
+        ${f("aliases", t("bAliases"), (b.aliases || []).join("; "), "text", "wide")}
+        ${f("website", t("officialSite"), b.website, "url", "wide")}
+        ${f("watch_url", t("bWatch"), b.watch_url, "url", "wide")}
+        ${f("leader_title", t("bLeaderTitle"), L.title)}
+        ${f("leader_name", t("bLeaderName"), L.name)}
+        ${f("term_start", t("bTermStart"), L.term_start, "date")}
+        ${f("term_end", t("bTermEnd"), L.term_end, "date")}
+        ${f("email", "E-mail", C.email, "email")}
+        ${f("phone", t("phone"), C.phone)}
+      </div>
+      <p class="small muted">${esc(t("bAliasesHelp"))}</p>
+      <div class="srcactions">
+        <button class="btn" type="submit">${esc(t("srcSave"))}</button>
+        <button class="btn ghost" type="button" data-body-cancel>${esc(t("cancel"))}</button>
+        <button class="link danger" type="button" data-body-delete="${esc(b.id)}">${esc(t("bDelete"))}</button>
+      </div>
+    </form>`;
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-body-edit], [data-body-cancel], [data-body-delete]");
+    if (!el || !canEdit()) return;
+    if (el.dataset.bodyEdit) editingBody = el.dataset.bodyEdit;
+    else if (el.hasAttribute("data-body-cancel")) editingBody = null;
+    else {
+      if (!confirm(t("bDeleteConfirm"))) return;
+      const id = el.dataset.bodyDelete;
+      state.dir = state.dir.filter(b => b.id !== id);
+      state.queue = state.queue.filter(i => i.body_id !== id || i.kind === "new_body");
+      store.removeBody(id);
+      editingBody = null;
+    }
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+  document.addEventListener("submit", ev => {
+    const form = ev.target;
+    if (!form.dataset || !form.dataset.bodyForm) return;
+    ev.preventDefault();
+    if (!canEdit()) return;
+    const b = bodyById(form.dataset.bodyForm);
+    if (!b) return;
+    const v = n => form.elements[n].value.trim();
+    if (!v("name")) return;
+    Object.assign(b, {
+      name: v("name"), type: v("type"), territory: v("territory"), website: v("website"), watch_url: v("watch_url"),
+      aliases: v("aliases").split(";").map(x => x.trim()).filter(Boolean),
+      leader: { ...(b.leader || {}), title: v("leader_title"), name: v("leader_name"), term_start: v("term_start"), term_end: v("term_end") },
+      contact: { ...(b.contact || {}), email: v("email"), phone: v("phone") },
+      verified: { date: today(), by: (store.me && store.me()) || "GET" }
+    });
+    store.saveBody(b);
+    editingBody = null;
+    toast(t("srcSaved"));
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
   function bodyCard(b) {
+    if (editingBody === b.id && canEdit()) return bodyForm(b);
     const ts = termStatus(b);
     const L = b.leader || {}, C = b.contact || {};
     const pend = pendingFor(b).length;
@@ -2817,6 +2896,7 @@ window.createStore = function () {
       <div class="bhead">
         <div>${exampleChip(b)}<h3>${esc(b.name)}</h3>
           <small class="muted">${esc(t("type." + b.type))} · ${esc(b.territory || t("national"))}</small></div>
+        ${canEdit() ? `<button class="link small" data-body-edit="${esc(b.id)}">✎ ${esc(t("edit"))}</button>` : ""}
       </div>
       ${b.category === "masonic" ? `<div>${safety(b)}</div>
         <div class="recs">${recs.length ? "" : `<span class="small muted">${esc(t("srcNoneHere"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></span>`}${recs.map(([src, r]) => {
