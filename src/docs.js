@@ -167,10 +167,12 @@ window.GETDocs = (function () {
     const { value } = await window.mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
     const dom = new DOMParser().parseFromString(value, "text/html");
     const blocks = [];
+    dom.body.querySelectorAll("br").forEach(br => br.replaceWith("\n"));
     dom.body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr").forEach(el => {
       if (el.tagName === "P" && el.closest("li,td")) return;
       const text = el.tagName === "TR" ? [...el.children].map(c => c.textContent.trim()).filter(Boolean).join(" | ") : el.textContent;
-      const strongOnly = el.tagName === "P" && el.children.length === 1 && el.firstElementChild.tagName === "STRONG" && el.textContent.trim() === el.firstElementChild.textContent.trim();
+      const strongText = [...el.querySelectorAll("strong")].map(x => x.textContent).join("").trim();
+      const strongOnly = el.tagName === "P" && !!strongText && strongText === el.textContent.trim();
       blocks.push({ text, heading: /^H\d$/.test(el.tagName) || strongOnly || (el.tagName === "P" && looksLikeHeading(text)) });
     });
     return { text: blocks.map(b => b.text).join("\n"), blocks };
@@ -187,5 +189,46 @@ window.GETDocs = (function () {
     throw new Error("unsupported");
   }
 
-  return { read, sections, guessArea, guessRating, guessCountry, textBlocks, norm };
+  // ---- the team's own form: "Country Feasibility Study", Sections 1–10, scores from 1 to 5
+  const TEMPLATE_TARGET = { 1: "profile", 2: "masonic", 3: "legal", 4: "ypp", 5: "currency", 6: "people", 7: "overall", 8: "overall", 9: "overall", 10: "profile" };
+  const RECS = [["research", /further research/i], ["stop", /do not proceed|discontinue/i], ["delay", /delay/i], ["proceed", /proceed/i]];
+  const checked = l => /^\s*(x|☒|✔|✓|■|\[x\])\s+\S/i.test(l);
+  const score5 = n => n >= 4 ? "green" : n === 3 ? "yellow" : "red";
+
+  function fromTemplate(text) {
+    const lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const isSec = n => lines.some(l => new RegExp(`^section\\s+${n}\\s*[—–-]`, "i").test(l));
+    if (!isSec(2) || !isSec(4)) return null;
+    const sections = [];
+    let cur = { title: "", text: "", area: "skip" };
+    const push = () => { if (cur.title || cur.text.trim()) sections.push(cur); };
+    const lang = [];
+    for (const l of lines) {
+      const m = l.match(/^section\s+(\d+)\s*[—–-]\s*(.*)$/i);
+      if (m) { push(); cur = { title: l, text: "", area: TEMPLATE_TARGET[+m[1]] || "note", num: +m[1] }; continue; }
+      if (/^key contact information/i.test(l)) { push(); cur = { title: l, text: "", area: "profile" }; continue; }
+      if (/^completed by\b/i.test(l)) { push(); cur = { title: l, text: "", area: "note" }; continue; }
+      if (/^_+$/.test(l) || /^\(1\s*[–-]/.test(l) || /:\s*_{3,}\s*$/.test(l)) continue;   // blanks and scale legends
+      if (/^\s*☐/.test(l)) continue;                                                          // boxes not ticked
+      if (cur.num === 1 && /language/i.test(l)) lang.push(l);
+      cur.text += (cur.text ? "\n" : "") + l;
+    }
+    push();
+    if (lang.length) sections.push({ title: "Section 1 — Language(s)", text: lang.join("\n"), area: "language" });
+    const rates = {}, overall = { score: "", rec: "" };
+    for (const sec of sections) {
+      const m = sec.text.match(/(?:level|rating)[^:\n]*:\s*([1-5])\b/i);
+      if (m && sec.area !== "overall" && sec.area !== "profile") rates[sec.area] = score5(+m[1]);
+      const o = sec.text.match(/overall feasibility rating[^:\n]*:\s*([1-5])\b/i);
+      if (o) overall.score = o[1];
+      if (sec.num === 9) {
+        const pick = sec.text.split("\n").find(checked);
+        const r = pick && RECS.find(([, re]) => re.test(pick));
+        if (r) overall.rec = r[0];
+      }
+    }
+    return { sections, rates, overall };
+  }
+
+  return { read, sections, fromTemplate, guessArea, guessRating, guessCountry, textBlocks, norm };
 })();

@@ -1,5 +1,11 @@
 // Strings for pre-studies, the person responsible, document import and the PDF.
 Object.assign(I18N.en, {
+  profileTitle: "Country profile", profileHint: "Population, languages, cities with potential, contacts", profilePlaceholder: "Population, girls aged 10–20, languages, major cities, key contacts…",
+  overallTitle: "Overall evaluation", overallScore: "Overall feasibility", recTitle: "Recommendation", overallPlaceholder: "Risk assessment: political stability, safety for youth activities, regulatory risks…",
+  "score.1": "Not feasible", "score.2": "High risk", "score.3": "Possible with caution", "score.4": "Feasible", "score.5": "Strong candidate",
+  "recom.proceed": "Proceed with expansion, follow up monthly", "recom.research": "Further research, follow up in three months",
+  "recom.delay": "Delay expansion, follow up in six months to a year", "recom.stop": "Do not proceed, discontinue engagement",
+  importTemplate: "This is the GET \"Country Feasibility Study\" form: each section was matched to its place on the site, with the scores and the recommendation.",
   "status.prestudy": "Pre-study", assignee: "Person responsible", nobodyYet: "Nobody yet", assignedToYou: "Assigned to you",
   openPrestudy: "Open pre-study", seeCountryFacts: "What we know", archiveTitle: "Archive and backup",
   archiveHelp: "Save the studies as PDF (to keep in Drive, or to share with someone outside the site) and a full copy of the data.",
@@ -27,6 +33,12 @@ Object.assign(I18N.en, {
   pdfHint: "In the print window choose \"Save as PDF\" as the printer, and turn on \"Background graphics\"."
 });
 Object.assign(I18N.pt, {
+  profileTitle: "Perfil do país", profileHint: "População, idiomas, cidades com potencial, contatos", profilePlaceholder: "População, meninas de 10 a 20 anos, idiomas, principais cidades, contatos…",
+  overallTitle: "Avaliação geral", overallScore: "Viabilidade geral", recTitle: "Recomendação", overallPlaceholder: "Avaliação de riscos: estabilidade política, segurança das atividades com jovens, riscos legais…",
+  "score.1": "Inviável", "score.2": "Alto risco", "score.3": "Possível com cautela", "score.4": "Viável", "score.5": "Forte candidato",
+  "recom.proceed": "Seguir com a expansão, acompanhar todo mês", "recom.research": "Pesquisar mais, acompanhar em três meses",
+  "recom.delay": "Adiar a expansão, acompanhar em seis meses a um ano", "recom.stop": "Não seguir, encerrar o contato",
+  importTemplate: "Este é o formulário \"Country Feasibility Study\" do GET: cada seção foi colocada no lugar certo do site, com as notas e a recomendação.",
   "status.prestudy": "Pré-estudo", assignee: "Responsável", nobodyYet: "Ninguém ainda", assignedToYou: "Designado para você",
   openPrestudy: "Abrir pré-estudo", seeCountryFacts: "O que já sabemos", archiveTitle: "Arquivo e backup",
   archiveHelp: "Salve os estudos em PDF (para guardar no Drive ou mandar para quem não usa o site) e uma cópia completa dos dados.",
@@ -54,6 +66,12 @@ Object.assign(I18N.pt, {
   pdfHint: "Na janela de impressão, escolha \"Salvar como PDF\" como impressora e ative \"Gráficos de fundo\"."
 });
 Object.assign(I18N.es, {
+  profileTitle: "Perfil del país", profileHint: "Población, idiomas, ciudades con potencial, contactos", profilePlaceholder: "Población, niñas de 10 a 20 años, idiomas, ciudades principales, contactos…",
+  overallTitle: "Evaluación general", overallScore: "Viabilidad general", recTitle: "Recomendación", overallPlaceholder: "Evaluación de riesgos: estabilidad política, seguridad de las actividades juveniles, riesgos legales…",
+  "score.1": "No viable", "score.2": "Alto riesgo", "score.3": "Posible con cautela", "score.4": "Viable", "score.5": "Candidato fuerte",
+  "recom.proceed": "Seguir con la expansión, seguimiento mensual", "recom.research": "Investigar más, seguimiento en tres meses",
+  "recom.delay": "Postergar la expansión, seguimiento en seis meses a un año", "recom.stop": "No seguir, terminar el contacto",
+  importTemplate: "Este es el formulario \"Country Feasibility Study\" del GET: cada sección se ubicó en su lugar en el sitio, con las notas y la recomendación.",
   "status.prestudy": "Preestudio", assignee: "Responsable", nobodyYet: "Nadie todavía", assignedToYou: "Asignado a usted",
   openPrestudy: "Abrir preestudio", seeCountryFacts: "Lo que ya sabemos", archiveTitle: "Archivo y respaldo",
   archiveHelp: "Guarde los estudios en PDF (para Drive o para quien no usa el sitio) y una copia completa de los datos.",

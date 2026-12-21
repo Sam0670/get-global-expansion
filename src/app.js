@@ -501,6 +501,27 @@
     location.hash = `#/j/${j.id}`;
   }
 
+  // The team's form has two parts besides the feasibility areas: the country profile and the overall evaluation.
+  const RECS = ["proceed", "research", "delay", "stop"];
+  function ensureExtras(j) {
+    j.feas.profile = j.feas.profile || { notes: "" };
+    j.feas.overall = j.feas.overall || { notes: "", score: "", rec: "" };
+  }
+  function profileBlock(j, dis) {
+    const p = j.feas.profile;
+    return `<div class="xblock"><h2>${esc(t("profileTitle"))} <small class="muted">${esc(t("profileHint"))}</small></h2>
+      <textarea data-notes="profile" rows="${Math.min(16, Math.max(3, (p.notes || "").split("\n").length + 1))}" placeholder="${esc(t("profilePlaceholder"))}" ${dis}>${esc(p.notes)}</textarea></div>`;
+  }
+  function overallBlock(j, dis) {
+    const o = j.feas.overall;
+    return `<div class="xblock overall"><h2>${esc(t("overallTitle"))}</h2>
+      <div class="dfields">
+        <label>${esc(t("overallScore"))}<select data-overall="score" ${dis}>${["", "1", "2", "3", "4", "5"].map(v => `<option value="${v}" ${String(o.score || "") === v ? "selected" : ""}>${esc(v ? `${v} · ${t("score." + v)}` : "—")}</option>`).join("")}</select></label>
+        <label class="wide">${esc(t("recTitle"))}<select data-overall="rec" ${dis}>${["", ...RECS].map(v => `<option value="${v}" ${(o.rec || "") === v ? "selected" : ""}>${esc(v ? t("recom." + v) : "—")}</option>`).join("")}</select></label>
+      </div>
+      <textarea data-notes="overall" rows="${Math.min(14, Math.max(3, (o.notes || "").split("\n").length + 1))}" placeholder="${esc(t("overallPlaceholder"))}" ${dis}>${esc(o.notes)}</textarea></div>`;
+  }
+
   function assigneeField(j) {
     if (!canAdmin()) return `<label>${esc(t("assignee"))}<input value="${esc(j.assignee ? memberName(j.assignee) : t("nobodyYet"))}" disabled></label>`;
     const ms = state.members || [];
@@ -516,6 +537,7 @@
     const n = doneCount(j);
     const stages = [0, 1, 2, 3, 4];
     const ed = canEditJur(j), dis = ed ? "" : "disabled";
+    ensureExtras(j);
     return `
     <section class="detail ${ed ? "" : "locked"}" data-id="${j.id}">
       <div class="dtop">
@@ -556,6 +578,8 @@
         <span>${n} ${esc(t("of"))} 15 ${esc(t("checkpointsDone"))}</span>
       </div>
 
+      ${profileBlock(j, dis)}
+
       <h2>${esc(t("checkpoints"))} <small class="muted">${esc(t("checkpointsHint"))}</small></h2>
       <div class="stages">
         ${stages.map(s => `
@@ -585,6 +609,8 @@
           </div>`;
         }).join("")}
       </div>
+
+      ${overallBlock(j, dis)}
 
       <h2>${esc(t("bodiesHere"))} <a class="small" href="#/directory?c=${j.iso}">${esc(t("seeDirectory"))} →</a></h2>
       ${bodiesMini(j.iso)}
@@ -1300,6 +1326,7 @@
       j.log.push(entry); store.addLog(j, entry);
       touch(j); rerenderDetail(); return;
     }
+    if (j && el.dataset.overall && canEditJur(j)) { ensureExtras(j); j.feas.overall[el.dataset.overall] = el.value; touch(j); return; }
     if (!j || !el.dataset.field || !canEditJur(j)) return;
     const f = el.dataset.field;
     j[f] = f === "stage" ? +el.value : el.value;
@@ -1399,10 +1426,15 @@
         : `<header class="pband"><span class="pc-kicker">${esc(t("pdfKicker"))}</span><h1>${esc(jurTitle(j))}</h1><p>${esc(jurSubtitle(j))}</p>
             <dl class="pband-meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl></header>`}
       <section class="psec">
+        ${(() => { ensureExtras(j); const o = j.feas.overall; return o.score || o.rec ? `<div class="poverall">
+          ${o.score ? `<div><span class="pbig">${esc(o.score)}<small>/5</small></span><span>${esc(t("overallScore"))}<br><strong>${esc(t("score." + o.score))}</strong></span></div>` : ""}
+          ${o.rec ? `<div><span>${esc(t("recTitle"))}<br><strong>${esc(t("recom." + o.rec))}</strong></span></div>` : ""}</div>` : ""; })()}
+        ${(j.feas.profile.notes || "").trim() ? `<h2>${esc(t("profileTitle"))}</h2><div class="pnotes">${esc(j.feas.profile.notes.trim())}</div>` : ""}
         <h2>${esc(t("pdfSummary"))}</h2>
         <table class="ptable"><thead><tr><th>${esc(t("feasibility"))}</th><th>${esc(t("pdfRating"))}</th><th>${esc(t("pdfHighlights"))}</th></tr></thead>
           <tbody>${FEASIBILITY_AREAS.map(a => { const f = j.feas[a]; const ls = (f.notes || "").split("\n").map(x => x.trim()).filter(x => x && !x.startsWith("["));
-            const first = ls.find(x => x.length >= 40) || ls[0] || "";
+            const com = ls.find(x => /^(comments?|coment[aá]rios?|observa[cç][oõ]es)\s*:\s*\S/i.test(x));
+            const first = com ? com.replace(/^[^:]+:\s*/, "") : ls.find(x => x.length >= 40 && !/^section\s+\d/i.test(x) && !/\?\s*(yes|no|unknown|sim|não)?$/i.test(x) && !/:\s*$/.test(x)) || "";
             return `<tr><td><strong>${esc(t("area." + a))}</strong></td><td>${chip(f.r)}</td><td class="small">${esc(first.slice(0, 180))}${first.length > 180 ? "…" : ""}</td></tr>`; }).join("")}</tbody></table>
         <h2>${esc(t("checkpoints"))}</h2>
         <div class="pstages">${[0, 1, 2, 3, 4].map(st => `<div class="pstage"><h4><i style="background:${COLORS.study[st]}"></i>${esc(t("stage." + st))}</h4>
@@ -1417,6 +1449,7 @@
             ${facts.length ? `<p class="pfacts">${facts.map(esc).join(" · ")}</p>` : ""}
             ${(f.notes || "").trim() ? `<div class="pnotes">${esc(f.notes.trim())}</div>` : `<p class="pempty">${esc(t("pdfNoNotes"))}</p>`}
           </div>`; }).join("")}
+        ${(j.feas.overall.notes || "").trim() ? `<div class="parea"><h3>${esc(t("overallTitle"))}</h3><div class="pnotes">${esc(j.feas.overall.notes.trim())}</div></div>` : ""}
       </section>
       <section class="psec">
         <h2>${esc(t("bodiesHere"))}</h2>
@@ -1458,7 +1491,8 @@
   // Each file is read in the browser, cut into sections, and every section gets a guessed area.
   // A person checks the guesses; only then is anything written.
   const imp = { files: [] };
-  const IMPORT_TARGETS = () => [...FEASIBILITY_AREAS, "note", "skip"];
+  const IMPORT_TARGETS = () => ["profile", ...FEASIBILITY_AREAS, "overall", "note", "skip"];
+  const targetName = a => a === "note" ? t("importAsNote") : a === "skip" ? t("importSkip") : a === "profile" ? t("profileTitle") : a === "overall" ? t("overallTitle") : t("area." + a);
   function importView(jid) {
     const j = jid && byId(jid);
     const editable = state.jur.filter(canEditJur);
@@ -1494,18 +1528,21 @@
         <label>${esc(t("importMode"))}<select data-imp-mode="${k}">
           ${["append", "replace"].map(m => `<option value="${m}" ${f.mode === m ? "selected" : ""}>${esc(t("importMode." + m))}</option>`).join("")}</select></label>
       </div>
+      ${f.template ? `<p class="prenote small">✓ ${esc(t("importTemplate"))}</p>` : ""}
       <p class="muted small">${esc(t("importSections").replace("{n}", f.sections.length))}</p>
       <table class="impsecs">
         <thead><tr><th>${esc(t("importSection"))}</th><th>${esc(t("importGoesTo"))}</th></tr></thead>
         <tbody>${f.sections.map((s, i) => `<tr class="${s.area === "skip" ? "skip" : ""}">
           <td><details><summary><strong>${esc(s.title || t("importNoTitle"))}</strong> <small class="muted">${esc(s.text.slice(0, 110))}${s.text.length > 110 ? "…" : ""}</small></summary>
             <p class="small pre">${esc(s.text)}</p></details></td>
-          <td><select data-imp-sec="${k}:${i}">${IMPORT_TARGETS().map(a => `<option value="${a}" ${s.area === a ? "selected" : ""}>${esc(a === "note" ? t("importAsNote") : a === "skip" ? t("importSkip") : t("area." + a))}</option>`).join("")}</select></td>
+          <td><select data-imp-sec="${k}:${i}">${IMPORT_TARGETS().map(a => `<option value="${a}" ${s.area === a ? "selected" : ""}>${esc(targetName(a))}</option>`).join("")}</select></td>
         </tr>`).join("")}</tbody>
       </table>
       ${rated.length ? `<div class="imprates"><span class="xlabel">${esc(t("importRatings"))}</span>
         ${rated.map(a => `<label>${esc(t("area." + a))}<select data-imp-rate="${k}:${a}">
-          ${["", "green", "yellow", "red"].map(r => `<option value="${r}" ${(f.rates[a] || "") === r ? "selected" : ""}>${esc(r ? t("rate." + r) : t("importKeepRating"))}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
+          ${["", "green", "yellow", "red"].map(r => `<option value="${r}" ${(f.rates[a] || "") === r ? "selected" : ""}>${esc(r ? t("rate." + r) : t("importKeepRating"))}</option>`).join("")}</select></label>`).join("")}
+        ${f.overall && (f.overall.score || f.overall.rec) ? `<label>${esc(t("overallScore"))}<select data-imp-oscore="${k}">${["", "1", "2", "3", "4", "5"].map(v => `<option value="${v}" ${f.overall.score === v ? "selected" : ""}>${esc(v ? `${v} · ${t("score." + v)}` : t("importKeepRating"))}</option>`).join("")}</select></label>
+          <label>${esc(t("recTitle"))}<select data-imp-orec="${k}">${["", ...RECS].map(v => `<option value="${v}" ${f.overall.rec === v ? "selected" : ""}>${esc(v ? t("recom." + v) : t("importKeepRating"))}</option>`).join("")}</select></label>` : ""}</div>` : ""}
       <button class="btn" data-imp-apply="${k}" ${f.target && (f.target !== "new" || f.iso) ? "" : "disabled"}>${esc(t("importApply"))}</button>
     </article>`;
   }
@@ -1521,8 +1558,10 @@
       try {
         const { text, blocks } = await GETDocs.read(file);
         if (!text.trim()) throw new Error(t("importEmpty"));
-        f.sections = GETDocs.sections(blocks).map(s => ({ ...s, area: GETDocs.guessArea(s.title, s.text) || "note" }));
-        for (const s of f.sections) {
+        const tpl = GETDocs.fromTemplate(text);
+        if (tpl) { f.template = true; f.sections = tpl.sections; f.rates = tpl.rates; f.overall = tpl.overall; }
+        else f.sections = GETDocs.sections(blocks).map(s => ({ ...s, area: GETDocs.guessArea(s.title, s.text) || "note" }));
+        if (!tpl) for (const s of f.sections) {
           const r = FEASIBILITY_AREAS.includes(s.area) && GETDocs.guessRating(`${s.title}\n${s.text}`);
           if (r && !f.rates[s.area]) f.rates[s.area] = r;
         }
@@ -1550,7 +1589,8 @@
     }
     if (!j || !canEditJur(j)) { button.disabled = false; return; }
     const head = `[${t("fromDoc")}: ${f.name} · ${today()}]`;
-    for (const a of FEASIBILITY_AREAS) {
+    ensureExtras(j);
+    for (const a of ["profile", "overall", ...FEASIBILITY_AREAS]) {
       const parts = f.sections.filter(s => s.area === a);
       if (!parts.length) continue;
       const text = `${head}\n` + parts.map(s => (s.title ? `${s.title}\n` : "") + s.text).join("\n\n");
@@ -1558,6 +1598,8 @@
       j.feas[a].notes = f.mode === "replace" || !old ? text : `${old}\n\n${text}`;
       if (f.rates[a]) j.feas[a].r = f.rates[a];
     }
+    if (f.overall && f.overall.score) j.feas.overall.score = f.overall.score;
+    if (f.overall && f.overall.rec) j.feas.overall.rec = f.overall.rec;
     let path = null;
     try { path = await store.uploadDoc(j.id, f.file); } catch { /* the text is still imported */ }
     const entries = f.sections.filter(s => s.area === "note").map(s => ({ date: today(), text: `${s.title ? s.title + ": " : ""}${s.text}`.slice(0, 2000), author: myEmail() }));
@@ -1576,6 +1618,8 @@
     else if (pick("data-imp-iso") !== null) { imp.files[+pick("data-imp-iso")].iso = el.value; rerenderKeep(); }
     else if (pick("data-imp-mode") !== null) { imp.files[+pick("data-imp-mode")].mode = el.value; }
     else if (pick("data-imp-sec") !== null) { const [k, i] = pick("data-imp-sec").split(":").map(Number); imp.files[k].sections[i].area = el.value; rerenderKeep(); }
+    else if (pick("data-imp-oscore") !== null) { imp.files[+pick("data-imp-oscore")].overall.score = el.value; }
+    else if (pick("data-imp-orec") !== null) { imp.files[+pick("data-imp-orec")].overall.rec = el.value; }
     else if (pick("data-imp-rate") !== null) { const [k, a] = pick("data-imp-rate").split(":"); imp.files[+k].rates[a] = el.value; }
   });
   document.addEventListener("click", ev => {

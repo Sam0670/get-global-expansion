@@ -487,6 +487,15 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
   .pdoc + .pdoc .pcover { break-before: page; }
   .ptable tr, .pstage { break-inside: avoid; }
 }
+.xblock { margin-top: 18px; }
+.xblock textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.xblock.overall .dfields { margin-bottom: 8px; }
+.detail.locked .xblock select, .detail.locked .xblock textarea { pointer-events: none; opacity: .6; }
+.poverall { display: flex; gap: 28px; align-items: center; background: #f6f4fb; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px; color: #6b6880; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.poverall > div { display: flex; gap: 10px; align-items: center; }
+.poverall strong { color: #1d1a2b; font-size: 14px; }
+.pbig { font-size: 34px; font-weight: 800; color: #6b3fa8; line-height: 1; }
+.pbig small { font-size: 14px; color: #8a84a6; }
 
 </style>
 </head>
@@ -2223,6 +2232,12 @@ Object.assign(I18N.es, {
   <script>
 // Strings for pre-studies, the person responsible, document import and the PDF.
 Object.assign(I18N.en, {
+  profileTitle: "Country profile", profileHint: "Population, languages, cities with potential, contacts", profilePlaceholder: "Population, girls aged 10–20, languages, major cities, key contacts…",
+  overallTitle: "Overall evaluation", overallScore: "Overall feasibility", recTitle: "Recommendation", overallPlaceholder: "Risk assessment: political stability, safety for youth activities, regulatory risks…",
+  "score.1": "Not feasible", "score.2": "High risk", "score.3": "Possible with caution", "score.4": "Feasible", "score.5": "Strong candidate",
+  "recom.proceed": "Proceed with expansion, follow up monthly", "recom.research": "Further research, follow up in three months",
+  "recom.delay": "Delay expansion, follow up in six months to a year", "recom.stop": "Do not proceed, discontinue engagement",
+  importTemplate: "This is the GET \"Country Feasibility Study\" form: each section was matched to its place on the site, with the scores and the recommendation.",
   "status.prestudy": "Pre-study", assignee: "Person responsible", nobodyYet: "Nobody yet", assignedToYou: "Assigned to you",
   openPrestudy: "Open pre-study", seeCountryFacts: "What we know", archiveTitle: "Archive and backup",
   archiveHelp: "Save the studies as PDF (to keep in Drive, or to share with someone outside the site) and a full copy of the data.",
@@ -2250,6 +2265,12 @@ Object.assign(I18N.en, {
   pdfHint: "In the print window choose \"Save as PDF\" as the printer, and turn on \"Background graphics\"."
 });
 Object.assign(I18N.pt, {
+  profileTitle: "Perfil do país", profileHint: "População, idiomas, cidades com potencial, contatos", profilePlaceholder: "População, meninas de 10 a 20 anos, idiomas, principais cidades, contatos…",
+  overallTitle: "Avaliação geral", overallScore: "Viabilidade geral", recTitle: "Recomendação", overallPlaceholder: "Avaliação de riscos: estabilidade política, segurança das atividades com jovens, riscos legais…",
+  "score.1": "Inviável", "score.2": "Alto risco", "score.3": "Possível com cautela", "score.4": "Viável", "score.5": "Forte candidato",
+  "recom.proceed": "Seguir com a expansão, acompanhar todo mês", "recom.research": "Pesquisar mais, acompanhar em três meses",
+  "recom.delay": "Adiar a expansão, acompanhar em seis meses a um ano", "recom.stop": "Não seguir, encerrar o contato",
+  importTemplate: "Este é o formulário \"Country Feasibility Study\" do GET: cada seção foi colocada no lugar certo do site, com as notas e a recomendação.",
   "status.prestudy": "Pré-estudo", assignee: "Responsável", nobodyYet: "Ninguém ainda", assignedToYou: "Designado para você",
   openPrestudy: "Abrir pré-estudo", seeCountryFacts: "O que já sabemos", archiveTitle: "Arquivo e backup",
   archiveHelp: "Salve os estudos em PDF (para guardar no Drive ou mandar para quem não usa o site) e uma cópia completa dos dados.",
@@ -2277,6 +2298,12 @@ Object.assign(I18N.pt, {
   pdfHint: "Na janela de impressão, escolha \"Salvar como PDF\" como impressora e ative \"Gráficos de fundo\"."
 });
 Object.assign(I18N.es, {
+  profileTitle: "Perfil del país", profileHint: "Población, idiomas, ciudades con potencial, contactos", profilePlaceholder: "Población, niñas de 10 a 20 años, idiomas, ciudades principales, contactos…",
+  overallTitle: "Evaluación general", overallScore: "Viabilidad general", recTitle: "Recomendación", overallPlaceholder: "Evaluación de riesgos: estabilidad política, seguridad de las actividades juveniles, riesgos legales…",
+  "score.1": "No viable", "score.2": "Alto riesgo", "score.3": "Posible con cautela", "score.4": "Viable", "score.5": "Candidato fuerte",
+  "recom.proceed": "Seguir con la expansión, seguimiento mensual", "recom.research": "Investigar más, seguimiento en tres meses",
+  "recom.delay": "Postergar la expansión, seguimiento en seis meses a un año", "recom.stop": "No seguir, terminar el contacto",
+  importTemplate: "Este es el formulario \"Country Feasibility Study\" del GET: cada sección se ubicó en su lugar en el sitio, con las notas y la recomendación.",
   "status.prestudy": "Preestudio", assignee: "Responsable", nobodyYet: "Nadie todavía", assignedToYou: "Asignado a usted",
   openPrestudy: "Abrir preestudio", seeCountryFacts: "Lo que ya sabemos", archiveTitle: "Archivo y respaldo",
   archiveHelp: "Guarde los estudios en PDF (para Drive o para quien no usa el sitio) y una copia completa de los datos.",
@@ -2767,10 +2794,12 @@ window.GETDocs = (function () {
     const { value } = await window.mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
     const dom = new DOMParser().parseFromString(value, "text/html");
     const blocks = [];
+    dom.body.querySelectorAll("br").forEach(br => br.replaceWith("\n"));
     dom.body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr").forEach(el => {
       if (el.tagName === "P" && el.closest("li,td")) return;
       const text = el.tagName === "TR" ? [...el.children].map(c => c.textContent.trim()).filter(Boolean).join(" | ") : el.textContent;
-      const strongOnly = el.tagName === "P" && el.children.length === 1 && el.firstElementChild.tagName === "STRONG" && el.textContent.trim() === el.firstElementChild.textContent.trim();
+      const strongText = [...el.querySelectorAll("strong")].map(x => x.textContent).join("").trim();
+      const strongOnly = el.tagName === "P" && !!strongText && strongText === el.textContent.trim();
       blocks.push({ text, heading: /^H\d$/.test(el.tagName) || strongOnly || (el.tagName === "P" && looksLikeHeading(text)) });
     });
     return { text: blocks.map(b => b.text).join("\n"), blocks };
@@ -2787,7 +2816,48 @@ window.GETDocs = (function () {
     throw new Error("unsupported");
   }
 
-  return { read, sections, guessArea, guessRating, guessCountry, textBlocks, norm };
+  // ---- the team's own form: "Country Feasibility Study", Sections 1–10, scores from 1 to 5
+  const TEMPLATE_TARGET = { 1: "profile", 2: "masonic", 3: "legal", 4: "ypp", 5: "currency", 6: "people", 7: "overall", 8: "overall", 9: "overall", 10: "profile" };
+  const RECS = [["research", /further research/i], ["stop", /do not proceed|discontinue/i], ["delay", /delay/i], ["proceed", /proceed/i]];
+  const checked = l => /^\s*(x|☒|✔|✓|■|\[x\])\s+\S/i.test(l);
+  const score5 = n => n >= 4 ? "green" : n === 3 ? "yellow" : "red";
+
+  function fromTemplate(text) {
+    const lines = text.split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const isSec = n => lines.some(l => new RegExp(`^section\\s+${n}\\s*[—–-]`, "i").test(l));
+    if (!isSec(2) || !isSec(4)) return null;
+    const sections = [];
+    let cur = { title: "", text: "", area: "skip" };
+    const push = () => { if (cur.title || cur.text.trim()) sections.push(cur); };
+    const lang = [];
+    for (const l of lines) {
+      const m = l.match(/^section\s+(\d+)\s*[—–-]\s*(.*)$/i);
+      if (m) { push(); cur = { title: l, text: "", area: TEMPLATE_TARGET[+m[1]] || "note", num: +m[1] }; continue; }
+      if (/^key contact information/i.test(l)) { push(); cur = { title: l, text: "", area: "profile" }; continue; }
+      if (/^completed by\b/i.test(l)) { push(); cur = { title: l, text: "", area: "note" }; continue; }
+      if (/^_+$/.test(l) || /^\(1\s*[–-]/.test(l) || /:\s*_{3,}\s*$/.test(l)) continue;   // blanks and scale legends
+      if (/^\s*☐/.test(l)) continue;                                                          // boxes not ticked
+      if (cur.num === 1 && /language/i.test(l)) lang.push(l);
+      cur.text += (cur.text ? "\n" : "") + l;
+    }
+    push();
+    if (lang.length) sections.push({ title: "Section 1 — Language(s)", text: lang.join("\n"), area: "language" });
+    const rates = {}, overall = { score: "", rec: "" };
+    for (const sec of sections) {
+      const m = sec.text.match(/(?:level|rating)[^:\n]*:\s*([1-5])\b/i);
+      if (m && sec.area !== "overall" && sec.area !== "profile") rates[sec.area] = score5(+m[1]);
+      const o = sec.text.match(/overall feasibility rating[^:\n]*:\s*([1-5])\b/i);
+      if (o) overall.score = o[1];
+      if (sec.num === 9) {
+        const pick = sec.text.split("\n").find(checked);
+        const r = pick && RECS.find(([, re]) => re.test(pick));
+        if (r) overall.rec = r[0];
+      }
+    }
+    return { sections, rates, overall };
+  }
+
+  return { read, sections, fromTemplate, guessArea, guessRating, guessCountry, textBlocks, norm };
 })();
 
 </script>
@@ -3449,6 +3519,27 @@ window.GETDocs = (function () {
     location.hash = `#/j/${j.id}`;
   }
 
+  // The team's form has two parts besides the feasibility areas: the country profile and the overall evaluation.
+  const RECS = ["proceed", "research", "delay", "stop"];
+  function ensureExtras(j) {
+    j.feas.profile = j.feas.profile || { notes: "" };
+    j.feas.overall = j.feas.overall || { notes: "", score: "", rec: "" };
+  }
+  function profileBlock(j, dis) {
+    const p = j.feas.profile;
+    return `<div class="xblock"><h2>${esc(t("profileTitle"))} <small class="muted">${esc(t("profileHint"))}</small></h2>
+      <textarea data-notes="profile" rows="${Math.min(16, Math.max(3, (p.notes || "").split("\n").length + 1))}" placeholder="${esc(t("profilePlaceholder"))}" ${dis}>${esc(p.notes)}</textarea></div>`;
+  }
+  function overallBlock(j, dis) {
+    const o = j.feas.overall;
+    return `<div class="xblock overall"><h2>${esc(t("overallTitle"))}</h2>
+      <div class="dfields">
+        <label>${esc(t("overallScore"))}<select data-overall="score" ${dis}>${["", "1", "2", "3", "4", "5"].map(v => `<option value="${v}" ${String(o.score || "") === v ? "selected" : ""}>${esc(v ? `${v} · ${t("score." + v)}` : "—")}</option>`).join("")}</select></label>
+        <label class="wide">${esc(t("recTitle"))}<select data-overall="rec" ${dis}>${["", ...RECS].map(v => `<option value="${v}" ${(o.rec || "") === v ? "selected" : ""}>${esc(v ? t("recom." + v) : "—")}</option>`).join("")}</select></label>
+      </div>
+      <textarea data-notes="overall" rows="${Math.min(14, Math.max(3, (o.notes || "").split("\n").length + 1))}" placeholder="${esc(t("overallPlaceholder"))}" ${dis}>${esc(o.notes)}</textarea></div>`;
+  }
+
   function assigneeField(j) {
     if (!canAdmin()) return `<label>${esc(t("assignee"))}<input value="${esc(j.assignee ? memberName(j.assignee) : t("nobodyYet"))}" disabled></label>`;
     const ms = state.members || [];
@@ -3464,6 +3555,7 @@ window.GETDocs = (function () {
     const n = doneCount(j);
     const stages = [0, 1, 2, 3, 4];
     const ed = canEditJur(j), dis = ed ? "" : "disabled";
+    ensureExtras(j);
     return `
     <section class="detail ${ed ? "" : "locked"}" data-id="${j.id}">
       <div class="dtop">
@@ -3504,6 +3596,8 @@ window.GETDocs = (function () {
         <span>${n} ${esc(t("of"))} 15 ${esc(t("checkpointsDone"))}</span>
       </div>
 
+      ${profileBlock(j, dis)}
+
       <h2>${esc(t("checkpoints"))} <small class="muted">${esc(t("checkpointsHint"))}</small></h2>
       <div class="stages">
         ${stages.map(s => `
@@ -3533,6 +3627,8 @@ window.GETDocs = (function () {
           </div>`;
         }).join("")}
       </div>
+
+      ${overallBlock(j, dis)}
 
       <h2>${esc(t("bodiesHere"))} <a class="small" href="#/directory?c=${j.iso}">${esc(t("seeDirectory"))} →</a></h2>
       ${bodiesMini(j.iso)}
@@ -4248,6 +4344,7 @@ window.GETDocs = (function () {
       j.log.push(entry); store.addLog(j, entry);
       touch(j); rerenderDetail(); return;
     }
+    if (j && el.dataset.overall && canEditJur(j)) { ensureExtras(j); j.feas.overall[el.dataset.overall] = el.value; touch(j); return; }
     if (!j || !el.dataset.field || !canEditJur(j)) return;
     const f = el.dataset.field;
     j[f] = f === "stage" ? +el.value : el.value;
@@ -4347,10 +4444,15 @@ window.GETDocs = (function () {
         : `<header class="pband"><span class="pc-kicker">${esc(t("pdfKicker"))}</span><h1>${esc(jurTitle(j))}</h1><p>${esc(jurSubtitle(j))}</p>
             <dl class="pband-meta">${meta.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl></header>`}
       <section class="psec">
+        ${(() => { ensureExtras(j); const o = j.feas.overall; return o.score || o.rec ? `<div class="poverall">
+          ${o.score ? `<div><span class="pbig">${esc(o.score)}<small>/5</small></span><span>${esc(t("overallScore"))}<br><strong>${esc(t("score." + o.score))}</strong></span></div>` : ""}
+          ${o.rec ? `<div><span>${esc(t("recTitle"))}<br><strong>${esc(t("recom." + o.rec))}</strong></span></div>` : ""}</div>` : ""; })()}
+        ${(j.feas.profile.notes || "").trim() ? `<h2>${esc(t("profileTitle"))}</h2><div class="pnotes">${esc(j.feas.profile.notes.trim())}</div>` : ""}
         <h2>${esc(t("pdfSummary"))}</h2>
         <table class="ptable"><thead><tr><th>${esc(t("feasibility"))}</th><th>${esc(t("pdfRating"))}</th><th>${esc(t("pdfHighlights"))}</th></tr></thead>
           <tbody>${FEASIBILITY_AREAS.map(a => { const f = j.feas[a]; const ls = (f.notes || "").split("\n").map(x => x.trim()).filter(x => x && !x.startsWith("["));
-            const first = ls.find(x => x.length >= 40) || ls[0] || "";
+            const com = ls.find(x => /^(comments?|coment[aá]rios?|observa[cç][oõ]es)\s*:\s*\S/i.test(x));
+            const first = com ? com.replace(/^[^:]+:\s*/, "") : ls.find(x => x.length >= 40 && !/^section\s+\d/i.test(x) && !/\?\s*(yes|no|unknown|sim|não)?$/i.test(x) && !/:\s*$/.test(x)) || "";
             return `<tr><td><strong>${esc(t("area." + a))}</strong></td><td>${chip(f.r)}</td><td class="small">${esc(first.slice(0, 180))}${first.length > 180 ? "…" : ""}</td></tr>`; }).join("")}</tbody></table>
         <h2>${esc(t("checkpoints"))}</h2>
         <div class="pstages">${[0, 1, 2, 3, 4].map(st => `<div class="pstage"><h4><i style="background:${COLORS.study[st]}"></i>${esc(t("stage." + st))}</h4>
@@ -4365,6 +4467,7 @@ window.GETDocs = (function () {
             ${facts.length ? `<p class="pfacts">${facts.map(esc).join(" · ")}</p>` : ""}
             ${(f.notes || "").trim() ? `<div class="pnotes">${esc(f.notes.trim())}</div>` : `<p class="pempty">${esc(t("pdfNoNotes"))}</p>`}
           </div>`; }).join("")}
+        ${(j.feas.overall.notes || "").trim() ? `<div class="parea"><h3>${esc(t("overallTitle"))}</h3><div class="pnotes">${esc(j.feas.overall.notes.trim())}</div></div>` : ""}
       </section>
       <section class="psec">
         <h2>${esc(t("bodiesHere"))}</h2>
@@ -4406,7 +4509,8 @@ window.GETDocs = (function () {
   // Each file is read in the browser, cut into sections, and every section gets a guessed area.
   // A person checks the guesses; only then is anything written.
   const imp = { files: [] };
-  const IMPORT_TARGETS = () => [...FEASIBILITY_AREAS, "note", "skip"];
+  const IMPORT_TARGETS = () => ["profile", ...FEASIBILITY_AREAS, "overall", "note", "skip"];
+  const targetName = a => a === "note" ? t("importAsNote") : a === "skip" ? t("importSkip") : a === "profile" ? t("profileTitle") : a === "overall" ? t("overallTitle") : t("area." + a);
   function importView(jid) {
     const j = jid && byId(jid);
     const editable = state.jur.filter(canEditJur);
@@ -4442,18 +4546,21 @@ window.GETDocs = (function () {
         <label>${esc(t("importMode"))}<select data-imp-mode="${k}">
           ${["append", "replace"].map(m => `<option value="${m}" ${f.mode === m ? "selected" : ""}>${esc(t("importMode." + m))}</option>`).join("")}</select></label>
       </div>
+      ${f.template ? `<p class="prenote small">✓ ${esc(t("importTemplate"))}</p>` : ""}
       <p class="muted small">${esc(t("importSections").replace("{n}", f.sections.length))}</p>
       <table class="impsecs">
         <thead><tr><th>${esc(t("importSection"))}</th><th>${esc(t("importGoesTo"))}</th></tr></thead>
         <tbody>${f.sections.map((s, i) => `<tr class="${s.area === "skip" ? "skip" : ""}">
           <td><details><summary><strong>${esc(s.title || t("importNoTitle"))}</strong> <small class="muted">${esc(s.text.slice(0, 110))}${s.text.length > 110 ? "…" : ""}</small></summary>
             <p class="small pre">${esc(s.text)}</p></details></td>
-          <td><select data-imp-sec="${k}:${i}">${IMPORT_TARGETS().map(a => `<option value="${a}" ${s.area === a ? "selected" : ""}>${esc(a === "note" ? t("importAsNote") : a === "skip" ? t("importSkip") : t("area." + a))}</option>`).join("")}</select></td>
+          <td><select data-imp-sec="${k}:${i}">${IMPORT_TARGETS().map(a => `<option value="${a}" ${s.area === a ? "selected" : ""}>${esc(targetName(a))}</option>`).join("")}</select></td>
         </tr>`).join("")}</tbody>
       </table>
       ${rated.length ? `<div class="imprates"><span class="xlabel">${esc(t("importRatings"))}</span>
         ${rated.map(a => `<label>${esc(t("area." + a))}<select data-imp-rate="${k}:${a}">
-          ${["", "green", "yellow", "red"].map(r => `<option value="${r}" ${(f.rates[a] || "") === r ? "selected" : ""}>${esc(r ? t("rate." + r) : t("importKeepRating"))}</option>`).join("")}</select></label>`).join("")}</div>` : ""}
+          ${["", "green", "yellow", "red"].map(r => `<option value="${r}" ${(f.rates[a] || "") === r ? "selected" : ""}>${esc(r ? t("rate." + r) : t("importKeepRating"))}</option>`).join("")}</select></label>`).join("")}
+        ${f.overall && (f.overall.score || f.overall.rec) ? `<label>${esc(t("overallScore"))}<select data-imp-oscore="${k}">${["", "1", "2", "3", "4", "5"].map(v => `<option value="${v}" ${f.overall.score === v ? "selected" : ""}>${esc(v ? `${v} · ${t("score." + v)}` : t("importKeepRating"))}</option>`).join("")}</select></label>
+          <label>${esc(t("recTitle"))}<select data-imp-orec="${k}">${["", ...RECS].map(v => `<option value="${v}" ${f.overall.rec === v ? "selected" : ""}>${esc(v ? t("recom." + v) : t("importKeepRating"))}</option>`).join("")}</select></label>` : ""}</div>` : ""}
       <button class="btn" data-imp-apply="${k}" ${f.target && (f.target !== "new" || f.iso) ? "" : "disabled"}>${esc(t("importApply"))}</button>
     </article>`;
   }
@@ -4469,8 +4576,10 @@ window.GETDocs = (function () {
       try {
         const { text, blocks } = await GETDocs.read(file);
         if (!text.trim()) throw new Error(t("importEmpty"));
-        f.sections = GETDocs.sections(blocks).map(s => ({ ...s, area: GETDocs.guessArea(s.title, s.text) || "note" }));
-        for (const s of f.sections) {
+        const tpl = GETDocs.fromTemplate(text);
+        if (tpl) { f.template = true; f.sections = tpl.sections; f.rates = tpl.rates; f.overall = tpl.overall; }
+        else f.sections = GETDocs.sections(blocks).map(s => ({ ...s, area: GETDocs.guessArea(s.title, s.text) || "note" }));
+        if (!tpl) for (const s of f.sections) {
           const r = FEASIBILITY_AREAS.includes(s.area) && GETDocs.guessRating(`${s.title}\n${s.text}`);
           if (r && !f.rates[s.area]) f.rates[s.area] = r;
         }
@@ -4498,7 +4607,8 @@ window.GETDocs = (function () {
     }
     if (!j || !canEditJur(j)) { button.disabled = false; return; }
     const head = `[${t("fromDoc")}: ${f.name} · ${today()}]`;
-    for (const a of FEASIBILITY_AREAS) {
+    ensureExtras(j);
+    for (const a of ["profile", "overall", ...FEASIBILITY_AREAS]) {
       const parts = f.sections.filter(s => s.area === a);
       if (!parts.length) continue;
       const text = `${head}\n` + parts.map(s => (s.title ? `${s.title}\n` : "") + s.text).join("\n\n");
@@ -4506,6 +4616,8 @@ window.GETDocs = (function () {
       j.feas[a].notes = f.mode === "replace" || !old ? text : `${old}\n\n${text}`;
       if (f.rates[a]) j.feas[a].r = f.rates[a];
     }
+    if (f.overall && f.overall.score) j.feas.overall.score = f.overall.score;
+    if (f.overall && f.overall.rec) j.feas.overall.rec = f.overall.rec;
     let path = null;
     try { path = await store.uploadDoc(j.id, f.file); } catch { /* the text is still imported */ }
     const entries = f.sections.filter(s => s.area === "note").map(s => ({ date: today(), text: `${s.title ? s.title + ": " : ""}${s.text}`.slice(0, 2000), author: myEmail() }));
@@ -4524,6 +4636,8 @@ window.GETDocs = (function () {
     else if (pick("data-imp-iso") !== null) { imp.files[+pick("data-imp-iso")].iso = el.value; rerenderKeep(); }
     else if (pick("data-imp-mode") !== null) { imp.files[+pick("data-imp-mode")].mode = el.value; }
     else if (pick("data-imp-sec") !== null) { const [k, i] = pick("data-imp-sec").split(":").map(Number); imp.files[k].sections[i].area = el.value; rerenderKeep(); }
+    else if (pick("data-imp-oscore") !== null) { imp.files[+pick("data-imp-oscore")].overall.score = el.value; }
+    else if (pick("data-imp-orec") !== null) { imp.files[+pick("data-imp-orec")].overall.rec = el.value; }
     else if (pick("data-imp-rate") !== null) { const [k, a] = pick("data-imp-rate").split(":"); imp.files[+k].rates[a] = el.value; }
   });
   document.addEventListener("click", ev => {
