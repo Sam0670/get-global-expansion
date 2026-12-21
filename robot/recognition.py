@@ -26,7 +26,11 @@ from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urljoin, urldefrag, urlparse
 
-from bs4 import BeautifulSoup
+import warnings
+
+from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
+
+warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)
 
 # (body, content type) or (None, error)
 RawFetch = Callable[[str], tuple[Optional[bytes], str]]
@@ -38,6 +42,7 @@ MAX_NAME_WORDS = 18
 _NAMES = json.loads((Path(__file__).with_name("country_names.json")).read_text(encoding="utf-8"))
 COUNTRY_NAMES: dict[str, str] = _NAMES["names"]
 AMBIGUOUS: dict[str, list[str]] = _NAMES["ambiguous"]
+STATES: set[str] = set(_NAMES.get("states", []))   # state / province names (not countries)
 _ALL_NAMES = sorted({**COUNTRY_NAMES, **AMBIGUOUS}, key=len, reverse=True)
 _COUNTRY_RE = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in _ALL_NAMES) + r")(?![\w-])")
 
@@ -177,9 +182,10 @@ def _links(html: str, base: str) -> list[tuple[str, str]]:
     return out
 
 
-def _link_score(url: str, text: str) -> int:
+def _link_score(url: str, text: str, kind: str = "masonic") -> int:
     hay = norm(text + " " + url.replace("-", " ").replace("_", " "))
-    return sum(3 if w in norm(text) else 1 for w in _LINK_WORDS if w in hay)
+    words = _LINK_WORDS if kind == "masonic" else _ORG_LINK_WORDS
+    return sum(3 if w in norm(text) else 1 for w in words if w in hay)
 
 
 def _same_site(a: str, b: str) -> bool:
@@ -189,7 +195,7 @@ def _same_site(a: str, b: str) -> bool:
     return ha == hb or ha.endswith("." + hb) or hb.endswith("." + ha)
 
 
-def find_list(site: str, fetch: RawFetch, max_pages: int = MAX_PAGES) -> dict:
+def find_list(site: str, fetch: RawFetch, max_pages: int = MAX_PAGES, kind: str = "masonic") -> dict:
     """Look through the site for the page that lists the most Masonic bodies.
 
     Returns {"url", "entries", "pages_read", "error"}; url is '' when no list was found.
@@ -197,8 +203,9 @@ def find_list(site: str, fetch: RawFetch, max_pages: int = MAX_PAGES) -> dict:
     queue: list[tuple[int, int, str]] = [(0, 0, site)]
     seen = {site}
     best = {"url": "", "entries": [], "pages_read": 0, "error": ""}
+    best_rank: tuple = ()
     while queue and best["pages_read"] < max_pages:
-        _, depth, url = heapq.heappop(queue)
+        neg_score, depth, url = heapq.heappop(queue)
         data, ctype = fetch(url)
         best["pages_read"] += 1
         if data is None:
@@ -207,35 +214,42 @@ def find_list(site: str, fetch: RawFetch, max_pages: int = MAX_PAGES) -> dict:
                 return best
             continue
         try:
-            entries = extract_entries(page_lines(data, ctype))
+            entries = EXTRACTORS[kind](page_lines(data, ctype))
         except Exception as e:  # a broken PDF must not stop the run
             entries = []
             if url == site:
                 best["error"] = str(e)
-        if len(entries) > len(best["entries"]):
+        # Recognition lists: the page with the most bodies. Organizations: many pages name countries
+        # (leaders, committees ...), so the page reached by the most "locations"-like link wins.
+        if len(entries) >= MINIMUM[kind]:
+            rank = (len(entries),) if kind == "masonic" else (-neg_score, len(entries))
+            if rank > best_rank:
+                best_rank = rank
+                best.update(url=url, entries=entries)
+        elif not best_rank and len(entries) > len(best["entries"]):
             best.update(url=url, entries=entries)
         if "html" not in ctype or depth >= 2:
             continue
         for href, text in _links(data.decode("utf-8", errors="replace"), url):
             if href in seen or not _same_site(href, site):
                 continue
-            score = _link_score(href, text)
+            score = _link_score(href, text, kind)
             if depth == 1 and score == 0:
                 continue  # second level: follow only links that look like the list
             seen.add(href)
             heapq.heappush(queue, (-score, depth + 1, href))  # most promising links first
-    if len(best["entries"]) < MIN_ENTRIES:
+    if len(best["entries"]) < MINIMUM[kind]:
         best.update(url="", entries=[])
     return best
 
 
-def read_list(url: str, fetch: RawFetch) -> dict:
+def read_list(url: str, fetch: RawFetch, kind: str = "masonic") -> dict:
     """Read a list whose address is known."""
     data, ctype = fetch(url)
     if data is None:
         return {"url": "", "entries": [], "pages_read": 1, "error": ctype}
-    entries = extract_entries(page_lines(data, ctype))
-    if len(entries) < MIN_ENTRIES:
+    entries = EXTRACTORS[kind](page_lines(data, ctype))
+    if len(entries) < MINIMUM[kind]:
         return {"url": "", "entries": [], "pages_read": 1, "error": ""}
     return {"url": url, "entries": entries, "pages_read": 1, "error": ""}
 
@@ -249,3 +263,59 @@ def same_body(a: str, b: str) -> bool:
         return True
     short, long_ = sorted((x, y), key=len)
     return len(short) >= 15 and short in long_
+
+
+# ---------------------------------------------------------------- para-masonic organizations
+# For an international organization (DeMolay, Rainbow, Job's Daughters ...) the robot maps the
+# countries where it works, from the page that lists its locations / jurisdictions, and the name
+# of its national body in a country when the page gives it.
+
+_ORG_LINK_WORDS = ["locator", "location", "where we are", "onde estamos", "donde estamos", "find a",
+                   "jurisdiction", "jurisdic", "countries", "paises", "international", "internacional",
+                   "chapters", "capitulos", "assemblies", "assembleias", "asambleas", "bethels", "worldwide",
+                   "around the world", "contact", "grand", "supreme"]
+
+_ORG_BODY_RE = re.compile(
+    r"\b(supreme council|supremo conselho|supremo consejo|grand council|grande conselho|gran consejo|"
+    r"grand assembly|grande assembleia|gran asamblea|grand guardian council|grande conselho guardiao|"
+    r"gran consejo guardian|executive officer|oficial executivo|oficial ejecutivo|supreme deputy|"
+    r"deputado supremo|diputad[oa] suprem[oa]|national office|escritorio nacional)\b")
+
+
+def _only_country(line: str) -> Optional[str]:
+    """The country code if the line is just a country name (not a state), else None."""
+    n = norm(line).strip(" :.-\u2013")
+    if n in STATES or n not in COUNTRY_NAMES:
+        return None
+    return COUNTRY_NAMES[n]
+
+
+def extract_presence(lines: list[str]) -> list[dict]:
+    """[{"name", "country"}]: one entry per country listed on the page (name ''), plus the
+    national bodies named on it ("Supreme Council of DeMolay for Brazil")."""
+    entries: list[dict] = []
+    seen: set[tuple[str, str]] = set()
+    heading: Optional[str] = None
+
+    def add(country: str, name: str) -> None:
+        if country and (country, norm(name)) not in seen:
+            seen.add((country, norm(name)))
+            entries.append({"name": name, "country": country})
+
+    for line in lines:
+        code = _only_country(line)
+        if code:
+            heading = code
+            add(code, "")
+            continue
+        if _ORG_BODY_RE.search(norm(line)) and len(line.split()) <= MAX_NAME_WORDS:
+            codes = [c for c in countries_in(line) if "|" not in c]
+            country = codes[0] if codes else heading
+            if country:
+                add(country, "")
+                add(country, _clean_name(line))
+    return entries
+
+
+EXTRACTORS = {"masonic": extract_entries, "paramasonic": extract_presence}
+MINIMUM = {"masonic": MIN_ENTRIES, "paramasonic": 3}   # countries, for organizations
