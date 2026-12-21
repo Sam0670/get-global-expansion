@@ -1,0 +1,325 @@
+{
+  "_readme": "Bodies found by web research, with their source. The robot puts each one in the review queue once; a person adds it to the directory or rejects it.",
+  "candidates": [
+    {
+      "id": "research-20261221-01",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://en.wikipedia.org/wiki/United_Grand_Lodges_of_Germany",
+      "evidence_quote": "",
+      "body": {
+        "name": "Vereinigte Großlogen von Deutschland",
+        "country": "DE",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [
+          "United Grand Lodges of Germany",
+          "VGLvD"
+        ],
+        "territory": "",
+        "website": "https://www.freimaurer.org/",
+        "leader": {},
+        "contact": {},
+        "note": "Confederation of the five German Grand Lodges recognized as regular by UGLE (per Wikipedia). Website from Wikipedia. Current Grand Master not found."
+      }
+    },
+    {
+      "id": "research-20261221-02",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://grande-loge.lu/?langue=uk",
+      "evidence_quote": "",
+      "body": {
+        "name": "Grande Loge de Luxembourg",
+        "country": "LU",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [
+          "Grand Lodge of Luxembourg"
+        ],
+        "territory": "",
+        "website": "https://grande-loge.lu/",
+        "leader": {},
+        "contact": {},
+        "note": "Official site found. An undated Paperjam article names Jean-Jacques Rauchs as Grand Master: confirm who holds the office now. Not to be confused with the Grand Orient de Luxembourg."
+      }
+    },
+    {
+      "id": "research-20261221-03",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://masons.au/grand-master/grand-proclamation/2025/glnz/",
+      "evidence_quote": "",
+      "body": {
+        "name": "United Grand Lodge of New South Wales and Australian Capital Territory",
+        "country": "AU",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [
+          "United Grand Lodge of NSW & ACT"
+        ],
+        "territory": "New South Wales & ACT",
+        "website": "https://masons.au/",
+        "leader": {
+          "title": "Grand Master",
+          "name": "Khris Albano"
+        },
+        "contact": {},
+        "note": "Khris Albano was installed Grand Master in 2024 and re-elected in 2025 (messages from other Grand Lodges on masons.au). Confirm for 2026; the site's own Grand Master page still shows an older name."
+      }
+    },
+    {
+      "id": "research-20261221-04",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://en.wikipedia.org/wiki/List_of_grand_master_masons_of_the_Grand_Lodge_of_Scotland",
+      "evidence_quote": "",
+      "body": {
+        "name": "Grand Lodge of Scotland",
+        "country": "GB",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [],
+        "territory": "Scotland",
+        "website": "https://www.grandlodgescotland.com/",
+        "leader": {
+          "title": "Grand Master Mason",
+          "name": "Alexander C. G. Moncrieff"
+        },
+        "contact": {},
+        "note": "Alexander C. G. Moncrieff installed as Grand Master Mason in November 2025 (Wikipedia, confirmed by Provincial Grand Lodge pages). The Grand Lodge's leadership page still lists him as Depute Grand Master: confirm."
+      }
+    },
+    {
+      "id": "research-20261221-05",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://www.vrijmetselarij.nl/en-gb/About-us/Governance-and-organisation",
+      "evidence_quote": "",
+      "body": {
+        "name": "Orde van Vrijmetselaren onder het Grootoosten der Nederlanden",
+        "country": "NL",
+        "category": "masonic",
+        "type": "grand_orient",
+        "aliases": [
+          "Grand Orient of the Netherlands",
+          "Grootoosten der Nederlanden"
+        ],
+        "territory": "",
+        "website": "https://www.vrijmetselarij.nl/",
+        "leader": {},
+        "contact": {
+          "email": "info@vrijmetselarij.nl"
+        },
+        "note": "Official site and e-mail (from the Order's brochure) found. Current Grand Master (grootmeester) not found."
+      }
+    },
+    {
+      "id": "research-20261221-06",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://grandlodge.gr/en/who-we-are/",
+      "evidence_quote": "",
+      "body": {
+        "name": "Grand Lodge of Greece",
+        "country": "GR",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [],
+        "territory": "",
+        "website": "https://grandlodge.gr/en/",
+        "leader": {},
+        "contact": {},
+        "note": "Official site found. The Grand Master for 2025-2028 was not confirmed (see the site's list of Grand Masters). A separate body, the National Grand Lodge of Greece, also exists: the recognition badge shows which one is recognized."
+      }
+    },
+    {
+      "id": "research-20261221-07",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://nglgreece.org/en/grand-chancellor",
+      "evidence_quote": "",
+      "body": {
+        "name": "National Grand Lodge of Greece",
+        "country": "GR",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [],
+        "territory": "",
+        "website": "https://nglgreece.org/en/",
+        "leader": {
+          "title": "Grand Master",
+          "name": "Ioannis Benetatos",
+          "term_start": "2024-05-18"
+        },
+        "contact": {},
+        "note": "Its site says Ioannis Benetatos is Grand Master since 18 May 2024. Founded in 1986 by lodges that left the Grand Lodge of Greece. Whether it counts as recognized is decided by the recognition lists."
+      }
+    },
+    {
+      "id": "research-20261221-08",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://www.las2orillas.co/?p=1018303",
+      "evidence_quote": "",
+      "body": {
+        "name": "Gran Logia de Colombia",
+        "country": "CO",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [],
+        "territory": "Bogotá",
+        "website": "",
+        "leader": {
+          "title": "Gran Maestro",
+          "name": "Fidel Cardona Arias"
+        },
+        "contact": {},
+        "note": "Bogotá. A press article names Fidel Cardona Arias as Gran Maestro for 2025-2027. Official website not found. Colombia has several Grand Lodges, each for its own region."
+      }
+    },
+    {
+      "id": "research-20261221-09",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://en.wikipedia.org/wiki/Grand_Lodge_of_Colombia",
+      "evidence_quote": "",
+      "body": {
+        "name": "Gran Logia Nacional de Colombia",
+        "country": "CO",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [
+          "National Grand Lodge of Colombia"
+        ],
+        "territory": "Barranquilla",
+        "website": "",
+        "leader": {},
+        "contact": {},
+        "note": "Barranquilla, founded 1918. Wikipedia says it is recognized by UGLE. Official website and current Gran Maestro not found."
+      }
+    },
+    {
+      "id": "research-20261221-10",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://www.extra.ec/noticia/guayaquil/crisis-masoneria-ecuatoriana-termino-tribunales-162057.html",
+      "evidence_quote": "",
+      "body": {
+        "name": "Gran Logia del Ecuador",
+        "country": "EC",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [
+          "Grand Lodge of Ecuador"
+        ],
+        "territory": "",
+        "website": "",
+        "leader": {},
+        "contact": {},
+        "note": "Founded 1921. Its leadership went to court in 2026: Héctor Vanegas says he was elected Gran Maestro on 17 January 2026 (press). Official website not found. Not to be confused with the Gran Logia Equinoccial del Ecuador."
+      }
+    },
+    {
+      "id": "research-20261221-11",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://en.wikipedia.org/wiki/List_of_Masonic_Grand_Lodges_in_Mexico",
+      "evidence_quote": "",
+      "body": {
+        "name": "Gran Logia del Estado de Baja California",
+        "country": "MX",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [
+          "Grand Lodge of Baja California"
+        ],
+        "territory": "Baja California",
+        "website": "",
+        "leader": {},
+        "contact": {},
+        "note": "Founded 1933. Official website and current Gran Maestro not found. A 2022 event listing gives an office in Tijuana: Calle 9na. 8169, Oficina 203. Not to be confused with the Gran Logia de Baja California Sur."
+      }
+    },
+    {
+      "id": "research-20261221-12",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://en.wikipedia.org/wiki/List_of_Masonic_Grand_Lodges_in_South_America",
+      "evidence_quote": "",
+      "body": {
+        "name": "Gran Logia de Bolivia",
+        "country": "BO",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [
+          "Grand Lodge of Bolivia"
+        ],
+        "territory": "",
+        "website": "",
+        "leader": {},
+        "contact": {},
+        "note": "Founded 1929. Official website not found. Last Gran Maestro found: Rodrigo Arce Oropeza, elected in 2020 (CMI magazine): probably outdated."
+      }
+    },
+    {
+      "id": "research-20261221-13",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://freimaurer-wiki.de/index.php/En:_History_of_Freemasonry_in_Bulgaria",
+      "evidence_quote": "",
+      "body": {
+        "name": "United Grand Lodge of Bulgaria",
+        "country": "BG",
+        "category": "masonic",
+        "type": "grand_lodge",
+        "aliases": [
+          "Обединена Велика Ложа на България"
+        ],
+        "territory": "",
+        "website": "",
+        "leader": {},
+        "contact": {},
+        "note": "Bulgaria has two Grand Lodges (United Grand Lodge of Bulgaria; Grand Lodge AF&AM of Bulgaria): the recognition badge shows which one is recognized. Official website and current Grand Master not found."
+      }
+    },
+    {
+      "id": "research-20261221-14",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://en.wikipedia.org/wiki/International_Order_of_the_Rainbow_for_Girls",
+      "evidence_quote": "",
+      "body": {
+        "name": "International Order of the Rainbow for Girls · Bolivia",
+        "country": "BO",
+        "category": "paramasonic",
+        "type": "rainbow",
+        "aliases": [],
+        "territory": "",
+        "website": "",
+        "leader": {},
+        "contact": {},
+        "note": "Wikipedia lists Bolivia among the countries with Rainbow assemblies. Not an official source (the official site gorainbow.org does not allow robots): confirm with Rainbow."
+      }
+    },
+    {
+      "id": "research-20261221-15",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://en.wikipedia.org/wiki/International_Order_of_the_Rainbow_for_Girls",
+      "evidence_quote": "",
+      "body": {
+        "name": "International Order of the Rainbow for Girls · New South Wales",
+        "country": "AU",
+        "category": "paramasonic",
+        "type": "rainbow",
+        "aliases": [],
+        "territory": "New South Wales",
+        "website": "",
+        "leader": {},
+        "contact": {},
+        "note": "Wikipedia lists New South Wales among the Australian states with Rainbow assemblies. Not an official source: confirm with Rainbow."
+      }
+    }
+  ]
+}

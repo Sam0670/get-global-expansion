@@ -222,6 +222,9 @@ class JsonStore:
                 load_json(d / "review_queue.json"), load_json(d / "robot_state.json"),
                 load_json(entries)["entries"] if entries.exists() else [])
 
+    def known_ids(self, ids: list[str], queue: dict) -> set[str]:
+        return {i["id"] for i in queue["items"]} & set(ids)
+
     def save(self, queue: dict, new_items: list[dict], state: dict, mapped: Optional[dict] = None) -> None:
         save_json(self.data_dir / "review_queue.json", queue)
         save_json(self.data_dir / "robot_state.json", state)
@@ -273,6 +276,13 @@ class SupabaseStore:
             self._get("recognition_entries?select=*"),
         )
 
+    def known_ids(self, ids: list[str], queue: dict) -> set[str]:
+        """Review items with these ids, whatever their status (accepted / rejected ones included)."""
+        if not ids:
+            return set()
+        rows = self._get("review_items?select=id&id=in.(" + ",".join(ids) + ")")
+        return {r["id"] for r in rows}
+
     def save(self, queue: dict, new_items: list[dict], state: dict, mapped: Optional[dict] = None) -> None:
         if new_items:
             self._post("review_items", new_items, "return=minimal")
@@ -297,12 +307,14 @@ class Robot:
     def __init__(self, store, today: dt.date,
                  fetch: Callable[[str], tuple[Optional[str], Optional[str]]] = fetch_text,
                  extractor: Optional[Callable[[dict, str], Optional[dict]]] = None,
-                 fetch_bytes: Callable[[str], tuple[Optional[bytes], str]] = fetch_raw):
+                 fetch_bytes: Callable[[str], tuple[Optional[bytes], str]] = fetch_raw,
+                 candidates: Optional[Path] = None):
         self.store = store if hasattr(store, "load") else JsonStore(store)  # a folder path still works
         self.today = today
         self.fetch = fetch
         self.extractor = extractor
         self.fetch_bytes = fetch_bytes
+        self.candidates = candidates  # data/candidates.json: bodies found by research
         self.directory, self.sources, self.queue, self.state, self.entries = self.store.load()
         self.mapped: dict[str, dict] = {}
         self.state.setdefault("pages", {})
@@ -451,6 +463,24 @@ class Robot:
                     self.suggest(body, "recognition_found", f"recognition.{sid}", current=status,
                                  proposed="listed", evidence_url=evidence)
 
+    # -- 4. research
+    def import_candidates(self, path: Path) -> None:
+        """Bodies found by research (data/candidates.json) go to the review queue once."""
+        if not path.exists():
+            return
+        candidates = load_json(path).get("candidates", [])
+        known = self.store.known_ids([c["id"] for c in candidates], self.queue)
+        for c in candidates:
+            if c["id"] in known:
+                continue
+            item = {"id": c["id"], "created": c.get("created") or self.today.isoformat(), "body_id": None,
+                    "kind": "new_body", "field": None, "current": None, "proposed": None,
+                    "evidence_url": c.get("evidence_url", ""), "evidence_quote": c.get("evidence_quote", ""),
+                    "source": c.get("source", "research"), "status": "pending", "payload": c["body"]}
+            self.queue["items"].append(item)
+            self.added.append(item)
+            log.info("research suggestion: %s (%s)", c["body"]["name"], c["body"]["country"])
+
     def run(self) -> list[dict]:
         for body in self.directory["bodies"]:
             if body.get("example"):
@@ -459,6 +489,8 @@ class Robot:
             self.check_site(body)
         self.map_sources()
         self.check_recognition()
+        if self.candidates:
+            self.import_candidates(self.candidates)
         self.store.save(self.queue, self.added, self.state, self.mapped)
         return self.added
 
@@ -477,7 +509,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     url, key = os.environ.get("SUPABASE_URL"), os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     store = SupabaseStore(url, key) if url and key else JsonStore(args.data)
     log.info("storage: %s", "database (Supabase)" if url and key else f"JSON files in {args.data}")
-    robot = Robot(store, today, extractor=make_ai_extractor() if use_ai else None)
+    robot = Robot(store, today, extractor=make_ai_extractor() if use_ai else None,
+                  candidates=Path(__file__).resolve().parent.parent / "data" / "candidates.json")
     added = robot.run()
     log.info("%d new suggestion(s)", len(added))
     return 0

@@ -68,7 +68,7 @@ window.createStore = function () {
   const BODY_FIELDS = ["id", "example", "country", "category", "type", "name", "aliases", "territory", "website",
     "watch_url", "leader", "contact", "recognition", "verified"];
   const ITEM_FIELDS = ["id", "example", "created", "body_id", "kind", "field", "current", "proposed",
-    "evidence_url", "evidence_quote", "source", "status", "resolved", "resolved_by"];
+    "evidence_url", "evidence_quote", "source", "status", "resolved", "resolved_by", "payload"];
   const SOURCE_FIELDS = ["id", "name", "url", "site", "category", "org", "countries", "notes"];
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
@@ -144,7 +144,7 @@ window.createStore = function () {
     },
     saveBody(b) { return run(sb.from("bodies").upsert(pick(b, BODY_FIELDS)), "save").catch(() => {}); },
     saveItem(i) {
-      return run(sb.from("review_items").update({ status: i.status, resolved: i.resolved, resolved_by: me }).eq("id", i.id), "save").catch(() => {});
+      return run(sb.from("review_items").update({ status: i.status, resolved: i.resolved, resolved_by: me, body_id: i.body_id || null }).eq("id", i.id), "save").catch(() => {});
     },
     saveSource(s) { return run(sb.from("recognition_sources").upsert(pick(s, SOURCE_FIELDS)), "save"); },
     removeSource(id) { return run(sb.from("recognition_sources").delete().eq("id", id), "save"); },

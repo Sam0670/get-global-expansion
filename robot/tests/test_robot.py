@@ -320,3 +320,29 @@ def test_a_state_name_alone_is_not_a_country():
     from recognition import extract_presence
     got = {e["country"] for e in extract_presence(["Ohio", "Georgia", "Queensland", "Chile"])}
     assert got == {"CL"}
+
+
+def test_demolay_style_list_on_one_line():
+    from recognition import extract_presence, html_lines
+    page = ("<h2>Jurisdictions</h2><p>Argentina | Aruba | Baja California | Bolivia | Bulgaria | Ecuador | France | "
+            "Germany | Greece | Italy | Japan | Paraguay | Peru | Romania | Serbia | South Africa | Uruguay</p>"
+            "<h2>Independent Supreme Councils</h2><p>Australia</p><p>Philippines</p><p>Canada</p><p>Brazil</p>")
+    got = {e["country"] for e in extract_presence(html_lines(page))}
+    assert {"MX", "BO", "BG", "EC", "DE", "GR", "AU", "BR"} <= got
+    assert "US" not in got
+
+
+def test_research_candidates_enter_the_queue_once(data_dir, tmp_path):
+    cand = tmp_path / "candidates.json"
+    cand.write_text(json.dumps({"candidates": [{"id": "r-1", "evidence_url": "https://x.test", "evidence_quote": "q",
+                                                "body": {"name": "Grand Lodge of Testland", "country": "XX",
+                                                         "category": "masonic", "type": "grand_lodge"}}]}))
+    d = data_dir([])
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}), candidates=cand)
+    r.run()
+    assert [(i["id"], i["kind"], i["payload"]["name"]) for i in r.added] == [("r-1", "new_body", "Grand Lodge of Testland")]
+    q = json.loads((d / "review_queue.json").read_text())
+    q["items"][0]["status"] = "rejected"
+    (d / "review_queue.json").write_text(json.dumps(q))
+    r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}), candidates=cand)
+    assert r.run() == []
