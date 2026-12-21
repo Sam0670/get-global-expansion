@@ -508,7 +508,77 @@
     </li>`).join("")}</ul>`;
   }
 
+  // ---------- editing a body ----------
+  let editingBody = null;
+  const TYPES = { masonic: ["grand_lodge", "grand_orient", "other"], paramasonic: ["demolay", "rainbow", "jdi", "apj", "oes", "amaranth", "other"] };
+  function bodyForm(b) {
+    const L = b.leader || {}, C = b.contact || {};
+    const f = (name, label, value, type = "text", cls = "") => `<label class="${cls}">${esc(label)}<input name="${name}" type="${type}" value="${esc(value || "")}"></label>`;
+    return `
+    <form class="bcard bform" data-body-form="${esc(b.id)}" id="b-${esc(b.id)}">
+      <h3>${esc(t("editBody"))}</h3>
+      <div class="srcgrid">
+        ${f("name", t("bName"), b.name, "text", "wide")}
+        <label>${esc(t("bType"))}<select name="type">${TYPES[b.category].map(x => `<option value="${x}" ${x === b.type ? "selected" : ""}>${esc(t("type." + x))}</option>`).join("")}</select></label>
+        ${f("territory", t("bTerritory"), b.territory)}
+        ${f("aliases", t("bAliases"), (b.aliases || []).join("; "), "text", "wide")}
+        ${f("website", t("officialSite"), b.website, "url", "wide")}
+        ${f("watch_url", t("bWatch"), b.watch_url, "url", "wide")}
+        ${f("leader_title", t("bLeaderTitle"), L.title)}
+        ${f("leader_name", t("bLeaderName"), L.name)}
+        ${f("term_start", t("bTermStart"), L.term_start, "date")}
+        ${f("term_end", t("bTermEnd"), L.term_end, "date")}
+        ${f("email", "E-mail", C.email, "email")}
+        ${f("phone", t("phone"), C.phone)}
+      </div>
+      <p class="small muted">${esc(t("bAliasesHelp"))}</p>
+      <div class="srcactions">
+        <button class="btn" type="submit">${esc(t("srcSave"))}</button>
+        <button class="btn ghost" type="button" data-body-cancel>${esc(t("cancel"))}</button>
+        <button class="link danger" type="button" data-body-delete="${esc(b.id)}">${esc(t("bDelete"))}</button>
+      </div>
+    </form>`;
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-body-edit], [data-body-cancel], [data-body-delete]");
+    if (!el || !canEdit()) return;
+    if (el.dataset.bodyEdit) editingBody = el.dataset.bodyEdit;
+    else if (el.hasAttribute("data-body-cancel")) editingBody = null;
+    else {
+      if (!confirm(t("bDeleteConfirm"))) return;
+      const id = el.dataset.bodyDelete;
+      state.dir = state.dir.filter(b => b.id !== id);
+      state.queue = state.queue.filter(i => i.body_id !== id || i.kind === "new_body");
+      store.removeBody(id);
+      editingBody = null;
+    }
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+  document.addEventListener("submit", ev => {
+    const form = ev.target;
+    if (!form.dataset || !form.dataset.bodyForm) return;
+    ev.preventDefault();
+    if (!canEdit()) return;
+    const b = bodyById(form.dataset.bodyForm);
+    if (!b) return;
+    const v = n => form.elements[n].value.trim();
+    if (!v("name")) return;
+    Object.assign(b, {
+      name: v("name"), type: v("type"), territory: v("territory"), website: v("website"), watch_url: v("watch_url"),
+      aliases: v("aliases").split(";").map(x => x.trim()).filter(Boolean),
+      leader: { ...(b.leader || {}), title: v("leader_title"), name: v("leader_name"), term_start: v("term_start"), term_end: v("term_end") },
+      contact: { ...(b.contact || {}), email: v("email"), phone: v("phone") },
+      verified: { date: today(), by: (store.me && store.me()) || "GET" }
+    });
+    store.saveBody(b);
+    editingBody = null;
+    toast(t("srcSaved"));
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
   function bodyCard(b) {
+    if (editingBody === b.id && canEdit()) return bodyForm(b);
     const ts = termStatus(b);
     const L = b.leader || {}, C = b.contact || {};
     const pend = pendingFor(b).length;
@@ -523,6 +593,7 @@
       <div class="bhead">
         <div>${exampleChip(b)}<h3>${esc(b.name)}</h3>
           <small class="muted">${esc(t("type." + b.type))} · ${esc(b.territory || t("national"))}</small></div>
+        ${canEdit() ? `<button class="link small" data-body-edit="${esc(b.id)}">✎ ${esc(t("edit"))}</button>` : ""}
       </div>
       ${b.category === "masonic" ? `<div>${safety(b)}</div>
         <div class="recs">${recs.length ? "" : `<span class="small muted">${esc(t("srcNoneHere"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></span>`}${recs.map(([src, r]) => {

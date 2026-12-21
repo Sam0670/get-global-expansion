@@ -26,6 +26,7 @@ window.createStore = function () {
       reset() { state = makeSeedState(); saveAll(); return state; },
       saveJur: saveAll, addLog: saveAll, saveBody: saveAll, saveItem: saveAll,
       saveSource: async () => saveAll(), removeSource: async () => saveAll(),
+      removeBody: saveAll,
       pending: () => false
     };
   }
@@ -143,6 +144,7 @@ window.createStore = function () {
       return run(sb.from("activity_log").insert({ jurisdiction_id: j.id, date: entry.date, text: entry.text }), "save").catch(() => {});
     },
     saveBody(b) { return run(sb.from("bodies").upsert(pick(b, BODY_FIELDS)), "save").catch(() => {}); },
+    removeBody(id) { return run(sb.from("bodies").delete().eq("id", id), "save").catch(() => {}); },
     saveItem(i) {
       return run(sb.from("review_items").update({ status: i.status, resolved: i.resolved, resolved_by: me, body_id: i.body_id || null }).eq("id", i.id), "save").catch(() => {});
     },
