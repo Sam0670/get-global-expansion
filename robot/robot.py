@@ -273,7 +273,12 @@ class SupabaseStore:
         return r.json()
 
     def _post(self, path: str, rows, prefer: str) -> None:
+        if isinstance(rows, list):  # a bulk insert needs the same keys in every row
+            keys = {k for row in rows for k in row}
+            rows = [{k: row.get(k) for k in keys} for row in rows]
         r = self.http.post(f"{self.base}/{path}", json=rows, headers={"Prefer": prefer}, timeout=30)
+        if r.status_code >= 400:
+            log.error("database refused %s: %s", path.split("?")[0], r.text[:500])
         r.raise_for_status()
 
     def load(self) -> tuple[dict, dict, dict, dict, list]:

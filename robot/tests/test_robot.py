@@ -393,3 +393,22 @@ def test_web_search_failure_keeps_what_was_found(data_dir):
 def test_web_lead_id_ignores_www_and_slash():
     import websearch
     assert websearch.lead_id("http://www.gl.test/a/") == websearch.lead_id("https://gl.test/a")
+
+
+def test_database_bulk_insert_has_the_same_keys_in_every_row():
+    sent = []
+
+    class Resp:
+        status_code, text = 201, ""
+        def raise_for_status(self): pass
+
+    class Session:
+        headers = {}
+        def post(self, url, json=None, headers=None, timeout=None):
+            sent.append(json)
+            return Resp()
+    s = R.SupabaseStore("https://db.test", "sb_secret_x", session=Session())
+    s._post("review_items", [{"id": "a", "kind": "recognition_found"}, {"id": "b", "kind": "new_body", "payload": {}}],
+            "return=minimal")
+    assert [sorted(r) for r in sent[0]] == [["id", "kind", "payload"]] * 2
+    assert sent[0][0]["payload"] is None
