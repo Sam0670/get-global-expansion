@@ -381,6 +381,120 @@ window.CANDIDATES = {
         "contact": {},
         "note": "Wikipedia lists New South Wales among the Australian states with Rainbow assemblies. Not an official source: confirm with Rainbow."
       }
+    },
+    {
+      "id": "research-20261221-16",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://beademolay.org/find-a-jurisdiction/",
+      "evidence_quote": "Argentina | Aruba | Baja California | Bolivia | Bulgaria | Ecuador | France | Germany | Greece | Italy | Japan | Paraguay | Peru | Romania | Serbia | South Africa | Uruguay",
+      "body": {
+        "name": "DeMolay International · Baja California",
+        "country": "MX",
+        "category": "paramasonic",
+        "type": "demolay",
+        "aliases": [],
+        "territory": "Baja California",
+        "website": "https://beademolay.org/",
+        "leader": {},
+        "contact": {},
+        "note": "DeMolay International's official jurisdictions page lists it (seen through a web search: the site blocks robots, so the robot cannot check it every week)."
+      }
+    },
+    {
+      "id": "research-20261221-17",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://beademolay.org/find-a-jurisdiction/",
+      "evidence_quote": "Argentina | Aruba | Baja California | Bolivia | Bulgaria | Ecuador | France | Germany | Greece | Italy | Japan | Paraguay | Peru | Romania | Serbia | South Africa | Uruguay",
+      "body": {
+        "name": "DeMolay International · Bolivia",
+        "country": "BO",
+        "category": "paramasonic",
+        "type": "demolay",
+        "aliases": [],
+        "territory": "",
+        "website": "https://beademolay.org/",
+        "leader": {},
+        "contact": {},
+        "note": "DeMolay International's official jurisdictions page lists it (seen through a web search: the site blocks robots, so the robot cannot check it every week)."
+      }
+    },
+    {
+      "id": "research-20261221-18",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://beademolay.org/find-a-jurisdiction/",
+      "evidence_quote": "Argentina | Aruba | Baja California | Bolivia | Bulgaria | Ecuador | France | Germany | Greece | Italy | Japan | Paraguay | Peru | Romania | Serbia | South Africa | Uruguay",
+      "body": {
+        "name": "DeMolay International · Bulgaria",
+        "country": "BG",
+        "category": "paramasonic",
+        "type": "demolay",
+        "aliases": [],
+        "territory": "",
+        "website": "https://beademolay.org/",
+        "leader": {},
+        "contact": {},
+        "note": "DeMolay International's official jurisdictions page lists it (seen through a web search: the site blocks robots, so the robot cannot check it every week)."
+      }
+    },
+    {
+      "id": "research-20261221-19",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://beademolay.org/find-a-jurisdiction/",
+      "evidence_quote": "Argentina | Aruba | Baja California | Bolivia | Bulgaria | Ecuador | France | Germany | Greece | Italy | Japan | Paraguay | Peru | Romania | Serbia | South Africa | Uruguay",
+      "body": {
+        "name": "DeMolay International · Ecuador",
+        "country": "EC",
+        "category": "paramasonic",
+        "type": "demolay",
+        "aliases": [],
+        "territory": "",
+        "website": "https://beademolay.org/",
+        "leader": {},
+        "contact": {},
+        "note": "DeMolay International's official jurisdictions page lists it (seen through a web search: the site blocks robots, so the robot cannot check it every week). Wikipedia says Ecuador is affiliated to the Peru jurisdiction: confirm."
+      }
+    },
+    {
+      "id": "research-20261221-20",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://beademolay.org/find-a-jurisdiction/",
+      "evidence_quote": "Argentina | Aruba | Baja California | Bolivia | Bulgaria | Ecuador | France | Germany | Greece | Italy | Japan | Paraguay | Peru | Romania | Serbia | South Africa | Uruguay",
+      "body": {
+        "name": "DeMolay International · Germany",
+        "country": "DE",
+        "category": "paramasonic",
+        "type": "demolay",
+        "aliases": [],
+        "territory": "",
+        "website": "https://beademolay.org/",
+        "leader": {},
+        "contact": {},
+        "note": "DeMolay International's official jurisdictions page lists it (seen through a web search: the site blocks robots, so the robot cannot check it every week)."
+      }
+    },
+    {
+      "id": "research-20261221-21",
+      "created": "2026-12-21",
+      "source": "research",
+      "evidence_url": "https://beademolay.org/find-a-jurisdiction/",
+      "evidence_quote": "Argentina | Aruba | Baja California | Bolivia | Bulgaria | Ecuador | France | Germany | Greece | Italy | Japan | Paraguay | Peru | Romania | Serbia | South Africa | Uruguay",
+      "body": {
+        "name": "DeMolay International · Greece",
+        "country": "GR",
+        "category": "paramasonic",
+        "type": "demolay",
+        "aliases": [],
+        "territory": "",
+        "website": "https://beademolay.org/",
+        "leader": {},
+        "contact": {},
+        "note": "DeMolay International's official jurisdictions page lists it (seen through a web search: the site blocks robots, so the robot cannot check it every week). Wikipedia says Greece is affiliated to the Romania jurisdiction: confirm."
+      }
     }
   ]
 }
