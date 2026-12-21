@@ -282,10 +282,11 @@ _ORG_BODY_RE = re.compile(
     r"deputado supremo|diputad[oa] suprem[oa]|national office|escritorio nacional)\b")
 
 
-def _only_country(line: str) -> Optional[str]:
-    """The country code if the line is just a country name (not a state), else None."""
-    n = norm(line).strip(" :.-\u2013")
-    if n in STATES or n not in COUNTRY_NAMES:
+def _only_country(line: str, states: bool = False) -> Optional[str]:
+    """The country code if the line is just a country name, else None.
+    With states=True a state alone ("Baja California") also counts, for its country."""
+    n = norm(line).strip(" :.-\u2013*\u2022")
+    if n not in COUNTRY_NAMES or (n in STATES and not states):
         return None
     return COUNTRY_NAMES[n]
 
@@ -303,6 +304,14 @@ def extract_presence(lines: list[str]) -> list[dict]:
             entries.append({"name": name, "country": country})
 
     for line in lines:
+        # "Argentina | Aruba | Baja California | Bolivia": a list on one line
+        parts = [x for x in re.split(r"\s*[|,;\u2022\u00b7]\s*", line) if x.strip()]
+        codes = [_only_country(x, states=len(parts) > 2) for x in parts]
+        if len(parts) > 2 and sum(1 for c in codes if c) >= len(parts) * 0.6:
+            for c in codes:
+                if c:
+                    add(c, "")
+            continue
         code = _only_country(line)
         if code:
             heading = code

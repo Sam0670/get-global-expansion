@@ -360,3 +360,5 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #c9b6ea; b
 .lrows li:first-child { border-top: 0; }
 .lrows .rec { margin-left: 6px; }
 .btn.small { padding: 5px 10px; font-size: .82rem; margin: 0; }
+.nbdl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 6px 0; font-size: .88rem; }
+.nbdl dt { color: var(--muted); } .nbdl dd { margin: 0; overflow-wrap: anywhere; }

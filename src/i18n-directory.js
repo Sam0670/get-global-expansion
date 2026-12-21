@@ -393,3 +393,7 @@ Object.assign(I18N.es, { listsWaiting: "El robot todavía no leyó las listas de
 Object.assign(I18N.en, { withData: "With data" });
 Object.assign(I18N.pt, { withData: "Com dados" });
 Object.assign(I18N.es, { withData: "Con datos" });
+
+Object.assign(I18N.en, { "kind.new_body": "New body found", "src.research": "web research", acceptNew: "Add to directory", alreadyInDir: "A body with this name is already in the directory." });
+Object.assign(I18N.pt, { "kind.new_body": "Nova potência encontrada", "src.research": "pesquisa na internet", acceptNew: "Adicionar ao diretório", alreadyInDir: "Já existe no diretório uma potência com este nome." });
+Object.assign(I18N.es, { "kind.new_body": "Nuevo cuerpo encontrado", "src.research": "búsqueda en internet", acceptNew: "Agregar al directorio", alreadyInDir: "Ya hay en el directorio un cuerpo con este nombre." });

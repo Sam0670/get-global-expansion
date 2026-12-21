@@ -830,7 +830,60 @@
   });
 
   // ---------- review queue ----------
+  // A body found by research (a person or a web search), waiting to enter the directory.
+  function newBodyItem(i) {
+    const nb = i.payload || {};
+    const L = nb.leader || {};
+    const resolved = i.status !== "pending";
+    const dup = state.dir.find(b => b.country === nb.country && sameBody(b.name, nb.name || ""));
+    return `
+    <article class="ritem ${resolved ? "done" : ""} rk-new_body" data-item="${esc(i.id)}">
+      <header>
+        <span class="rkind">${esc(t("kind.new_body"))}</span>
+        <span class="muted small">${esc(t("createdOn"))} ${esc(fmtDate(i.created))} · ${esc(t("src." + i.source))}</span>
+      </header>
+      <h3>${esc(nb.name)} <small class="muted">${esc(countryName(nb.country))}${nb.territory ? " · " + esc(nb.territory) : ""} · ${esc(t("type." + nb.type))}</small></h3>
+      <dl class="nbdl">
+        ${nb.website ? `<dt>${esc(t("officialSite"))}</dt><dd><a href="${esc(nb.website)}" target="_blank" rel="noopener">${esc(nb.website)} ↗</a></dd>` : ""}
+        ${L.name ? `<dt>${esc(L.title || t("leader"))}</dt><dd>${esc(L.name)}</dd>` : ""}
+        ${nb.contact && nb.contact.email ? `<dt>E-mail</dt><dd>${esc(nb.contact.email)}</dd>` : ""}
+      </dl>
+      ${i.evidence_quote ? `<blockquote>“${esc(i.evidence_quote)}”</blockquote>` : ""}
+      ${nb.note ? `<p class="small warn-text">${esc(nb.note)}</p>` : ""}
+      ${i.evidence_url ? `<p class="small"><a href="${esc(i.evidence_url)}" target="_blank" rel="noopener">${esc(t("source"))}: ${esc(i.evidence_url)} ↗</a></p>` : ""}
+      ${dup && !resolved ? `<p class="small muted">${esc(t("alreadyInDir"))}</p>` : ""}
+      ${resolved ? `<p class="small muted">${esc(t("status." + i.status))} · ${esc(fmtDate(i.resolved || i.created))}</p>`
+        : `<div class="ractions"><button class="btn" data-accept-new="${esc(i.id)}">${esc(t("acceptNew"))}</button>
+            <button class="btn ghost" data-reject-new="${esc(i.id)}">${esc(t("reject"))}</button></div>`}
+    </article>`;
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-accept-new], [data-reject-new]");
+    if (!el || !canEdit()) return;
+    const i = state.queue.find(x => x.id === (el.dataset.acceptNew || el.dataset.rejectNew));
+    if (!i) return;
+    if (el.dataset.acceptNew) {
+      const nb = i.payload || {};
+      const b = {
+        id: `${String(nb.country || "xx").toLowerCase()}-${norm(nb.name).replace(/[^a-z0-9]+/g, "-").slice(0, 40)}-${Math.random().toString(36).slice(2, 6)}`,
+        example: false, country: nb.country, category: nb.category || "masonic", type: nb.type || "other",
+        name: nb.name, aliases: nb.aliases || [], territory: nb.territory || "", website: nb.website || "", watch_url: "",
+        leader: nb.leader || {}, contact: nb.contact || {}, recognition: {},
+        verified: { date: today(), by: (store.me && store.me()) || "GET" }
+      };
+      state.dir.push(b);
+      store.saveBody(b);
+      i.body_id = b.id;
+    }
+    i.status = el.dataset.acceptNew ? "accepted" : "rejected";
+    i.resolved = today();
+    store.saveItem(i);
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
   function reviewItem(i) {
+    if (i.kind === "new_body") return newBodyItem(i);
     const b = bodyById(i.body_id);
     if (!b) return "";
     const isProposal = i.proposed != null;

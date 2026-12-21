@@ -15,6 +15,7 @@ data = ROOT / "data"
     f"window.DIRECTORY_DATA = {(data / 'directory.json').read_text(encoding='utf-8')};\n"
     f"window.REVIEW_DATA = {(data / 'review_queue.json').read_text(encoding='utf-8')};\n"
     f"window.RECOGNITION_DATA = {(data / 'recognition_sources.json').read_text(encoding='utf-8')};\n"
+    f"window.CANDIDATES = {(data / 'candidates.json').read_text(encoding='utf-8')};\n"
     f"window.RECOGNITION_ENTRIES = {(data / 'recognition_entries.json').read_text(encoding='utf-8')};\n",
     encoding="utf-8",
 )

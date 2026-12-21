@@ -41,7 +41,10 @@ window.makeSeedState = function () {
     })),
     // Directory and review queue come from data/*.json (bundled by build.py)
     dir: JSON.parse(JSON.stringify(DIRECTORY_DATA.bodies)),
-    queue: JSON.parse(JSON.stringify(REVIEW_DATA.items)),
+    queue: [...JSON.parse(JSON.stringify(REVIEW_DATA.items)),
+      ...((window.CANDIDATES || {}).candidates || []).map(c => ({ id: c.id, created: c.created, body_id: null, kind: "new_body",
+        field: null, current: null, proposed: null, evidence_url: c.evidence_url, evidence_quote: c.evidence_quote,
+        source: c.source || "research", status: "pending", payload: c.body }))],
     sources: seedSources(),
     entries: JSON.parse(JSON.stringify((window.RECOGNITION_ENTRIES || {}).entries || []))
   };

@@ -126,6 +126,10 @@ create table if not exists public.review_items (
   resolved_by     text
 );
 
+-- Suggestions of new bodies (found by research) have no body yet; the body is in payload.
+alter table public.review_items alter column body_id drop not null;
+alter table public.review_items add column if not exists payload jsonb;
+
 create table if not exists public.robot_state (
   key    text primary key,
   value  jsonb not null
