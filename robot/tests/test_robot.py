@@ -412,3 +412,25 @@ def test_database_bulk_insert_has_the_same_keys_in_every_row():
             "return=minimal")
     assert [sorted(r) for r in sent[0]] == [["id", "kind", "payload"]] * 2
     assert sent[0][0]["payload"] is None
+
+
+def test_prestudy_places_get_area_searches_and_drafts_are_synced(data_dir, tmp_path):
+    d = data_dir([])
+    (d / "jurisdictions.json").write_text(json.dumps({"jurisdictions": [
+        {"id": "py", "iso": "PY", "sub": None, "status": "prestudy"}]}))
+    pre = tmp_path / "pre.json"
+    pre.write_text(json.dumps({"prestudies": [{"iso": "PY", "summary": "s", "areas": {"legal": {"text": "t", "sources": []}}}]}))
+    asked = []
+
+    def search(q):
+        asked.append(q)
+        return [{"title": q, "url": "https://x.test/" + q.replace(" ", "-"), "snippet": ""}]
+    saved = []
+    store = R.JsonStore(d)
+    store.save_prestudies = saved.extend
+    r = R.Robot(store, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({}), search=search, prestudies=pre)
+    r.run()
+    assert len(asked) == 7                                   # 3 masonic + 4 area searches
+    areas = {i["payload"]["area"] for i in r.added if i["kind"] == "web_lead"}
+    assert areas == {"masonic", "legal", "ypp", "insurance", "sourcing"}
+    assert saved and saved[0]["iso"] == "PY" and saved[0]["areas"]["legal"]["text"] == "t"

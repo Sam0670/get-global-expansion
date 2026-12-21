@@ -1,0 +1,191 @@
+// Reading feasibility-study documents the team already has (PDF, Word, text) and guessing where
+// each part goes on the site. Nothing here saves anything: the import screen shows the guesses and
+// a person confirms them. The heavy readers (pdf.js, mammoth) load only when a file is opened.
+window.GETDocs = (function () {
+  const norm = s => String(s || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+  // Words that point at each feasibility area (EN, PT, ES), without accents.
+  const AREA_WORDS = {
+    masonic: ["masonic", "mason", "grand lodge", "grand master", "lodge", "demolay", "eastern star", "oes", "rainbow",
+      "maconic", "maconaria", "grande loja", "grao-mestre", "grao mestre", "loja", "masonico", "masoneria", "gran logia",
+      "gran maestro", "logia", "recogni", "reconhec", "reconoc", "regular", "permission letter", "carta de permissao"],
+    legal: ["legal", "law", "lawyer", "non-profit", "nonprofit", "not-for-profit", "charity", "association", "registration",
+      "register", "bank account", "tax", "governed", "self-govern", "statute", "bylaws", "juridic", "lei ", "leis",
+      "advogado", "sem fins lucrativos", "associacao", "registro", "conta bancaria", "imposto", "estatuto", "ley ",
+      "leyes", "abogado", "sin fines de lucro", "asociacion", "cuenta bancaria", "impuesto", "fundacion", "ong"],
+    currency: ["currency", "exchange rate", "ppp", "purchasing power", "dues", "fees", "start-up cost", "startup cost",
+      "budget", "p&l", "cost", "usd", "moeda", "cambio", "taxas", "custo", "orcamento", "moneda", "tipo de cambio",
+      "cuotas", "costo", "presupuesto"],
+    insurance: ["insurance", "liability", "policy", "misconduct", "seguro", "responsabilidade civil", "apolice",
+      "responsabilidad civil", "poliza"],
+    ypp: ["youth protection", "child protection", "safeguard", "background check", "minor", "privacy", "gdpr",
+      "data protection", "protecao a juventude", "protecao da crianca", "protecao infantil", "estatuto da crianca", "eca",
+      "antecedentes", "menores", "privacidade", "lgpd", "proteccion de menores", "proteccion infantil", "privacidad",
+      "proteccion de datos"],
+    language: ["language", "translation", "translate", "interpreter", "idioma", "lingua", "traducao", "traduzir",
+      "traduccion", "traducir", "lengua"],
+    sourcing: ["sourcing", "supplier", "ritual", "robes", "jewelry", "paraphernalia", "trademark", "shipping", "customs",
+      "fornecedor", "rituais", "tunicas", "joias", "paramentos", "marca", "alfandega", "proveedor", "rituales", "tunicas",
+      "joyas", "aduana"],
+    people: ["people", "pessoas", "personas", "families", "familias", "interested", "interessad", "interesad", "members", "membership", "prospective", "guardian council", "bgc", "bethel guardian", "alumni", "adult",
+      "volunteer", "girls", "daughters", "membros", "membras", "conselho guardiao", "voluntari", "meninas", "filhas",
+      "miembros", "consejo guardian", "voluntari", "ninas", "hijas", "jovens", "jovenes"]
+  };
+
+  // A word must start a word ("recogni" matches "recognized"); short ones ("oes", "ong") must be whole words.
+  const wordRe = {};
+  const reOf = w => wordRe[w] || (wordRe[w] = new RegExp(`(^|[^a-z])${w.trim().replace(/[.*+?^${}()|[\]\\&]/g, "\\$&")}${w.trim().length <= 4 ? "(?![a-z])" : ""}`, "g"));
+  const count = (s, w) => (s.match(reOf(w)) || []).length;
+
+  function guessArea(title, text) {
+    const T = norm(title), X = norm(text).slice(0, 4000);
+    let best = "", bestScore = 0;
+    for (const [area, words] of Object.entries(AREA_WORDS)) {
+      let score = 0;
+      for (const w of words) {
+        if (count(T, w)) score += 5;                            // the heading counts most
+        score += Math.min(count(X, w), 4);
+      }
+      if (score > bestScore) { best = area; bestScore = score; }
+    }
+    return bestScore >= 3 ? best : "";
+  }
+
+  // A rating written in the text ("Rating: green", "Classificação: amarelo", "🟢").
+  function guessRating(text) {
+    const X = norm(text);
+    const m = X.match(/\b(rating|status|classificacao|classificacion|avaliacao|evaluacion|semaforo)\b[^.\n]{0,40}?\b(green|verde|yellow|amarelo|amarillo|red|vermelho|rojo)\b/)
+      || X.match(/^\s*(green|verde|yellow|amarelo|amarillo|red|vermelho|rojo)\s*$/m);
+    const word = m && (m[2] || m[1]);
+    const emoji = /🟢/.test(text) ? "green" : /🟡/.test(text) ? "yellow" : /🔴/.test(text) ? "red" : "";
+    if (!word) return emoji;
+    if (["green", "verde"].includes(word)) return "green";
+    if (["yellow", "amarelo", "amarillo"].includes(word)) return "yellow";
+    return "red";
+  }
+
+  // Country named in the file name (counts most) or in the text, in English, Portuguese or Spanish.
+  let namesCache = null;
+  function countryNames(codes) {
+    if (namesCache) return namesCache;
+    const out = [];
+    for (const l of ["en", "pt", "es"]) {
+      let dn = null;
+      try { dn = new Intl.DisplayNames([l], { type: "region", fallback: "none" }); } catch { continue; }
+      for (const c of codes) { const n = dn.of(c); if (n && n.length > 3) out.push([norm(n), c]); }
+    }
+    namesCache = out.sort((a, b) => b[0].length - a[0].length);
+    return namesCache;
+  }
+  function guessCountry(fileName, text, codes) {
+    const score = {};
+    const F = " " + norm(fileName).replace(/[_\-.]+/g, " ") + " ", X = " " + norm(text).slice(0, 20000) + " ";
+    for (const [name, code] of countryNames(codes)) {
+      const re = new RegExp(`[^a-z]${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[^a-z]`, "g");
+      const inFile = (F.match(re) || []).length, inText = (X.match(re) || []).length;
+      if (inFile || inText) score[code] = (score[code] || 0) + inFile * 20 + Math.min(inText, 15);
+    }
+    const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
+    return best ? best[0] : "";
+  }
+
+  // Blocks [{text, heading}] -> sections [{title, text}].
+  function sections(blocks) {
+    const out = [];
+    let cur = { title: "", text: "" };
+    for (const b of blocks) {
+      const tx = b.text.replace(/\s+/g, " ").trim();
+      if (!tx) continue;
+      if (b.heading && tx.length <= 120) {
+        if (cur.title || cur.text.trim()) out.push(cur);
+        cur = { title: tx, text: "" };
+      } else cur.text += (cur.text ? "\n" : "") + tx;
+    }
+    if (cur.title || cur.text.trim()) out.push(cur);
+    // a heading straight after another heading: keep the second as a sub-title of the same section
+    const merged = [];
+    for (const s of out) {
+      const prev = merged[merged.length - 1];
+      if (prev && !prev.text.trim()) prev.title = `${prev.title} · ${s.title}`, prev.text = s.text;
+      else merged.push(s);
+    }
+    return merged;
+  }
+
+  // Lines that look like headings in plain text: numbered ("2. Legal"), all caps, or short and ending in ':'.
+  const looksLikeHeading = line => {
+    const l = line.trim();
+    if (!l || l.length > 90) return false;
+    if (/^(\d+(\.\d+)*[.)]?|[IVX]+\.)\s+\S/.test(l) && l.split(" ").length <= 10) return true;
+    if (l.length >= 4 && l === l.toUpperCase() && /[A-ZÀ-Ý]{3}/.test(l)) return true;
+    return /:$/.test(l) && l.split(" ").length <= 8;
+  };
+  const textBlocks = text => text.split(/\r?\n/).map(l => ({ text: l, heading: looksLikeHeading(l) }));
+
+  // ---- readers
+  const loaded = {};
+  function loadScript(src) {
+    return loaded[src] || (loaded[src] = new Promise((ok, fail) => {
+      const s = document.createElement("script");
+      s.src = src; s.onload = ok; s.onerror = () => fail(new Error("could not load " + src));
+      document.head.appendChild(s);
+    }));
+  }
+  const vendor = path => new URL("vendor/" + path, document.baseURI).href;
+
+  async function readPdf(file) {
+    const pdfjs = await import(vendor("pdfjs/pdf.min.mjs"));
+    pdfjs.GlobalWorkerOptions.workerSrc = vendor("pdfjs/pdf.worker.min.mjs");
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+    const lines = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const content = await page.getTextContent();
+      let line = null;
+      for (const it of content.items) {
+        if (!("str" in it)) continue;
+        const y = Math.round(it.transform[5]), size = Math.round(Math.abs(it.transform[3]) || it.height || 0);
+        const bold = /bold|black|heavy/i.test((content.styles[it.fontName] || {}).fontFamily || "") || /bold/i.test(it.fontName || "");
+        if (!line || Math.abs(line.y - y) > 2) {
+          if (line) lines.push(line);
+          line = { y, size, bold, text: it.str };
+        } else { line.text += (it.str.startsWith(" ") || line.text.endsWith(" ") ? "" : " ") + it.str; line.size = Math.max(line.size, size); line.bold = line.bold && bold; }
+        if (it.hasEOL) { lines.push(line); line = null; }
+      }
+      if (line) lines.push(line);
+    }
+    // body text size = the size that carries the most characters
+    const chars = {};
+    for (const l of lines) chars[l.size] = (chars[l.size] || 0) + l.text.trim().length;
+    const body = +(Object.entries(chars).sort((x, y) => y[1] - x[1])[0] || [10])[0] || 10;
+    const blocks = lines.map(l => ({ text: l.text, heading: l.size >= body * 1.15 || (l.bold && l.text.trim().length < 90) || looksLikeHeading(l.text) }));
+    return { text: lines.map(l => l.text).join("\n"), blocks };
+  }
+
+  async function readDocx(file) {
+    await loadScript(vendor("mammoth/mammoth.browser.min.js"));
+    const { value } = await window.mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+    const dom = new DOMParser().parseFromString(value, "text/html");
+    const blocks = [];
+    dom.body.querySelectorAll("h1,h2,h3,h4,h5,h6,p,li,tr").forEach(el => {
+      if (el.tagName === "P" && el.closest("li,td")) return;
+      const text = el.tagName === "TR" ? [...el.children].map(c => c.textContent.trim()).filter(Boolean).join(" | ") : el.textContent;
+      const strongOnly = el.tagName === "P" && el.children.length === 1 && el.firstElementChild.tagName === "STRONG" && el.textContent.trim() === el.firstElementChild.textContent.trim();
+      blocks.push({ text, heading: /^H\d$/.test(el.tagName) || strongOnly || (el.tagName === "P" && looksLikeHeading(text)) });
+    });
+    return { text: blocks.map(b => b.text).join("\n"), blocks };
+  }
+
+  async function read(file) {
+    const name = file.name.toLowerCase();
+    if (name.endsWith(".pdf") || file.type === "application/pdf") return readPdf(file);
+    if (name.endsWith(".docx")) return readDocx(file);
+    if (name.endsWith(".txt") || name.endsWith(".md") || (file.type || "").startsWith("text/")) {
+      const text = await file.text();
+      return { text, blocks: textBlocks(text) };
+    }
+    throw new Error("unsupported");
+  }
+
+  return { read, sections, guessArea, guessRating, guessCountry, textBlocks, norm };
+})();

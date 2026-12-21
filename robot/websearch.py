@@ -25,6 +25,13 @@ QUERIES = [
     ("demolay", "DeMolay {place}"),
     ("rainbow", "Rainbow Girls {place}"),
 ]
+# Places in pre-study also get searches for the other feasibility areas: links for the person responsible.
+PRESTUDY_QUERIES = [
+    ("legal", "{place} non-profit association registration law foreign organization"),
+    ("ypp", "{place} child protection law minors background check"),
+    ("insurance", "{place} general liability insurance non-profit youth organization"),
+    ("sourcing", "{place} trademark registration office"),
+]
 RESULTS_PER_QUERY = 3
 MAX_PLACES_PER_RUN = 25   # keeps a run near 75 searches, well inside free monthly quotas
 
