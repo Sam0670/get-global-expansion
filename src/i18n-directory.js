@@ -389,3 +389,7 @@ Object.assign(I18N.es, {
 Object.assign(I18N.en, { listsWaiting: "The recognition lists for this country have not been read by the robot yet." });
 Object.assign(I18N.pt, { listsWaiting: "O robô ainda não leu as listas de reconhecimento que valem para este país." });
 Object.assign(I18N.es, { listsWaiting: "El robot todavía no leyó las listas de reconocimiento que valen para este país." });
+
+Object.assign(I18N.en, { withData: "With data" });
+Object.assign(I18N.pt, { withData: "Com dados" });
+Object.assign(I18N.es, { withData: "Con datos" });
