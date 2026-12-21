@@ -308,8 +308,12 @@ class SupabaseStore:
         return self._get("jurisdictions?select=id,iso,sub,status&status=in.(study,prestudy)&order=id")
 
     def save_prestudies(self, rows: list[dict]) -> None:
-        if rows:
+        if not rows:
+            return
+        try:
             self._post("prestudies?on_conflict=iso", rows, "resolution=merge-duplicates,return=minimal")
+        except requests.HTTPError as e:  # table missing until supabase/schema.sql is run again
+            log.warning("pre-studies not saved (%s): run supabase/schema.sql in Supabase", e)
 
     def save(self, queue: dict, new_items: list[dict], state: dict, mapped: Optional[dict] = None) -> None:
         if new_items:
