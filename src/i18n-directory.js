@@ -340,3 +340,52 @@ Object.assign(I18N.es, {
   "listsAdded": "Agregado al directorio. Falta completar sitio y Gran Maestro.",
   "listsSummary": "El robot mapeó {n} cuerpos reconocidos en {c} países. Elija un país para verlos."
 });
+
+Object.assign(I18N.en, {
+  "type.jdi": "Job's Daughters",
+  "srcKind": "Kind of source",
+  "srcKind.masonic": "Recognition list (Masonic)",
+  "srcKind.paramasonic": "Para-masonic organization",
+  "srcOrg": "Organization",
+  "srcFoundOrg": "Site mapped: present in {c} countries.",
+  "orgsTitle": "Para-masonic organizations",
+  "orgsIn": "in {n} countries",
+  "orgsPresent": "works in this country",
+  "orgsAbsent": "not found in this country",
+  "orgsWaiting": "waiting for the robot",
+  "activeFromJdi": "source: JDI's official site"
+});
+
+Object.assign(I18N.pt, {
+  "type.jdi": "Filhas de Jó",
+  "srcKind": "Tipo de fonte",
+  "srcKind.masonic": "Lista de reconhecimento (maçônica)",
+  "srcKind.paramasonic": "Organização paramaçônica",
+  "srcOrg": "Organização",
+  "srcFoundOrg": "Site mapeado: presente em {c} países.",
+  "orgsTitle": "Organizações paramaçônicas",
+  "orgsIn": "em {n} países",
+  "orgsPresent": "atua neste país",
+  "orgsAbsent": "não encontrada neste país",
+  "orgsWaiting": "aguardando o robô",
+  "activeFromJdi": "fonte: site oficial do JDI"
+});
+
+Object.assign(I18N.es, {
+  "type.jdi": "Hijas de Job",
+  "srcKind": "Tipo de fuente",
+  "srcKind.masonic": "Lista de reconocimiento (masónica)",
+  "srcKind.paramasonic": "Organización paramasónica",
+  "srcOrg": "Organización",
+  "srcFoundOrg": "Sitio mapeado: presente en {c} países.",
+  "orgsTitle": "Organizaciones paramasónicas",
+  "orgsIn": "en {n} países",
+  "orgsPresent": "trabaja en este país",
+  "orgsAbsent": "no encontrada en este país",
+  "orgsWaiting": "esperando al robot",
+  "activeFromJdi": "fuente: sitio oficial de JDI"
+});
+
+Object.assign(I18N.en, { listsWaiting: "The recognition lists for this country have not been read by the robot yet." });
+Object.assign(I18N.pt, { listsWaiting: "O robô ainda não leu as listas de reconhecimento que valem para este país." });
+Object.assign(I18N.es, { listsWaiting: "El robot todavía no leyó las listas de reconocimiento que valen para este país." });

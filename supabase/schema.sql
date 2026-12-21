@@ -94,6 +94,10 @@ alter table public.recognition_sources add column if not exists found_url   text
 alter table public.recognition_sources add column if not exists checked     date;
 alter table public.recognition_sources add column if not exists entry_count integer not null default 0;
 alter table public.recognition_sources add column if not exists map_status  text not null default '';
+-- 'masonic' = a list of recognized bodies; 'paramasonic' = an international organization's own site,
+-- mapped to the countries where it works. org: demolay, rainbow, jdi, apj, oes, amaranth, other.
+alter table public.recognition_sources add column if not exists category text not null default 'masonic';
+alter table public.recognition_sources add column if not exists org      text not null default '';
 
 -- Every body found on each list, with its country ('' = not identified). Written by the robot only.
 create table if not exists public.recognition_entries (

@@ -5,6 +5,7 @@ window.STAGE_OF_CHECKPOINT = [0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4];
 window.FEASIBILITY_AREAS = ["masonic", "legal", "currency", "insurance", "ypp", "language", "sourcing", "people"];
 
 // Countries where JDI already exists (ISO 3166 alpha-2). TO CONFIRM with the team.
+// Countries with JDI, used until the robot maps JDI's own site (Bethel Locator: AU, BR, CA, PH, US).
 window.SEED_ACTIVE = ["US", "CA", "AU", "BR", "PH"];
 
 window.SEED_JURISDICTIONS = [
@@ -49,7 +50,8 @@ window.makeSeedState = function () {
 // Recognition lists (data/recognition_sources.json). countries: [] means every country.
 window.seedSources = function () {
   return ((window.RECOGNITION_DATA || {}).sources || []).map(r => ({
-    id: r.id, name: r.name, url: r.url || "", site: r.site || "", countries: [...(r.countries || [])], notes: r.notes || "",
+    id: r.id, name: r.name, url: r.url || "", site: r.site || "", category: r.category || "masonic", org: r.org || "",
+    countries: [...(r.countries || [])], notes: r.notes || "",
     found_url: r.found_url || "", checked: r.checked || null, entry_count: r.entry_count || 0, map_status: r.map_status || ""
   }));
 };

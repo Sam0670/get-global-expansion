@@ -391,7 +391,9 @@ class Robot:
             if not (url or site):
                 log.info("recognition source %s has no site or list address yet; skipped", sid)
                 continue
-            result = rec.read_list(url, self.fetch_bytes) if url else rec.find_list(site, self.fetch_bytes)
+            kind = "paramasonic" if source.get("category") == "paramasonic" else "masonic"
+            result = (rec.read_list(url, self.fetch_bytes, kind) if url
+                      else rec.find_list(site, self.fetch_bytes, kind=kind))
             previous = [e for e in self.entries if e["source_id"] == sid]
             meta = {"checked": today, "found_url": result["url"] or source.get("found_url") or ""}
             new_entries = None
@@ -417,6 +419,8 @@ class Robot:
     def check_recognition(self) -> None:
         masonic = [b for b in self.directory["bodies"] if b.get("category") == "masonic" and not b.get("example")]
         for source in self.sources["sources"]:
+            if source.get("category") == "paramasonic":
+                continue  # organizations' maps say where they work, not who is recognized
             sid = source["id"]
             countries = set(source.get("countries") or [])  # empty = every country
             entries = [e for e in self.entries if e["source_id"] == sid]

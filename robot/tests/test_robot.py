@@ -295,3 +295,28 @@ def test_directory_body_leaving_a_mapped_list(data_dir):
     r = R.Robot(d, TODAY, fetch=fake_fetch({}), fetch_bytes=fake_bytes({url: LIST_PAGE}))
     r.run()
     assert [(i["body_id"], i["kind"]) for i in r.added] == [("de", "recognition_lost")]
+
+
+ORG_HOME = """<a href="/leaders">Our Leaders</a><a href="/locator">Bethel Locator</a>"""
+ORG_LEADERS = """<p>Committees</p><p>Ana</p><p>Bolivia</p><p>Mike</p><p>Germany</p><p>Bud</p><p>Paraguay</p>
+<p>Rosa</p><p>Philippines</p><p>Kelen</p><p>Brazil</p><p>Tom</p><p>Canada</p><p>Ohio</p>"""
+ORG_LOCATOR = """<h2>Our Locations</h2><p>Australia</p><p>Brazil</p><p>Canada</p><p>Philippines</p><p>United States</p>
+<p>Supremo Conselho da Ordem DeMolay para o Brasil</p>"""
+
+
+def test_organization_countries_come_from_the_locations_page(data_dir):
+    pages = {"https://org.test/": ORG_HOME, "https://org.test/leaders": ORG_LEADERS, "https://org.test/locator": ORG_LOCATOR}
+    d = data_dir([], sources=[{"id": "ORG", "name": "Org", "category": "paramasonic", "org": "demolay",
+                               "url": "", "site": "https://org.test/"}])
+    R.Robot(d, TODAY, fetch=fake_fetch(pages), fetch_bytes=fake_bytes(pages)).run()
+    src = json.loads((d / "recognition_sources.json").read_text())["sources"][0]
+    assert src["found_url"] == "https://org.test/locator"
+    entries = json.loads((d / "recognition_entries.json").read_text())["entries"]
+    assert sorted({e["country"] for e in entries}) == ["AU", "BR", "CA", "PH", "US"]
+    assert ("BR", "Supremo Conselho da Ordem DeMolay para o Brasil") in {(e["country"], e["name"]) for e in entries}
+
+
+def test_a_state_name_alone_is_not_a_country():
+    from recognition import extract_presence
+    got = {e["country"] for e in extract_presence(["Ohio", "Georgia", "Queensland", "Chile"])}
+    assert got == {"CL"}

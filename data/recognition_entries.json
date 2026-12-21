@@ -1,4 +1,40 @@
 {
   "_readme": "Written by the robot: every body found on each recognition list, with its country.",
-  "entries": []
+  "entries": [
+    {
+      "source_id": "JDI",
+      "country": "AU",
+      "name": "",
+      "first_seen": "2026-12-21",
+      "last_seen": "2026-12-21"
+    },
+    {
+      "source_id": "JDI",
+      "country": "BR",
+      "name": "",
+      "first_seen": "2026-12-21",
+      "last_seen": "2026-12-21"
+    },
+    {
+      "source_id": "JDI",
+      "country": "CA",
+      "name": "",
+      "first_seen": "2026-12-21",
+      "last_seen": "2026-12-21"
+    },
+    {
+      "source_id": "JDI",
+      "country": "PH",
+      "name": "",
+      "first_seen": "2026-12-21",
+      "last_seen": "2026-12-21"
+    },
+    {
+      "source_id": "JDI",
+      "country": "US",
+      "name": "",
+      "first_seen": "2026-12-21",
+      "last_seen": "2026-12-21"
+    }
+  ]
 }

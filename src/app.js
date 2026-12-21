@@ -57,6 +57,12 @@
   const colorOf = j => j.status === "study" ? COLORS.study[j.stage] : COLORS[j.status];
   const isoOfFeature = f => NUM2ISO[f.id] || NUM_FALLBACK[f.properties.name] || null;
   const byId = id => state.jur.find(j => j.id === id);
+  // Countries with JDI: from JDI's own site when the robot has mapped it, else the list typed in.
+  const jdiSource = () => (state.sources || []).find(s => s.org === "jdi" && (state.entries || []).some(e => e.source_id === s.id));
+  function activeIsos() {
+    const src = jdiSource();
+    return src ? [...new Set(state.entries.filter(e => e.source_id === src.id).map(e => e.country))] : state.active;
+  }
   const statusBadge = s => `<span class="badge badge-${s}">${esc(t("status." + s))}</span>`;
 
   function sortedJur() {
@@ -67,7 +73,7 @@
   // What colour each country gets on the globe
   function fillFor(feature) {
     const iso = isoOfFeature(feature);
-    if (iso && state.active.includes(iso)) return { color: COLORS.active, opacity: 1 };
+    if (iso && activeIsos().includes(iso)) return { color: COLORS.active, opacity: 1 };
     const js = state.jur.filter(j => j.iso === iso);
     const whole = js.find(j => !j.sub);
     if (whole) return { color: colorOf(whole), opacity: 1 };
@@ -83,7 +89,7 @@
     const iso = isoOfFeature(target.feature);
     const name = iso ? countryName(iso, target.feature.properties.name) : target.feature.properties.name;
     let line = t("status.none");
-    if (iso && state.active.includes(iso)) line = t("status.active");
+    if (iso && activeIsos().includes(iso)) line = t("status.active");
     else {
       const js = state.jur.filter(j => j.iso === iso);
       if (js.length) line = js.map(j => `${j.sub ? esc(subName(j)) + ": " : ""}${esc(t("status." + j.status))}`).join("<br>");
@@ -155,7 +161,7 @@
   function homeView() {
     const nStudy = state.jur.filter(j => j.status === "study").length;
     const nPaused = state.jur.filter(j => j.status === "paused").length;
-    const touched = new Set([...state.active, ...state.jur.map(j => j.iso)]);
+    const touched = new Set([...activeIsos(), ...state.jur.map(j => j.iso)]);
     const nNone = Object.values(NUM2ISO).filter(i => !touched.has(i)).length;
     const kpi = (n, k, cls) => `<div class="kpi ${cls}"><span class="kpi-n">${n}</span><span class="kpi-l">${esc(t(k))}</span></div>`;
 
@@ -182,7 +188,7 @@
       </div>
       <aside class="side">
         <div class="kpis">
-          ${kpi(state.active.length, "kpi.active", "k-active")}
+          ${kpi(activeIsos().length, "kpi.active", "k-active")}
           ${kpi(nStudy, "kpi.study", "k-study")}
           ${kpi(nPaused, "kpi.paused", "k-paused")}
           ${kpi(nNone, "kpi.none", "k-none")}
@@ -196,8 +202,8 @@
               <span class="jmeta">${j.status === "paused" ? esc(t("status.paused")) : esc(t("stageShort." + j.stage))}${hasUnknown(j) ? ` <span class="warn" title="${esc(t("needsVerify"))}">?</span>` : ""}</span>
             </button></li>`).join("")}
         </ul>
-        <h2>${esc(t("activeList"))} <small class="muted">(${esc(t("toConfirm"))})</small></h2>
-        <div class="chips">${state.active.map(i => `<span class="chip"><i class="sw" style="background:${COLORS.active}"></i>${esc(countryName(i))}</span>`).join("")}</div>
+        <h2>${esc(t("activeList"))} <small class="muted">(${jdiSource() ? `<a href="${esc(jdiSource().found_url || jdiSource().site)}" target="_blank" rel="noopener">${esc(t("activeFromJdi"))} ↗</a>` : esc(t("toConfirm"))})</small></h2>
+        <div class="chips">${activeIsos().map(i => `<span class="chip"><i class="sw" style="background:${COLORS.active}"></i>${esc(countryName(i))}</span>`).join("")}</div>
       </aside>
     </section>`;
   }
@@ -252,7 +258,7 @@
 
   function statusOfItem(it) {
     if (it.kind === "jur") return it.j.status;
-    if (it.iso && state.active.includes(it.iso)) return "active";
+    if (it.iso && activeIsos().includes(it.iso)) return "active";
     const js = state.jur.filter(j => j.iso === it.iso && !j.sub);
     return js.length ? js[0].status : "none";
   }
@@ -323,7 +329,7 @@
 
   function showCountryCard(iso, fallback, js) {
     const card = document.getElementById("card");
-    const active = iso && state.active.includes(iso);
+    const active = iso && activeIsos().includes(iso);
     card.innerHTML = `
       <button class="x" data-close-card aria-label="${esc(t("close"))}">×</button>
       <small class="muted">${esc(t("country"))}</small>
@@ -441,7 +447,9 @@
   const bodyById = id => state.dir.find(b => b.id === id);
   // A recognition list counts only for the countries it was set to cover (none set = every country).
   const sourceApplies = (s, iso) => !(s.countries || []).length || s.countries.includes(iso);
-  const sourcesFor = iso => (state.sources || []).filter(s => sourceApplies(s, iso));
+  const isOrg = s => s.category === "paramasonic";
+  const sourcesFor = iso => (state.sources || []).filter(s => !isOrg(s) && sourceApplies(s, iso));
+  const orgsFor = iso => (state.sources || []).filter(s => isOrg(s) && sourceApplies(s, iso));
   // Same body? Exact name, or one name inside the other (long names only). Mirrors robot/recognition.py.
   function sameBody(a, b) {
     const x = norm(a).replace(/\s+/g, " "), y = norm(b).replace(/\s+/g, " ");
@@ -541,7 +549,9 @@
   function directoryView(r) {
     if (r.tab === "sources") return sourcesView();
     const inTab = state.dir.filter(b => b.category === r.tab);
-    const countries = [...new Set([...state.dir.map(b => b.country), ...(state.entries || []).map(e => e.country).filter(Boolean)])].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
+    const tabSources = new Set((state.sources || []).filter(s => isOrg(s) === (r.tab === "paramasonic")).map(s => s.id));
+    const countries = [...new Set([...state.dir.filter(b => b.category === r.tab).map(b => b.country),
+      ...(state.entries || []).filter(e => tabSources.has(e.source_id)).map(e => e.country).filter(Boolean)])].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
     const shown = r.country ? inTab.filter(b => b.country === r.country) : inTab;
     const groups = [...new Set(shown.map(b => b.country))].sort((a, b) => countryName(a).localeCompare(countryName(b), lang));
     const link = (tab, c) => `#/directory?tab=${tab}${c ? "&c=" + c : ""}`;
@@ -562,20 +572,20 @@
           ${countries.map(c => `<option value="${c}" ${c === r.country ? "selected" : ""}>${esc(countryName(c))}</option>`).join("")}
         </select>
       </div>
-      ${r.tab === "masonic" ? listsBlock(r.country) : ""}
+      ${r.tab === "masonic" ? listsBlock(r.country) : orgsBlock(r.country)}
       ${groups.length ? groups.map(c => {
         const j = state.jur.find(x => x.iso === c && !x.sub);
         return `<h2>${esc(countryName(c))} ${j ? `<a class="small" href="#/j/${j.id}">${esc(t("openDetails"))} →</a>` : ""}</h2>
           <div class="bgrid">${shown.filter(b => b.country === c).map(bodyCard).join("")}</div>`;
-      }).join("") : (r.tab === "masonic" && r.country ? "" : `<p class="muted">${esc(t("noBodies"))}</p>`)}
+      }).join("") : (r.country ? "" : `<p class="muted">${esc(t("noBodies"))}</p>`)}
     </section>`;
   }
 
   // "On the recognition lists": what the robot found for a country, and a button to add it to the directory.
   function listsBlock(iso) {
-    const mapped = (state.entries || []).length;
-    if (!iso) return mapped
-      ? `<p class="small muted">${esc(t("listsSummary").replace("{n}", mapped).replace("{c}", new Set(state.entries.map(e => e.country).filter(Boolean)).size))}</p>` : "";
+    const masonicEntries = (state.entries || []).filter(e => { const s = state.sources.find(x => x.id === e.source_id); return s && !isOrg(s); });
+    if (!iso) return masonicEntries.length
+      ? `<p class="small muted">${esc(t("listsSummary").replace("{n}", masonicEntries.length).replace("{c}", new Set(masonicEntries.map(e => e.country).filter(Boolean)).size))}</p>` : "";
     const rows = listedIn(iso);
     const mine = state.dir.filter(b => b.country === iso && b.category === "masonic");
     const noSource = !sourcesFor(iso).length;
@@ -583,6 +593,7 @@
     <div class="lists">
       <h2>${esc(t("listsTitle"))} · ${esc(countryName(iso))}</h2>
       ${noSource ? `<p class="small muted">${esc(t("srcNoneHere"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></p>`
+        : !sourcesFor(iso).some(src => entriesOf(src.id).length) ? `<p class="small muted">⏳ ${esc(t("listsWaiting"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></p>`
         : !rows.length ? `<p class="small muted">${esc(t("listsNone"))}</p>`
         : `<ul class="lrows">${rows.map(row => {
             const inDir = mine.find(b => bodyNames(b).some(n => sameBody(n, row.name)));
@@ -594,6 +605,57 @@
           }).join("")}</ul>`}
     </div>`;
   }
+
+  // Para-masonic organizations: where each one works (mapped from its official site).
+  const ORG_TYPE = { demolay: "demolay", rainbow: "rainbow", jdi: "jdi", apj: "apj", oes: "oes", amaranth: "amaranth" };
+  function orgsBlock(iso) {
+    const orgs = (state.sources || []).filter(isOrg);
+    if (!orgs.length) return "";
+    if (!iso) {
+      const mapped = orgs.filter(s => entriesOf(s.id).length);
+      return mapped.length ? `<div class="lists"><h2>${esc(t("orgsTitle"))}</h2><ul class="lrows">${mapped.map(s => {
+        const cs = [...new Set(entriesOf(s.id).map(e => e.country))];
+        return `<li><span><strong>${esc(s.name)}</strong> <small class="muted">${esc(t("orgsIn").replace("{n}", cs.length))}: ${cs.map(c => esc(countryName(c))).join(", ")}</small></span></li>`;
+      }).join("")}</ul></div>` : "";
+    }
+    const here = orgsFor(iso);
+    const mine = state.dir.filter(b => b.country === iso && b.category === "paramasonic");
+    return `
+    <div class="lists">
+      <h2>${esc(t("orgsTitle"))} · ${esc(countryName(iso))}</h2>
+      <ul class="lrows">${here.map(s => {
+        const es = entriesOf(s.id).filter(e => e.country === iso);
+        const mapped = entriesOf(s.id).length > 0;
+        const named = es.filter(e => e.name);
+        const link = s.found_url || s.url || s.site;
+        const status = !mapped ? `<span class="small muted">${esc(t("orgsWaiting"))}</span>`
+          : es.length ? `<a class="rec rec-listed" href="${esc(link)}" target="_blank" rel="noopener">✓ ${esc(t("orgsPresent"))}</a>`
+          : `<span class="rec rec-not_listed">✗ ${esc(t("orgsAbsent"))}</span>`;
+        const inDir = mine.find(b => b.type === (ORG_TYPE[s.org] || "other"));
+        const add = es.length && !inDir && canEdit()
+          ? `<button class="btn ghost small" data-add-org="${esc(s.id)}" data-iso="${iso}" data-name="${esc(named[0] ? named[0].name : "")}">+ ${esc(t("listsAdd"))}</button>`
+          : inDir ? `<a class="small" href="#b-${esc(inDir.id)}">${esc(t("listsInDir"))}</a>` : "";
+        return `<li><span><strong>${esc(s.name)}</strong> ${status}
+          ${named.map(e => `<br><small>${esc(e.name)}</small>`).join("")}</span>${add}</li>`;
+      }).join("")}</ul>
+    </div>`;
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-add-org]");
+    if (!el || !canEdit()) return;
+    const s = state.sources.find(x => x.id === el.dataset.addOrg), iso = el.dataset.iso;
+    const name = el.dataset.name || `${s.name} · ${countryName(iso)}`;
+    const b = {
+      id: `${iso.toLowerCase()}-${s.id.toLowerCase()}-${Math.random().toString(36).slice(2, 6)}`, example: false,
+      country: iso, category: "paramasonic", type: ORG_TYPE[s.org] || "other", name, aliases: [], territory: "",
+      website: s.found_url || s.site || "", watch_url: "", leader: {}, contact: {}, recognition: {}, verified: {}
+    };
+    state.dir.push(b);
+    store.saveBody(b);
+    toast(t("listsAdded"));
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
 
   document.addEventListener("click", ev => {
     const el = ev.target.closest("[data-add-entry]");
@@ -632,17 +694,21 @@
   const srcDrafts = {};   // unsaved edits, by source id ("" = the new-source form)
   const draftOf = id => srcDrafts[id] || (srcDrafts[id] = id
     ? JSON.parse(JSON.stringify(state.sources.find(s => s.id === id)))
-    : { id: "", name: "", url: "", site: "", countries: [], notes: "" });
+    : { id: "", name: "", url: "", site: "", category: "masonic", org: "", countries: [], notes: "" });
 
   function sourceForm(id) {
     const d = draftOf(id), isNew = !id, ro = canEdit() ? "" : "disabled";
     const chosen = new Set(d.countries);
     return `
     <form class="srcform ${isNew ? "srcnew" : ""}" data-src="${esc(id)}">
-      ${isNew ? `<h3>${esc(t("srcNew"))}</h3>` : `<div class="srchead"><h3><span class="rec rec-listed">${esc(d.id)}</span> ${esc(d.name)}</h3>
+      ${isNew ? `<h3>${esc(t("srcNew"))}</h3>` : `<div class="srchead"><h3><span class="rec rec-listed">${esc(d.id)}</span> ${esc(d.name)} <small class="muted">${esc(t("srcKind." + (d.category || "masonic")))}</small></h3>
         ${d.url || d.site ? "" : `<span class="small warn-text">${esc(t("srcNoUrl"))}</span>`}</div>${isNew ? "" : sourceStatus(state.sources.find(s => s.id === id))}`}
       <div class="srcgrid">
         ${isNew ? `<label>${esc(t("srcCode"))}<input name="id" required maxlength="20" placeholder="GLCOL" value="${esc(d.id)}" ${ro}></label>` : ""}
+        <label>${esc(t("srcKind"))}<select name="category" ${ro}>
+          ${["masonic", "paramasonic"].map(c => `<option value="${c}" ${(d.category || "masonic") === c ? "selected" : ""}>${esc(t("srcKind." + c))}</option>`).join("")}</select></label>
+        ${(d.category || "masonic") === "paramasonic" ? `<label>${esc(t("srcOrg"))}<select name="org" ${ro}>
+          ${["demolay", "rainbow", "jdi", "apj", "oes", "amaranth", "other"].map(o => `<option value="${o}" ${(d.org || "other") === o ? "selected" : ""}>${esc(t("type." + o))}</option>`).join("")}</select></label>` : ""}
         <label>${esc(t("srcName"))}<input name="name" required value="${esc(d.name)}" ${ro}></label>
         <label class="wide">${esc(t("srcSite"))}<input name="site" type="url" placeholder="https://" value="${esc(d.site || "")}" ${ro}></label>
         <label class="wide">${esc(t("srcUrl"))}<input name="url" type="url" placeholder="https://" value="${esc(d.url)}" ${ro}></label>
@@ -669,7 +735,7 @@
     const when = s.checked ? ` · ${esc(t("srcChecked"))} ${esc(fmtDate(s.checked))}` : "";
     let line;
     if (!s.checked) line = `<p class="srcstat wait">⏳ ${esc(t((s.url || s.site) ? "srcWaiting" : "srcNoUrl"))}</p>`;
-    else if (s.map_status === "ok" || (es.length && s.map_status !== "shrunk")) line = `<p class="srcstat ok">✓ ${esc(t("srcFound").replace("{n}", es.length).replace("{c}", new Set(es.map(e => e.country).filter(Boolean)).size))}
+    else if (s.map_status === "ok" || (es.length && s.map_status !== "shrunk")) line = `<p class="srcstat ok">✓ ${esc(t(isOrg(s) ? "srcFoundOrg" : "srcFound").replace("{n}", es.length).replace("{c}", new Set(es.map(e => e.country).filter(Boolean)).size))}
       ${s.found_url ? `<a href="${esc(s.found_url)}" target="_blank" rel="noopener">${esc(t("srcOpen"))} ↗</a>` : ""}${when}</p>`;
     else if (s.map_status === "shrunk") line = `<p class="srcstat warn">⚠️ ${esc(t("srcShrunk"))}${when}</p>`;
     else if (s.map_status === "unreachable") line = `<p class="srcstat warn">⚠️ ${esc(t("srcUnreachable"))}${when}</p>`;
@@ -680,7 +746,7 @@
     const order = Object.keys(byCountry).sort((a, b) => (a ? countryName(a) : "~").localeCompare(b ? countryName(b) : "~", lang));
     return line + `<details class="srcmap"><summary>${esc(t("srcSeeMap"))}</summary>
       ${order.map(c => `<div class="srcc"><strong>${c ? `<a href="#/directory?tab=masonic&c=${c}">${esc(countryName(c))}</a>` : esc(t("srcNoCountry"))}</strong>
-        <ul>${byCountry[c].map(e => `<li>${esc(e.name)}</li>`).join("")}</ul></div>`).join("")}
+        <ul>${byCountry[c].filter(e => e.name).map(e => `<li>${esc(e.name)}</li>`).join("")}</ul></div>`).join("")}
     </details>`;
   }
 
@@ -704,8 +770,9 @@
 
   document.addEventListener("input", ev => {
     const form = srcFormOf(ev.target), name = ev.target.name;
-    if (!form || !canEdit() || !["id", "name", "url", "site", "notes"].includes(name)) return;
+    if (!form || !canEdit() || !["id", "name", "url", "site", "notes", "category", "org"].includes(name)) return;
     draftOf(form.dataset.src)[name] = ev.target.value;
+    if (name === "category") rerenderKeepScroll();
   });
   document.addEventListener("change", ev => {
     const el = ev.target, form = srcFormOf(el);
@@ -740,6 +807,7 @@
     const row = {
       id: key || String(d.id || "").trim().toUpperCase(),
       name: String(d.name || "").trim(), url: String(d.url || "").trim(), site: String(d.site || "").trim(),
+      category: d.category || "masonic", org: (d.category === "paramasonic" ? d.org || "other" : ""),
       countries: [...d.countries], notes: String(d.notes || "").trim()
     };
     if (!key) {

@@ -7,23 +7,43 @@
       "url": "https://www.ugle.org.uk/about-us/foreign-grand-lodges",
       "countries": [],
       "notes": "General reference: the list of Grand Lodges UGLE recognises as regular.",
-      "site": "https://www.ugle.org.uk/"
+      "site": "https://www.ugle.org.uk/",
+      "category": "masonic",
+      "org": ""
     },
     {
-      "id": "CGMNA",
-      "name": "Conference of Grand Masters of Masons in North America",
+      "id": "JDI",
+      "name": "Job's Daughters International",
+      "category": "paramasonic",
+      "org": "jdi",
+      "site": "https://jobsdaughtersinternational.org/",
       "url": "",
       "countries": [],
-      "notes": "The Commission publishes yearly reports, not one list; replace with the list of a specific Grand Lodge if needed.",
-      "site": ""
+      "notes": "JDI's own site. Its Bethel Locator lists the countries with JDI; the home page uses it.",
+      "found_url": "https://jobsdaughtersinternational.org/bethel-locator/",
+      "checked": "2026-12-21",
+      "entry_count": 5,
+      "map_status": "ok"
     },
     {
-      "id": "CMI",
-      "name": "Confederación Masónica Interamericana",
+      "id": "DEMOLAY",
+      "name": "DeMolay International",
+      "category": "paramasonic",
+      "org": "demolay",
+      "site": "https://beademolay.org/",
       "url": "",
       "countries": [],
-      "notes": "Membership in the CMI is not, by itself, recognition of regularity.",
-      "site": ""
+      "notes": "Official site, as linked from jobsdaughtersinternational.org."
+    },
+    {
+      "id": "RAINBOW",
+      "name": "International Order of the Rainbow for Girls",
+      "category": "paramasonic",
+      "org": "rainbow",
+      "site": "https://gorainbow.org/",
+      "url": "",
+      "countries": [],
+      "notes": "Official site, as linked from jobsdaughtersinternational.org."
     }
   ]
 }

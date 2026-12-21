@@ -69,7 +69,7 @@ window.createStore = function () {
     "watch_url", "leader", "contact", "recognition", "verified"];
   const ITEM_FIELDS = ["id", "example", "created", "body_id", "kind", "field", "current", "proposed",
     "evidence_url", "evidence_quote", "source", "status", "resolved", "resolved_by"];
-  const SOURCE_FIELDS = ["id", "name", "url", "site", "countries", "notes"];
+  const SOURCE_FIELDS = ["id", "name", "url", "site", "category", "org", "countries", "notes"];
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
   return {

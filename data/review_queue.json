@@ -1,47 +1,4 @@
 {
   "_readme": "Suggestions written by the robot. Nothing here changes directory.json until a person accepts it on the site.",
-  "items": [
-    {
-      "id": "ex-1",
-      "example": true,
-      "created": "2026-12-14",
-      "body_id": "ex-gl-de",
-      "kind": "term_expired",
-      "field": "leader.name",
-      "current": "Example Name A",
-      "proposed": null,
-      "evidence_url": "",
-      "evidence_quote": "",
-      "source": "robot",
-      "status": "pending"
-    },
-    {
-      "id": "ex-2",
-      "example": true,
-      "created": "2026-12-14",
-      "body_id": "ex-gl-de",
-      "kind": "leader_change",
-      "field": "leader.name",
-      "current": "Example Name A",
-      "proposed": "Example Name D",
-      "evidence_url": "https://gl-de.example.org/grand-master",
-      "evidence_quote": "Example Name D was installed as Grand Master on 1 June 2026.",
-      "source": "robot+ai",
-      "status": "pending"
-    },
-    {
-      "id": "ex-3",
-      "example": true,
-      "created": "2026-12-14",
-      "body_id": "ex-demolay-de",
-      "kind": "site_changed",
-      "field": null,
-      "current": null,
-      "proposed": null,
-      "evidence_url": "https://demolay-de.example.org/leadership",
-      "evidence_quote": "",
-      "source": "robot",
-      "status": "pending"
-    }
-  ]
+  "items": []
 }
