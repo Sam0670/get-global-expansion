@@ -397,3 +397,10 @@ Object.assign(I18N.es, { withData: "Con datos" });
 Object.assign(I18N.en, { "kind.new_body": "New body found", "src.research": "web research", acceptNew: "Add to directory", alreadyInDir: "A body with this name is already in the directory." });
 Object.assign(I18N.pt, { "kind.new_body": "Nova potência encontrada", "src.research": "pesquisa na internet", acceptNew: "Adicionar ao diretório", alreadyInDir: "Já existe no diretório uma potência com este nome." });
 Object.assign(I18N.es, { "kind.new_body": "Nuevo cuerpo encontrado", "src.research": "búsqueda en internet", acceptNew: "Agregar al directorio", alreadyInDir: "Ya hay en el directorio un cuerpo con este nombre." });
+
+Object.assign(I18N.en, { srcBlockedOrg: "This site blocks robots, so the robot cannot read it. Its countries come from research suggestions (Review).", orgsBlocked: "its site blocks robots: countries come from research, after the team confirms them in Review", orgsNotRead: "the robot did not find the list of countries on its site", orgsFromDir: "confirmed by the team", orgsPending: "suggestions to review" });
+Object.assign(I18N.pt, { srcBlockedOrg: "Este site bloqueia robôs, então o robô não consegue lê-lo. Os países vêm das sugestões de pesquisa (Revisar).", orgsBlocked: "o site bloqueia robôs: os países vêm da pesquisa, depois que o time confirma em Revisar", orgsNotRead: "o robô não achou a lista de países no site", orgsFromDir: "confirmados pelo time", orgsPending: "sugestões para revisar" });
+Object.assign(I18N.es, { srcBlockedOrg: "Este sitio bloquea robots, así que el robot no puede leerlo. Los países vienen de las sugerencias de búsqueda (Revisión).", orgsBlocked: "su sitio bloquea robots: los países vienen de la búsqueda, cuando el equipo los confirma en Revisión", orgsNotRead: "el robot no encontró la lista de países en su sitio", orgsFromDir: "confirmados por el equipo", orgsPending: "sugerencias por revisar" });
+Object.assign(I18N.en, { orgsIn1: "in 1 country" });
+Object.assign(I18N.pt, { orgsIn1: "em 1 país" });
+Object.assign(I18N.es, { orgsIn1: "en 1 país" });

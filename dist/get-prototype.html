@@ -352,9 +352,9 @@ blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid #c9b6ea; b
 .srcactions .btn { margin: 0; }
 @media (max-width: 640px) { .srcgrid { grid-template-columns: 1fr; } }
 .srcstat { margin: 8px 0 0; font-size: .86rem; padding: 8px 10px; border-radius: 8px; }
-.srcstat.ok { background: #e3f1e6; }
-.srcstat.warn { background: #fdf1dc; }
-.srcstat.wait { background: #ece8f4; }
+.srcstat.st-ok { background: #e3f1e6; }
+.srcstat.st-warn { background: #fdf1dc; }
+.srcstat.st-wait { background: #ece8f4; }
 .srcstat a { margin-left: 6px; }
 .srcmap { margin-top: 8px; font-size: .85rem; }
 .srcmap summary { cursor: pointer; color: var(--muted); }
@@ -1799,6 +1799,13 @@ Object.assign(I18N.en, { "kind.new_body": "New body found", "src.research": "web
 Object.assign(I18N.pt, { "kind.new_body": "Nova potência encontrada", "src.research": "pesquisa na internet", acceptNew: "Adicionar ao diretório", alreadyInDir: "Já existe no diretório uma potência com este nome." });
 Object.assign(I18N.es, { "kind.new_body": "Nuevo cuerpo encontrado", "src.research": "búsqueda en internet", acceptNew: "Agregar al directorio", alreadyInDir: "Ya hay en el directorio un cuerpo con este nombre." });
 
+Object.assign(I18N.en, { srcBlockedOrg: "This site blocks robots, so the robot cannot read it. Its countries come from research suggestions (Review).", orgsBlocked: "its site blocks robots: countries come from research, after the team confirms them in Review", orgsNotRead: "the robot did not find the list of countries on its site", orgsFromDir: "confirmed by the team", orgsPending: "suggestions to review" });
+Object.assign(I18N.pt, { srcBlockedOrg: "Este site bloqueia robôs, então o robô não consegue lê-lo. Os países vêm das sugestões de pesquisa (Revisar).", orgsBlocked: "o site bloqueia robôs: os países vêm da pesquisa, depois que o time confirma em Revisar", orgsNotRead: "o robô não achou a lista de países no site", orgsFromDir: "confirmados pelo time", orgsPending: "sugestões para revisar" });
+Object.assign(I18N.es, { srcBlockedOrg: "Este sitio bloquea robots, así que el robot no puede leerlo. Los países vienen de las sugerencias de búsqueda (Revisión).", orgsBlocked: "su sitio bloquea robots: los países vienen de la búsqueda, cuando el equipo los confirma en Revisión", orgsNotRead: "el robot no encontró la lista de países en su sitio", orgsFromDir: "confirmados por el equipo", orgsPending: "sugerencias por revisar" });
+Object.assign(I18N.en, { orgsIn1: "in 1 country" });
+Object.assign(I18N.pt, { orgsIn1: "em 1 país" });
+Object.assign(I18N.es, { orgsIn1: "en 1 país" });
+
 </script>
   <script>
 // Strings for sign-in, access levels and the Team screen.
@@ -2903,10 +2910,14 @@ window.createStore = function () {
     if (!orgs.length) return "";
     if (!iso) {
       return `<div class="lists"><h2>${esc(t("orgsTitle"))}</h2><ul class="lrows">${orgs.map(s => {
-        const cs = [...new Set(entriesOf(s.id).map(e => e.country))];
+        const fromRobot = [...new Set(entriesOf(s.id).map(e => e.country))];
+        const fromDir = [...new Set(state.dir.filter(b => b.category === "paramasonic" && b.type === (ORG_TYPE[s.org] || "other")).map(b => b.country))];
+        const cs = fromRobot.length ? fromRobot : fromDir;
+        const pend = state.queue.filter(i => i.status === "pending" && i.kind === "new_body" && (i.payload || {}).type === (ORG_TYPE[s.org] || "other")).length;
+        const why = !s.checked ? t("orgsWaiting") : fromRobot.length ? "" : t(s.map_status === "unreachable" ? "orgsBlocked" : "orgsNotRead");
         return `<li><span><strong>${esc(s.name)}</strong> <small class="muted">${cs.length
-          ? `${esc(t("orgsIn").replace("{n}", cs.length))}: ${cs.map(c => `<a href="#/directory?tab=paramasonic&c=${c}">${esc(countryName(c))}</a>`).join(", ")}`
-          : esc(t("orgsWaiting"))}</small></span></li>`;
+          ? `${esc(t(cs.length === 1 ? "orgsIn1" : "orgsIn").replace("{n}", cs.length))}: ${cs.map(c => `<a href="#/directory?tab=paramasonic&c=${c}">${esc(countryName(c))}</a>`).join(", ")}${fromRobot.length ? "" : " · " + esc(t("orgsFromDir"))}`
+          : ""}${why ? `<br>${esc(why)}` : ""}${pend ? ` · <a href="#/review">${pend} ${esc(t("orgsPending"))} →</a>` : ""}</small></span></li>`;
       }).join("")}</ul></div>`;
     }
     const here = orgsFor(iso);
@@ -2919,7 +2930,9 @@ window.createStore = function () {
         const mapped = entriesOf(s.id).length > 0;
         const named = es.filter(e => e.name);
         const link = s.found_url || s.url || s.site;
-        const status = !mapped ? `<span class="small muted">${esc(t("orgsWaiting"))}</span>`
+        const inDirHere = mine.find(b => b.type === (ORG_TYPE[s.org] || "other"));
+        const status = !mapped ? (inDirHere ? `<span class="rec rec-listed">✓ ${esc(t("orgsPresent"))}</span>`
+            : `<span class="small muted">${esc(t(!s.checked ? "orgsWaiting" : s.map_status === "unreachable" ? "orgsBlocked" : "orgsNotRead"))}</span>`)
           : es.length ? `<a class="rec rec-listed" href="${esc(link)}" target="_blank" rel="noopener">✓ ${esc(t("orgsPresent"))}</a>`
           : `<span class="rec rec-not_listed">✗ ${esc(t("orgsAbsent"))}</span>`;
         const inDir = mine.find(b => b.type === (ORG_TYPE[s.org] || "other"));
@@ -3025,12 +3038,12 @@ window.createStore = function () {
     const es = entriesOf(s.id);
     const when = s.checked ? ` · ${esc(t("srcChecked"))} ${esc(fmtDate(s.checked))}` : "";
     let line;
-    if (!s.checked) line = `<p class="srcstat wait">⏳ ${esc(t((s.url || s.site) ? "srcWaiting" : "srcNoUrl"))}</p>`;
-    else if (s.map_status === "ok" || (es.length && s.map_status !== "shrunk")) line = `<p class="srcstat ok">✓ ${esc(t(isOrg(s) ? "srcFoundOrg" : "srcFound").replace("{n}", es.length).replace("{c}", new Set(es.map(e => e.country).filter(Boolean)).size))}
+    if (!s.checked) line = `<p class="srcstat st-wait">⏳ ${esc(t((s.url || s.site) ? "srcWaiting" : "srcNoUrl"))}</p>`;
+    else if (s.map_status === "ok" || (es.length && s.map_status !== "shrunk")) line = `<p class="srcstat st-ok">✓ ${esc(t(isOrg(s) ? "srcFoundOrg" : "srcFound").replace("{n}", es.length).replace("{c}", new Set(es.map(e => e.country).filter(Boolean)).size))}
       ${s.found_url ? `<a href="${esc(s.found_url)}" target="_blank" rel="noopener">${esc(t("srcOpen"))} ↗</a>` : ""}${when}</p>`;
-    else if (s.map_status === "shrunk") line = `<p class="srcstat warn">⚠️ ${esc(t("srcShrunk"))}${when}</p>`;
-    else if (s.map_status === "unreachable") line = `<p class="srcstat warn">⚠️ ${esc(t("srcUnreachable"))}${when}</p>`;
-    else line = `<p class="srcstat warn">⚠️ ${esc(t("srcNotFound"))}${when}</p>`;
+    else if (s.map_status === "shrunk") line = `<p class="srcstat st-warn">⚠️ ${esc(t("srcShrunk"))}${when}</p>`;
+    else if (s.map_status === "unreachable") line = `<p class="srcstat st-warn">⚠️ ${esc(t(isOrg(s) ? "srcBlockedOrg" : "srcUnreachable"))}${when}</p>`;
+    else line = `<p class="srcstat st-warn">⚠️ ${esc(t("srcNotFound"))}${when}</p>`;
     if (!es.length) return line;
     const byCountry = {};
     for (const e of es) (byCountry[e.country] = byCountry[e.country] || []).push(e);
