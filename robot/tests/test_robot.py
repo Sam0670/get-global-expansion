@@ -454,3 +454,17 @@ def test_name_matching_across_languages():
         assert m(names, terr, entry), (names, entry)
     for names, terr, entry in no:
         assert not m(names, terr, entry), (names, entry)
+
+
+def test_country_from_neighbours_and_adjectives():
+    """UGLE lists bodies by region, in country order, with no country headings."""
+    from recognition import extract_entries, html_lines
+    page = """<h2>South America</h2><p>Grand Orient of Brazil</p><p>Grand Orient Paulista</p><p>Grand Lodge of the State of Bahia</p>
+    <p>Grand Lodge of Colombia at Cartagena</p><p>Grand Lodge Benjamin Herrera</p><p>Grand Lodge Oriental of Colombia</p>
+    <p>Grand Lodge of Los Andes</p><p>Grand Lodge of Ecuador</p>
+    <h2>Europe</h2><p>Grande Loge Nationale Française</p>"""
+    got = {e["name"]: e["country"] for e in extract_entries(html_lines(page))}
+    assert got["Grand Orient Paulista"] == "BR"
+    assert got["Grand Lodge Benjamin Herrera"] == "CO"
+    assert got["Grand Lodge of Los Andes"] == ""          # between Colombia and Ecuador: not guessed
+    assert got["Grande Loge Nationale Française"] == "FR"

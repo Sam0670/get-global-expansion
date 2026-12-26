@@ -3676,10 +3676,11 @@ window.GETDocs = (function () {
     [/\b(gran(de)? oriente|grand orient|groot oosten|grande orient)\b/g, " grandorient "]];
   const NAME_WORDS = { nacional: "national", nationale: "national", nazionale: "national", unida: "united", unidas: "united",
     unie: "united", unidos: "united", vereinigte: "united", serenisima: "serene", serenissima: "serene", occidental: "western",
-    ocidental: "western", occidentale: "western", oriental: "eastern", reguliere: "regular", regolare: "regular" };
+    ocidental: "western", occidentale: "western", oriental: "eastern", reguliere: "regular", regolare: "regular",
+    distrito: "district", republica: "republic", simbolica: "symbolic", symbolique: "symbolic", soberana: "sovereign", souveraine: "sovereign" };
   const NAME_IGNORE = new Set(("of de del do da dos das la las los el the di du des y e and et und van der in en at em no na a al au aux " +
     "ancient antient free accepted masons masonic freemasons maconica masonica masonico af am fam aam f m muy " +
-    "respetable respeitavel venerable most worshipful right von der die zu alten freien angenommenen maurer").split(" "));
+    "respetable respeitavel venerable most worshipful right von der die zu alten freien angenommenen maurer state estado etat stato provincia province d l").split(" "));
   let countryRe = null; const countryOfName = {};
   function countryPattern() {
     if (countryRe) return countryRe;
@@ -3692,24 +3693,25 @@ window.GETDocs = (function () {
     return countryRe;
   }
   function citySplit(name) {
-    const n = nnorm(name);
-    const m = n.match(/\(([^)]+)\)\s*$/) || n.match(/\s(?:at|en|em|in)\s+([a-z][a-z .'-]+)$/);
+    const n = nnorm(name).replace(/\s*[(\[][^)\]]*[)\]]/g, " ").trim();   // (Legal), [Washington DC]: not part of the name
+    const m = n.match(/,?\s(?:at|en|em|in|con sede en|com sede em)\s+([a-z][a-z .'-]+)$/);
     return m ? [n.slice(0, m.index).trim(), m[1].trim()] : [n, ""];
   }
-  function canonTokens(name) {
+  function canonTokens(name, iso) {
     let n = citySplit(name)[0].replace(/[^a-z0-9 ]+/g, " ");
     n = n.replace(countryPattern(), x => ` cc${countryOfName[x].toLowerCase()} `);
     for (const [re, r] of NAME_PHRASES) n = n.replace(re, r);
-    return new Set(n.split(/\s+/).filter(w => w && !NAME_IGNORE.has(w)).map(w => NAME_WORDS[w] || w));
+    const own = iso ? "cc" + iso.toLowerCase() : "";   // the body's own country tells nothing apart
+    return new Set(n.split(/\s+/).filter(w => w && !NAME_IGNORE.has(w) && w !== own).map(w => NAME_WORDS[w] || w));
   }
   const subset = (a, b) => [...a].every(x => b.has(x));
-  function matchesEntry(names, territory, entry) {
+  function matchesEntry(names, territory, entry, iso) {
     if (names.some(n => nnorm(n) === nnorm(entry))) return true;
-    const eTok = canonTokens(entry), eCity = citySplit(entry)[1];
+    const eTok = canonTokens(entry, iso), eCity = citySplit(entry)[1];
     if (!eTok.size) return false;
     const terr = nnorm(territory || "");
     for (const n of names) {
-      const bTok = canonTokens(n), bCity = citySplit(n)[1] || terr;
+      const bTok = canonTokens(n, iso), bCity = citySplit(n)[1] || terr;
       if (!bTok.size) continue;
       if (eCity) {
         if (!bCity.includes(eCity) && !names.map(nnorm).join(" ").includes(eCity)) continue;
@@ -3718,7 +3720,7 @@ window.GETDocs = (function () {
     }
     return false;
   }
-  const bodyMatches = (b, entryName) => matchesEntry(bodyNames(b), b.territory, entryName);
+  const bodyMatches = (b, entryName) => matchesEntry(bodyNames(b), b.territory, entryName, b.country);
   // Two bodies of the directory that are the same one (added twice, under two names).
   // Bodies of two different cities are never the same one.
   const cityOf = x => { const c = nnorm(x.territory || "") || bodyNames(x).map(n => citySplit(n)[1]).find(Boolean) || "";

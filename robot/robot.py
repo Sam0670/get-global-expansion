@@ -486,7 +486,7 @@ class Robot:
                     continue
                 names = [body["name"], *body.get("aliases", [])]
                 if entries:
-                    present = any(rec.matches_entry(names, body.get("territory", ""), e["name"]) for e in entries
+                    present = any(rec.matches_entry(names, body.get("territory", ""), e["name"], body.get("country", "")) for e in entries
                                   if e["country"] in (body.get("country"), ""))
                 else:
                     present = any(norm(n) and norm(n) in haystack for n in names)

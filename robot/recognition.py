@@ -106,6 +106,15 @@ def page_lines(data: bytes, content_type: str) -> list[str]:
 
 # ---------------------------------------------------------------- countries
 
+# Names that give the country without naming it: "Grande Loge Nationale Française", "Grand Orient Paulista".
+_ADJECTIVES = {"francaise": "FR", "francais": "FR", "paulista": "BR", "brasileira": "BR", "brasileiro": "BR",
+               "mexicana": "MX", "mexicano": "MX", "colombiana": "CO", "argentina": "AR", "chilena": "CL",
+               "peruana": "PE", "boliviana": "BO", "ecuatoriana": "EC", "paraguaya": "PY", "uruguaya": "UY",
+               "venezolana": "VE", "espanola": "ES", "portuguesa": "PT", "italiana": "IT", "belge": "BE",
+               "luxembourgeoise": "LU", "suisse": "CH", "helvetia": "CH", "hellenique": "GR"}
+_ADJ_RE = re.compile(r"(?<![\w-])(" + "|".join(_ADJECTIVES) + r")(?![\w-])")
+
+
 def countries_in(text: str) -> list[str]:
     """Country codes named in the text, longest names first, without repeats. Ambiguous names come as 'a|b'."""
     found: list[str] = []
@@ -114,7 +123,23 @@ def countries_in(text: str) -> list[str]:
         code = COUNTRY_NAMES.get(name) or "|".join(AMBIGUOUS[name])
         if code not in found:
             found.append(code)
+    if not found:
+        found = list(dict.fromkeys(_ADJECTIVES[m.group(1)] for m in _ADJ_RE.finditer(norm(text))))
     return found
+
+
+def _fill_from_neighbours(entries: list[dict]) -> None:
+    """Lists are often in country order with no country headings. An entry whose name gives no country
+    and that sits between two entries of the same country (unknowns in between skipped) is of that country."""
+    known = [i for i, e in enumerate(entries) if e["country"]]
+    for i, e in enumerate(entries):
+        if e["country"]:
+            continue
+        before = next((entries[j]["country"] for j in reversed(known) if j < i), "")
+        after = next((entries[j]["country"] for j in known if j > i), "")
+        if before and before == after:
+            e["country"] = before
+            e["country_guessed"] = True
 
 
 def _decide(code: str, heading: Optional[str]) -> str:
@@ -122,6 +147,11 @@ def _decide(code: str, heading: Optional[str]) -> str:
         return code
     options = code.split("|")
     return heading if heading in options else ""
+
+
+# A heading with one of these words starts a new part of the list: the country before it no longer applies.
+_REGION_WORDS = re.compile(r"\b(america|americas|indies|caribbean|caribe|africa|asia|australasia|oceania|europe|europa|"
+                           r"middle east|recognised|recognized|reconhecidas|reconocidas)\b")
 
 
 def _is_heading(line: str) -> bool:
@@ -148,7 +178,7 @@ def extract_entries(lines: list[str]) -> list[dict]:
         if not n:
             continue
         if _is_heading(line):
-            if n.strip(" :") in _REGIONS:
+            if n.strip(" :") in _REGIONS or (_REGION_WORDS.search(n) and not countries_in(line)):
                 heading = None
                 continue
             codes = countries_in(line)
@@ -168,6 +198,7 @@ def extract_entries(lines: list[str]) -> list[dict]:
             if key not in seen:
                 seen.add(key)
                 entries.append({"name": name, "country": country})
+    _fill_from_neighbours(entries)
     return entries
 
 
@@ -275,16 +306,18 @@ _PHRASES = [
 _WORDS = {"nacional": "national", "nationale": "national", "nazionale": "national", "unida": "united", "unidas": "united",
           "unie": "united", "unidos": "united", "vereinigte": "united", "serenisima": "serene", "serenissima": "serene",
           "occidental": "western", "ocidental": "western", "occidentale": "western", "oriental": "eastern",
-          "reguliere": "regular", "regolare": "regular"}
+          "reguliere": "regular", "regolare": "regular",
+          "distrito": "district", "republica": "republic", "simbolica": "symbolic", "symbolique": "symbolic",
+          "soberana": "sovereign", "souveraine": "sovereign", "york": "york"}
 _IGNORE = set("of de del do da dos das la las los el the di du des y e and et und van der in en at em no na a al au aux "
               "ancient antient free accepted masons masonic freemasons maconica masonica masonico af am fam aam f m muy "
-              "respetable respeitavel venerable most worshipful right von der die zu alten freien angenommenen maurer".split())
+              "respetable respeitavel venerable most worshipful right von der die zu alten freien angenommenen maurer state estado etat stato provincia province d l".split())
 
 
 def _city_split(name: str) -> tuple[str, str]:
     """"Grand Lodge of Colombia at Barranquilla" -> ("grand lodge of colombia", "barranquilla")."""
-    n = norm(name)
-    m = re.search(r"\(([^)]+)\)\s*$", n) or re.search(r"\s(?:at|en|em|in)\s+([a-z][a-z .'-]+)$", n)
+    n = re.sub(r"\s*[(\[][^)\]]*[)\]]", " ", norm(name)).strip()     # (Legal), [Washington DC]: not part of the name
+    m = re.search(r",?\s(?:at|en|em|in|con sede en|com sede em)\s+([a-z][a-z .'-]+)$", n)
     return (n[:m.start()].strip(), m.group(1).strip()) if m else (n, "")
 
 
@@ -293,24 +326,27 @@ def _country_code(m: re.Match) -> str:
     return f" cc{COUNTRY_NAMES[name].lower()} " if name in COUNTRY_NAMES and name not in STATES else name
 
 
-def canon_tokens(name: str) -> frozenset:
+def canon_tokens(name: str, country: str = "") -> frozenset:
+    """The words that tell a body apart, in one language. The body's own country is left out:
+    "Grande Oriente do Brasil" and "Grand Orient of Brazil" are both {grandorient} within Brazil."""
     n = re.sub(r"[^a-z0-9 ]+", " ", _city_split(name)[0])
     n = _COUNTRY_RE.sub(_country_code, n)          # Brasil / Brazil / Brésil -> ccbr
     for pat, rep in _PHRASES:
         n = re.sub(pat, rep, n)
-    return frozenset(_WORDS.get(w, w) for w in n.split() if w not in _IGNORE)
+    own = f"cc{country.lower()}" if country else ""
+    return frozenset(_WORDS.get(w, w) for w in n.split() if w not in _IGNORE and w != own)
 
 
-def matches_entry(names: list[str], territory: str, entry: str) -> bool:
+def matches_entry(names: list[str], territory: str, entry: str, country: str = "") -> bool:
     """Is the list entry `entry` this body (its names in any language, and its territory/city)?"""
     if any(norm(n) == norm(entry) for n in names):
         return True
-    e_tokens, e_city = canon_tokens(entry), _city_split(entry)[1]
+    e_tokens, e_city = canon_tokens(entry, country), _city_split(entry)[1]
     if not e_tokens:
         return False
     terr = norm(territory or "")
     for n in names:
-        b_tokens, b_city = canon_tokens(n), _city_split(n)[1] or terr
+        b_tokens, b_city = canon_tokens(n, country), _city_split(n)[1] or terr
         if not b_tokens:
             continue
         if e_city:
