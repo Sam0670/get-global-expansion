@@ -456,3 +456,6 @@ Object.assign(I18N.pt, { allInDir: "tudo das listas já está no diretório", pe
 Object.assign(I18N.es, { allInDir: "todo lo de las listas ya está en el directorio", pendingNew: "{n} sugerencia(s) de investigación esperando en Revisión",
   acceptAllNew: "Aceptar las {n} nuevas potencias / organizaciones", acceptAllRec: "Aceptar los {n} cambios de reconocimiento",
   acceptAllHelp: "Las que ya están en el directorio con otro nombre se unen, no se duplican.", acceptAllConfirm: "¿Aceptar {n} sugerencias a la vez?", acceptedN: "{n} sugerencias aceptadas" });
+Object.assign(I18N.en, { jurisdictions: "jurisdictions" });
+Object.assign(I18N.pt, { jurisdictions: "jurisdições" });
+Object.assign(I18N.es, { jurisdictions: "jurisdicciones" });
