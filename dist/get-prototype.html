@@ -543,6 +543,25 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .answers textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: .84rem; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; }
 .panswers td { white-space: pre-wrap; }
 
+/* ---------- assistant (chat) ---------- */
+.chat-fab { position: fixed; right: 18px; bottom: 18px; z-index: 60; border: 0; border-radius: 999px; padding: 11px 18px;
+  background: var(--purple); color: #fff; font: inherit; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.25); cursor: pointer; }
+.chat-panel { position: fixed; right: 18px; bottom: 72px; z-index: 61; width: min(420px, calc(100vw - 24px)); height: min(600px, calc(100vh - 110px));
+  display: flex; flex-direction: column; background: var(--panel); color: inherit; border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.25); overflow: hidden; }
+.chat-panel header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.chat-log { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.chat-log .cq { align-self: flex-end; max-width: 85%; background: var(--purple); color: #fff; padding: 8px 12px; border-radius: 12px 12px 2px 12px; white-space: pre-wrap; }
+.chat-log .ca { align-self: flex-start; max-width: 92%; background: var(--purple-soft); padding: 8px 12px; border-radius: 12px 12px 12px 2px; line-height: 1.45; overflow-wrap: anywhere; }
+.chat-log .ca.err { background: #fdecec; color: #8a1f1f; }
+.chat-log .csrc { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: .82rem; }
+.chat-log .dots::after { content: "…"; animation: chatdots 1.2s steps(4) infinite; display: inline-block; width: 1.2em; overflow: hidden; vertical-align: bottom; }
+@keyframes chatdots { 0% { width: 0 } 100% { width: 1.2em } }
+.chat-form { display: flex; gap: 8px; padding: 10px 14px 4px; border-top: 1px solid var(--line); }
+.chat-form textarea { flex: 1; resize: none; font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+.chat-warn { margin: 0; padding: 0 14px 10px; }
+@media print { #chat { display: none !important; } }
+
 </style>
 </head>
 <body>
@@ -2705,6 +2724,56 @@ Object.assign(I18N.pt, { "ans.yes": "Sim", "ans.no": "Não", "ans.unknown": "Nã
 Object.assign(I18N.es, { "ans.yes": "Sí", "ans.no": "No", "ans.unknown": "No sabemos", importedFrom: "Importado de {name} el {date}",
   obsPlaceholder: "Observaciones, fuentes, contactos…" });
 
+// ---------- assistant (chat) ----------
+Object.assign(I18N.en, {
+  "chat.button": "Ask", "chat.title": "GET assistant", "chat.general": "general", "chat.close": "Close",
+  "chat.intro": "Ask anything about a country, Masonic bodies or youth organizations (e.g. \"What is AJEF in Colombia?\"). The assistant searches the web and shows its sources. Open a country first to include its data from the site.",
+  "chat.introCountry": "Ask about {name}. The assistant sees what the site already has on this country, searches the web and shows its sources.",
+  "chat.placeholder": "Type your question…", "chat.send": "Send", "chat.thinking": "Searching and writing the answer, this can take up to a minute",
+  "chat.sources": "Sources:", "chat.copy": "Copy", "chat.copied": "Copied.", "chat.clear": "Clear", "chat.clearConfirm": "Clear this conversation?",
+  "chat.warn": "Answers come from AI and web search and can be wrong: check the sources before putting anything in a study.",
+  "chat.err.not_configured": "The assistant is not set up yet: an admin needs to add the AI key in Supabase.",
+  "chat.err.not_deployed": "The assistant is not installed yet: an admin needs to create the \"ask\" function in Supabase.",
+  "chat.err.bad_key": "The AI key saved in Supabase was not accepted. An admin needs to check it.",
+  "chat.err.no_credit": "The AI account has no credit left. An admin needs to add credit.",
+  "chat.err.busy": "Too many questions right now. Try again in a minute.",
+  "chat.err.forbidden": "Only team members who are signed in can use the assistant.",
+  "chat.err.refusal": "The assistant could not answer this question.",
+  "chat.err.failed": "Something went wrong. Try again."
+});
+Object.assign(I18N.pt, {
+  "chat.button": "Perguntar", "chat.title": "Assistente do GET", "chat.general": "geral", "chat.close": "Fechar",
+  "chat.intro": "Pergunte o que quiser sobre um país, potências maçônicas ou organizações juvenis (ex.: \"O que é a AJEF na Colômbia?\"). O assistente pesquisa na internet e mostra as fontes. Abra um país antes para incluir os dados dele no site.",
+  "chat.introCountry": "Pergunte sobre {name}. O assistente vê o que o site já tem deste país, pesquisa na internet e mostra as fontes.",
+  "chat.placeholder": "Escreva sua pergunta…", "chat.send": "Enviar", "chat.thinking": "Pesquisando e escrevendo a resposta, pode levar até um minuto",
+  "chat.sources": "Fontes:", "chat.copy": "Copiar", "chat.copied": "Copiado.", "chat.clear": "Limpar", "chat.clearConfirm": "Limpar esta conversa?",
+  "chat.warn": "As respostas vêm de IA e de pesquisa na internet e podem errar: confira as fontes antes de pôr algo num estudo.",
+  "chat.err.not_configured": "O assistente ainda não está configurado: um admin precisa colocar a chave da IA no Supabase.",
+  "chat.err.not_deployed": "O assistente ainda não está instalado: um admin precisa criar a função \"ask\" no Supabase.",
+  "chat.err.bad_key": "A chave da IA salva no Supabase não foi aceita. Um admin precisa conferir.",
+  "chat.err.no_credit": "A conta da IA está sem crédito. Um admin precisa adicionar crédito.",
+  "chat.err.busy": "Muitas perguntas agora. Tente de novo em um minuto.",
+  "chat.err.forbidden": "Só membros da equipe com login podem usar o assistente.",
+  "chat.err.refusal": "O assistente não conseguiu responder esta pergunta.",
+  "chat.err.failed": "Algo deu errado. Tente de novo."
+});
+Object.assign(I18N.es, {
+  "chat.button": "Preguntar", "chat.title": "Asistente del GET", "chat.general": "general", "chat.close": "Cerrar",
+  "chat.intro": "Pregunte lo que quiera sobre un país, potencias masónicas u organizaciones juveniles (ej.: \"¿Qué es AJEF en Colombia?\"). El asistente busca en internet y muestra sus fuentes. Abra primero un país para incluir sus datos del sitio.",
+  "chat.introCountry": "Pregunte sobre {name}. El asistente ve lo que el sitio ya tiene de este país, busca en internet y muestra sus fuentes.",
+  "chat.placeholder": "Escriba su pregunta…", "chat.send": "Enviar", "chat.thinking": "Buscando y escribiendo la respuesta, puede tardar hasta un minuto",
+  "chat.sources": "Fuentes:", "chat.copy": "Copiar", "chat.copied": "Copiado.", "chat.clear": "Borrar", "chat.clearConfirm": "¿Borrar esta conversación?",
+  "chat.warn": "Las respuestas vienen de IA y de búsquedas en internet y pueden equivocarse: revise las fuentes antes de poner algo en un estudio.",
+  "chat.err.not_configured": "El asistente aún no está configurado: un administrador debe agregar la clave de IA en Supabase.",
+  "chat.err.not_deployed": "El asistente aún no está instalado: un administrador debe crear la función \"ask\" en Supabase.",
+  "chat.err.bad_key": "La clave de IA guardada en Supabase no fue aceptada. Un administrador debe revisarla.",
+  "chat.err.no_credit": "La cuenta de IA no tiene crédito. Un administrador debe agregar crédito.",
+  "chat.err.busy": "Demasiadas preguntas ahora. Intente de nuevo en un minuto.",
+  "chat.err.forbidden": "Solo los miembros del equipo con sesión iniciada pueden usar el asistente.",
+  "chat.err.refusal": "El asistente no pudo responder esta pregunta.",
+  "chat.err.failed": "Algo salió mal. Intente de nuevo."
+});
+
 </script>
   <script>
 // Sample data for the prototype, taken from GE_Next_steps.xlsx.
@@ -2805,7 +2874,8 @@ window.createStore = function () {
       createJur: async () => saveAll(), removeJur: async () => saveAll(),
       // Demo mode keeps no files: only the extracted text is used.
       uploadDoc: async () => null, listDocs: async () => [], docUrl: async () => null,
-      pending: () => false
+      pending: () => false,
+      ask: async () => ({ error: "not_configured" })
     };
   }
 
@@ -2956,6 +3026,17 @@ window.createStore = function () {
     saveSource(s) { return run(sb.from("recognition_sources").upsert(pick(s, SOURCE_FIELDS)), "save"); },
     removeSource(id) { return run(sb.from("recognition_sources").delete().eq("id", id), "save"); },
     pending: () => inFlight > 0,
+    // The assistant runs as the Supabase Edge Function "ask" (supabase/functions/ask).
+    async ask(payload) {
+      const { data, error } = await sb.functions.invoke("ask", { body: payload });
+      if (!error) return data;
+      let code = "failed";
+      try { const j = await error.context.json(); code = j.error || code; } catch (_) {
+        if (/Failed to send|NetworkError|not found|404/i.test(String(error.message))) code = "not_deployed";
+      }
+      if (error.context && error.context.status === 404) code = "not_deployed";
+      return { error: code };
+    },
     me: () => me,
 
     // Team (admins only; the database refuses anyone else)
@@ -3769,7 +3850,7 @@ window.GETDocs = (function () {
     const r = currentRoute();
     const main = document.getElementById("main");
     document.body.classList.toggle("readonly", !canEdit());
-    if (screen !== "app") { main.innerHTML = gateView(); main.focus({ preventScroll: true }); return; }
+    if (screen !== "app") { main.innerHTML = gateView(); main.focus({ preventScroll: true }); updateChat(); return; }
     if (r.name === "pipeline") main.innerHTML = pipelineView();
     else if (r.name === "detail" && byId(r.id)) { main.innerHTML = detailView(byId(r.id)); loadDocs(byId(r.id)); }
     else if (r.name === "pre") main.innerHTML = prestudyView(r.iso);
@@ -3780,6 +3861,7 @@ window.GETDocs = (function () {
     else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
     else { main.innerHTML = homeView(); fitHome(); mountGlobe(); }
     main.focus({ preventScroll: true });
+    updateChat();
   }
 
   // ---------- home ----------
@@ -5698,6 +5780,128 @@ window.GETDocs = (function () {
     if (!confirm(t("removeConfirm").replace("{email}", el.dataset.memberRemove))) return;
     try { await store.removeMember(el.dataset.memberRemove); } catch {}
     renderTeam();
+  });
+
+  // ---------- assistant (chat) ----------
+  // A floating panel on every page. Questions go to the Supabase Edge Function "ask" (Claude with web search),
+  // with the current country's data from the site as context. Conversations stay in this browser, per country.
+  const CHAT_KEY = "get-chat";
+  let chatOpen = false, chatBusy = false;
+  const chatLoad = () => { try { return JSON.parse(localStorage.getItem(CHAT_KEY)) || {}; } catch { return {}; } };
+  const chatSave = all => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(all)); } catch {} };
+
+  function chatIso() {
+    const r = currentRoute();
+    if (r.name === "detail" && byId(r.id)) return byId(r.id).iso;
+    if (r.name === "pre") return r.iso;
+    if (r.name === "directory" && r.country) return r.country;
+    return "";
+  }
+
+  // What the site knows about the country, as plain text for the assistant.
+  function chatContext(iso) {
+    if (!iso) return "";
+    const out = [`Country: ${countryName(iso, iso)} (${iso})`];
+    for (const j of state.jur.filter(x => x.iso === iso)) {
+      out.push(`\nJurisdiction "${jurTitle(j)}" · status: ${j.status}${j.stage != null ? ` · stage: ${j.stage}` : ""}`);
+      for (const a of ["profile", ...FEASIBILITY_AREAS, "overall"]) {
+        const f = j.feas && j.feas[a]; if (!f) continue;
+        const ans = (f.answers || []).filter(x => x.a).map(x => `  - ${x.q ? x.q + ": " : ""}${String(x.a).slice(0, 300)}`);
+        const notes = (f.notes || "").trim();
+        if (!ans.length && !notes && !f.r) continue;
+        out.push(`[${I18N.en["area." + a] || a}]${f.r ? ` rating: ${f.r}` : ""}`, ...ans, ...(notes ? [`  Notes: ${notes.slice(0, 1200)}`] : []));
+      }
+    }
+    const bodies = state.dir.filter(b => b.country === iso);
+    if (bodies.length) {
+      out.push("\nDirectory (bodies the team registered):");
+      for (const b of bodies.slice(0, 40)) out.push(`- ${b.name}${b.territory ? ` (${b.territory})` : ""} · ${b.category}${b.type ? "/" + b.type : ""}` +
+        `${b.category === "masonic" ? (isRecognized(b) ? " · recognized" : " · not recognized") : ""}${b.website ? ` · ${b.website}` : ""}${b.leader ? ` · leader: ${typeof b.leader === "string" ? b.leader : JSON.stringify(b.leader)}` : ""}`);
+    }
+    return out.join("\n");
+  }
+
+  function chatFormat(text) {
+    return esc(text)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\n/g, "<br>");
+  }
+
+  function chatHtml() {
+    const iso = chatIso(), key = iso || "general", list = chatLoad()[key] || [];
+    const where = iso ? countryName(iso, iso) : t("chat.general");
+    return `<button class="chat-fab" data-chat-toggle aria-expanded="${chatOpen}">💬 ${esc(t("chat.button"))}</button>
+      ${chatOpen ? `<section class="chat-panel" role="dialog" aria-label="${esc(t("chat.title"))}">
+        <header><div><strong>${esc(t("chat.title"))}</strong><span class="small muted"> · ${esc(where)}</span></div>
+          <div>${list.length ? `<button class="link small" data-chat-clear>${esc(t("chat.clear"))}</button>` : ""}
+          <button class="link" data-chat-toggle aria-label="${esc(t("chat.close"))}">✕</button></div></header>
+        <div class="chat-log" id="chat-log">
+          ${list.length ? "" : `<p class="small muted">${esc(t(iso ? "chat.introCountry" : "chat.intro").replace("{name}", where))}</p>`}
+          ${list.map((m, i) => `<div class="cq">${esc(m.q)}</div>
+            <div class="ca ${m.error ? "err" : ""}">${m.error ? esc(t("chat.err." + m.error) || t("chat.err.failed")) : chatFormat(m.a)}
+              ${(m.sources || []).length ? `<div class="csrc"><span class="small muted">${esc(t("chat.sources"))}</span>${m.sources.map(x =>
+                `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join("")}</div>` : ""}
+              ${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}</div>`).join("")}
+          ${chatBusy ? `<div class="ca muted">${esc(t("chat.thinking"))}<span class="dots"></span></div>` : ""}
+        </div>
+        <form class="chat-form" data-chat-form>
+          <textarea id="chat-q" rows="2" placeholder="${esc(t("chat.placeholder"))}" ${chatBusy ? "disabled" : ""}></textarea>
+          <button class="btn" ${chatBusy ? "disabled" : ""}>${esc(t("chat.send"))}</button>
+        </form>
+        <p class="chat-warn small muted">${esc(t("chat.warn"))}</p>
+      </section>` : ""}`;
+  }
+
+  function updateChat() {
+    let el = document.getElementById("chat");
+    if (!el) { el = document.createElement("div"); el.id = "chat"; document.body.appendChild(el); }
+    const hide = screen !== "app" || currentRoute().name === "print";
+    el.hidden = hide;
+    if (hide) return;
+    const typed = document.getElementById("chat-q"), keep = typed ? typed.value : "";
+    el.innerHTML = chatHtml();
+    const q = document.getElementById("chat-q");
+    if (q) { q.value = keep; if (!chatBusy) q.focus({ preventScroll: true }); }
+    const log = document.getElementById("chat-log"); if (log) log.scrollTop = log.scrollHeight;
+  }
+
+  async function chatAsk(question) {
+    const iso = chatIso(), key = iso || "general";
+    const all = chatLoad(), list = all[key] = all[key] || [];
+    const history = list.filter(m => m.a).slice(-4).map(m => ({ q: m.q, a: m.a }));
+    const entry = { q: question, a: "", sources: [], at: new Date().toISOString() };
+    list.push(entry); if (list.length > 30) list.splice(0, list.length - 30);
+    chatSave(all); chatBusy = true;
+    document.getElementById("chat-q").value = ""; updateChat();
+    let res;
+    try { res = await store.ask({ question, history, context: chatContext(iso), lang }); }
+    catch { res = { error: "failed" }; }
+    if (!res || res.error) entry.error = (res && res.error) || "failed";
+    else { entry.a = res.answer || ""; entry.sources = res.sources || []; }
+    const again = chatLoad(); again[key] = list; chatSave(again);
+    chatBusy = false; updateChat();
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy]");
+    if (!el) return;
+    if (el.hasAttribute("data-chat-toggle")) { chatOpen = !chatOpen; updateChat(); return; }
+    const key = chatIso() || "general", all = chatLoad();
+    if (el.hasAttribute("data-chat-clear")) { if (confirm(t("chat.clearConfirm"))) { delete all[key]; chatSave(all); updateChat(); } return; }
+    const m = (all[key] || [])[+el.dataset.chatCopy];
+    if (m && navigator.clipboard) navigator.clipboard.writeText(m.a + (m.sources || []).map(x => `\n${x.url}`).join("")).then(() => toast(t("chat.copied")));
+  });
+  document.addEventListener("submit", ev => {
+    if (!ev.target.matches || !ev.target.matches("[data-chat-form]")) return;
+    ev.preventDefault();
+    const q = document.getElementById("chat-q").value.trim();
+    if (q && !chatBusy) chatAsk(q);
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.target.id === "chat-q" && ev.key === "Enter" && !ev.shiftKey) {
+      ev.preventDefault(); ev.target.form.requestSubmit();
+    }
   });
 
   // ---------- start ----------

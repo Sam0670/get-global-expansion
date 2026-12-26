@@ -104,3 +104,53 @@ Object.assign(I18N.pt, { "ans.yes": "Sim", "ans.no": "Não", "ans.unknown": "Nã
   obsPlaceholder: "Observações, fontes, contatos…" });
 Object.assign(I18N.es, { "ans.yes": "Sí", "ans.no": "No", "ans.unknown": "No sabemos", importedFrom: "Importado de {name} el {date}",
   obsPlaceholder: "Observaciones, fuentes, contactos…" });
+
+// ---------- assistant (chat) ----------
+Object.assign(I18N.en, {
+  "chat.button": "Ask", "chat.title": "GET assistant", "chat.general": "general", "chat.close": "Close",
+  "chat.intro": "Ask anything about a country, Masonic bodies or youth organizations (e.g. \"What is AJEF in Colombia?\"). The assistant searches the web and shows its sources. Open a country first to include its data from the site.",
+  "chat.introCountry": "Ask about {name}. The assistant sees what the site already has on this country, searches the web and shows its sources.",
+  "chat.placeholder": "Type your question…", "chat.send": "Send", "chat.thinking": "Searching and writing the answer, this can take up to a minute",
+  "chat.sources": "Sources:", "chat.copy": "Copy", "chat.copied": "Copied.", "chat.clear": "Clear", "chat.clearConfirm": "Clear this conversation?",
+  "chat.warn": "Answers come from AI and web search and can be wrong: check the sources before putting anything in a study.",
+  "chat.err.not_configured": "The assistant is not set up yet: an admin needs to add the AI key in Supabase.",
+  "chat.err.not_deployed": "The assistant is not installed yet: an admin needs to create the \"ask\" function in Supabase.",
+  "chat.err.bad_key": "The AI key saved in Supabase was not accepted. An admin needs to check it.",
+  "chat.err.no_credit": "The AI account has no credit left. An admin needs to add credit.",
+  "chat.err.busy": "Too many questions right now. Try again in a minute.",
+  "chat.err.forbidden": "Only team members who are signed in can use the assistant.",
+  "chat.err.refusal": "The assistant could not answer this question.",
+  "chat.err.failed": "Something went wrong. Try again."
+});
+Object.assign(I18N.pt, {
+  "chat.button": "Perguntar", "chat.title": "Assistente do GET", "chat.general": "geral", "chat.close": "Fechar",
+  "chat.intro": "Pergunte o que quiser sobre um país, potências maçônicas ou organizações juvenis (ex.: \"O que é a AJEF na Colômbia?\"). O assistente pesquisa na internet e mostra as fontes. Abra um país antes para incluir os dados dele no site.",
+  "chat.introCountry": "Pergunte sobre {name}. O assistente vê o que o site já tem deste país, pesquisa na internet e mostra as fontes.",
+  "chat.placeholder": "Escreva sua pergunta…", "chat.send": "Enviar", "chat.thinking": "Pesquisando e escrevendo a resposta, pode levar até um minuto",
+  "chat.sources": "Fontes:", "chat.copy": "Copiar", "chat.copied": "Copiado.", "chat.clear": "Limpar", "chat.clearConfirm": "Limpar esta conversa?",
+  "chat.warn": "As respostas vêm de IA e de pesquisa na internet e podem errar: confira as fontes antes de pôr algo num estudo.",
+  "chat.err.not_configured": "O assistente ainda não está configurado: um admin precisa colocar a chave da IA no Supabase.",
+  "chat.err.not_deployed": "O assistente ainda não está instalado: um admin precisa criar a função \"ask\" no Supabase.",
+  "chat.err.bad_key": "A chave da IA salva no Supabase não foi aceita. Um admin precisa conferir.",
+  "chat.err.no_credit": "A conta da IA está sem crédito. Um admin precisa adicionar crédito.",
+  "chat.err.busy": "Muitas perguntas agora. Tente de novo em um minuto.",
+  "chat.err.forbidden": "Só membros da equipe com login podem usar o assistente.",
+  "chat.err.refusal": "O assistente não conseguiu responder esta pergunta.",
+  "chat.err.failed": "Algo deu errado. Tente de novo."
+});
+Object.assign(I18N.es, {
+  "chat.button": "Preguntar", "chat.title": "Asistente del GET", "chat.general": "general", "chat.close": "Cerrar",
+  "chat.intro": "Pregunte lo que quiera sobre un país, potencias masónicas u organizaciones juveniles (ej.: \"¿Qué es AJEF en Colombia?\"). El asistente busca en internet y muestra sus fuentes. Abra primero un país para incluir sus datos del sitio.",
+  "chat.introCountry": "Pregunte sobre {name}. El asistente ve lo que el sitio ya tiene de este país, busca en internet y muestra sus fuentes.",
+  "chat.placeholder": "Escriba su pregunta…", "chat.send": "Enviar", "chat.thinking": "Buscando y escribiendo la respuesta, puede tardar hasta un minuto",
+  "chat.sources": "Fuentes:", "chat.copy": "Copiar", "chat.copied": "Copiado.", "chat.clear": "Borrar", "chat.clearConfirm": "¿Borrar esta conversación?",
+  "chat.warn": "Las respuestas vienen de IA y de búsquedas en internet y pueden equivocarse: revise las fuentes antes de poner algo en un estudio.",
+  "chat.err.not_configured": "El asistente aún no está configurado: un administrador debe agregar la clave de IA en Supabase.",
+  "chat.err.not_deployed": "El asistente aún no está instalado: un administrador debe crear la función \"ask\" en Supabase.",
+  "chat.err.bad_key": "La clave de IA guardada en Supabase no fue aceptada. Un administrador debe revisarla.",
+  "chat.err.no_credit": "La cuenta de IA no tiene crédito. Un administrador debe agregar crédito.",
+  "chat.err.busy": "Demasiadas preguntas ahora. Intente de nuevo en un minuto.",
+  "chat.err.forbidden": "Solo los miembros del equipo con sesión iniciada pueden usar el asistente.",
+  "chat.err.refusal": "El asistente no pudo responder esta pregunta.",
+  "chat.err.failed": "Algo salió mal. Intente de nuevo."
+});

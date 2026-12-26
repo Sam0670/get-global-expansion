@@ -233,7 +233,7 @@
     const r = currentRoute();
     const main = document.getElementById("main");
     document.body.classList.toggle("readonly", !canEdit());
-    if (screen !== "app") { main.innerHTML = gateView(); main.focus({ preventScroll: true }); return; }
+    if (screen !== "app") { main.innerHTML = gateView(); main.focus({ preventScroll: true }); updateChat(); return; }
     if (r.name === "pipeline") main.innerHTML = pipelineView();
     else if (r.name === "detail" && byId(r.id)) { main.innerHTML = detailView(byId(r.id)); loadDocs(byId(r.id)); }
     else if (r.name === "pre") main.innerHTML = prestudyView(r.iso);
@@ -244,6 +244,7 @@
     else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
     else { main.innerHTML = homeView(); fitHome(); mountGlobe(); }
     main.focus({ preventScroll: true });
+    updateChat();
   }
 
   // ---------- home ----------
@@ -2162,6 +2163,128 @@
     if (!confirm(t("removeConfirm").replace("{email}", el.dataset.memberRemove))) return;
     try { await store.removeMember(el.dataset.memberRemove); } catch {}
     renderTeam();
+  });
+
+  // ---------- assistant (chat) ----------
+  // A floating panel on every page. Questions go to the Supabase Edge Function "ask" (Claude with web search),
+  // with the current country's data from the site as context. Conversations stay in this browser, per country.
+  const CHAT_KEY = "get-chat";
+  let chatOpen = false, chatBusy = false;
+  const chatLoad = () => { try { return JSON.parse(localStorage.getItem(CHAT_KEY)) || {}; } catch { return {}; } };
+  const chatSave = all => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(all)); } catch {} };
+
+  function chatIso() {
+    const r = currentRoute();
+    if (r.name === "detail" && byId(r.id)) return byId(r.id).iso;
+    if (r.name === "pre") return r.iso;
+    if (r.name === "directory" && r.country) return r.country;
+    return "";
+  }
+
+  // What the site knows about the country, as plain text for the assistant.
+  function chatContext(iso) {
+    if (!iso) return "";
+    const out = [`Country: ${countryName(iso, iso)} (${iso})`];
+    for (const j of state.jur.filter(x => x.iso === iso)) {
+      out.push(`\nJurisdiction "${jurTitle(j)}" · status: ${j.status}${j.stage != null ? ` · stage: ${j.stage}` : ""}`);
+      for (const a of ["profile", ...FEASIBILITY_AREAS, "overall"]) {
+        const f = j.feas && j.feas[a]; if (!f) continue;
+        const ans = (f.answers || []).filter(x => x.a).map(x => `  - ${x.q ? x.q + ": " : ""}${String(x.a).slice(0, 300)}`);
+        const notes = (f.notes || "").trim();
+        if (!ans.length && !notes && !f.r) continue;
+        out.push(`[${I18N.en["area." + a] || a}]${f.r ? ` rating: ${f.r}` : ""}`, ...ans, ...(notes ? [`  Notes: ${notes.slice(0, 1200)}`] : []));
+      }
+    }
+    const bodies = state.dir.filter(b => b.country === iso);
+    if (bodies.length) {
+      out.push("\nDirectory (bodies the team registered):");
+      for (const b of bodies.slice(0, 40)) out.push(`- ${b.name}${b.territory ? ` (${b.territory})` : ""} · ${b.category}${b.type ? "/" + b.type : ""}` +
+        `${b.category === "masonic" ? (isRecognized(b) ? " · recognized" : " · not recognized") : ""}${b.website ? ` · ${b.website}` : ""}${b.leader ? ` · leader: ${typeof b.leader === "string" ? b.leader : JSON.stringify(b.leader)}` : ""}`);
+    }
+    return out.join("\n");
+  }
+
+  function chatFormat(text) {
+    return esc(text)
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/(https?:\/\/[^\s<)]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\n/g, "<br>");
+  }
+
+  function chatHtml() {
+    const iso = chatIso(), key = iso || "general", list = chatLoad()[key] || [];
+    const where = iso ? countryName(iso, iso) : t("chat.general");
+    return `<button class="chat-fab" data-chat-toggle aria-expanded="${chatOpen}">💬 ${esc(t("chat.button"))}</button>
+      ${chatOpen ? `<section class="chat-panel" role="dialog" aria-label="${esc(t("chat.title"))}">
+        <header><div><strong>${esc(t("chat.title"))}</strong><span class="small muted"> · ${esc(where)}</span></div>
+          <div>${list.length ? `<button class="link small" data-chat-clear>${esc(t("chat.clear"))}</button>` : ""}
+          <button class="link" data-chat-toggle aria-label="${esc(t("chat.close"))}">✕</button></div></header>
+        <div class="chat-log" id="chat-log">
+          ${list.length ? "" : `<p class="small muted">${esc(t(iso ? "chat.introCountry" : "chat.intro").replace("{name}", where))}</p>`}
+          ${list.map((m, i) => `<div class="cq">${esc(m.q)}</div>
+            <div class="ca ${m.error ? "err" : ""}">${m.error ? esc(t("chat.err." + m.error) || t("chat.err.failed")) : chatFormat(m.a)}
+              ${(m.sources || []).length ? `<div class="csrc"><span class="small muted">${esc(t("chat.sources"))}</span>${m.sources.map(x =>
+                `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join("")}</div>` : ""}
+              ${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}</div>`).join("")}
+          ${chatBusy ? `<div class="ca muted">${esc(t("chat.thinking"))}<span class="dots"></span></div>` : ""}
+        </div>
+        <form class="chat-form" data-chat-form>
+          <textarea id="chat-q" rows="2" placeholder="${esc(t("chat.placeholder"))}" ${chatBusy ? "disabled" : ""}></textarea>
+          <button class="btn" ${chatBusy ? "disabled" : ""}>${esc(t("chat.send"))}</button>
+        </form>
+        <p class="chat-warn small muted">${esc(t("chat.warn"))}</p>
+      </section>` : ""}`;
+  }
+
+  function updateChat() {
+    let el = document.getElementById("chat");
+    if (!el) { el = document.createElement("div"); el.id = "chat"; document.body.appendChild(el); }
+    const hide = screen !== "app" || currentRoute().name === "print";
+    el.hidden = hide;
+    if (hide) return;
+    const typed = document.getElementById("chat-q"), keep = typed ? typed.value : "";
+    el.innerHTML = chatHtml();
+    const q = document.getElementById("chat-q");
+    if (q) { q.value = keep; if (!chatBusy) q.focus({ preventScroll: true }); }
+    const log = document.getElementById("chat-log"); if (log) log.scrollTop = log.scrollHeight;
+  }
+
+  async function chatAsk(question) {
+    const iso = chatIso(), key = iso || "general";
+    const all = chatLoad(), list = all[key] = all[key] || [];
+    const history = list.filter(m => m.a).slice(-4).map(m => ({ q: m.q, a: m.a }));
+    const entry = { q: question, a: "", sources: [], at: new Date().toISOString() };
+    list.push(entry); if (list.length > 30) list.splice(0, list.length - 30);
+    chatSave(all); chatBusy = true;
+    document.getElementById("chat-q").value = ""; updateChat();
+    let res;
+    try { res = await store.ask({ question, history, context: chatContext(iso), lang }); }
+    catch { res = { error: "failed" }; }
+    if (!res || res.error) entry.error = (res && res.error) || "failed";
+    else { entry.a = res.answer || ""; entry.sources = res.sources || []; }
+    const again = chatLoad(); again[key] = list; chatSave(again);
+    chatBusy = false; updateChat();
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy]");
+    if (!el) return;
+    if (el.hasAttribute("data-chat-toggle")) { chatOpen = !chatOpen; updateChat(); return; }
+    const key = chatIso() || "general", all = chatLoad();
+    if (el.hasAttribute("data-chat-clear")) { if (confirm(t("chat.clearConfirm"))) { delete all[key]; chatSave(all); updateChat(); } return; }
+    const m = (all[key] || [])[+el.dataset.chatCopy];
+    if (m && navigator.clipboard) navigator.clipboard.writeText(m.a + (m.sources || []).map(x => `\n${x.url}`).join("")).then(() => toast(t("chat.copied")));
+  });
+  document.addEventListener("submit", ev => {
+    if (!ev.target.matches || !ev.target.matches("[data-chat-form]")) return;
+    ev.preventDefault();
+    const q = document.getElementById("chat-q").value.trim();
+    if (q && !chatBusy) chatAsk(q);
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.target.id === "chat-q" && ev.key === "Enter" && !ev.shiftKey) {
+      ev.preventDefault(); ev.target.form.requestSubmit();
+    }
   });
 
   // ---------- start ----------

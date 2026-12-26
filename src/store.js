@@ -33,7 +33,8 @@ window.createStore = function () {
       createJur: async () => saveAll(), removeJur: async () => saveAll(),
       // Demo mode keeps no files: only the extracted text is used.
       uploadDoc: async () => null, listDocs: async () => [], docUrl: async () => null,
-      pending: () => false
+      pending: () => false,
+      ask: async () => ({ error: "not_configured" })
     };
   }
 
@@ -184,6 +185,17 @@ window.createStore = function () {
     saveSource(s) { return run(sb.from("recognition_sources").upsert(pick(s, SOURCE_FIELDS)), "save"); },
     removeSource(id) { return run(sb.from("recognition_sources").delete().eq("id", id), "save"); },
     pending: () => inFlight > 0,
+    // The assistant runs as the Supabase Edge Function "ask" (supabase/functions/ask).
+    async ask(payload) {
+      const { data, error } = await sb.functions.invoke("ask", { body: payload });
+      if (!error) return data;
+      let code = "failed";
+      try { const j = await error.context.json(); code = j.error || code; } catch (_) {
+        if (/Failed to send|NetworkError|not found|404/i.test(String(error.message))) code = "not_deployed";
+      }
+      if (error.context && error.context.status === 404) code = "not_deployed";
+      return { error: code };
+    },
     me: () => me,
 
     // Team (admins only; the database refuses anyone else)
