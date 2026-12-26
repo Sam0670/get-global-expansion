@@ -646,12 +646,72 @@
     const [s, l] = x.length <= y.length ? [x, y] : [y, x];
     return s.length >= 15 && l.includes(s);
   }
+  // Names of the same body in different languages and with a city: "Gran Logia Nacional de Colombia"
+  // (Barranquilla) = "Grand Lodge of Colombia at Barranquilla". Mirrors robot/recognition.py matches_entry.
+  const nnorm = x => norm(x).replace(/ß/g, "ss").replace(/[’'`´]/g, "'").replace(/\s+/g, " ");
+  const NAME_PHRASES = [
+    [/\b(gran(de)?s? (logias?|lojas?|loges?|loggia|loggie)|grand (lodges?|loges?)|gross(e)? ?logen?|groot ?loge|velika loza|wielka loza|marea loja)\b/g, " grandlodge "],
+    [/\b(gran(de)? oriente|grand orient|groot oosten|grande orient)\b/g, " grandorient "]];
+  const NAME_WORDS = { nacional: "national", nationale: "national", nazionale: "national", unida: "united", unidas: "united",
+    unie: "united", unidos: "united", vereinigte: "united", serenisima: "serene", serenissima: "serene", occidental: "western",
+    ocidental: "western", occidentale: "western", oriental: "eastern", reguliere: "regular", regolare: "regular" };
+  const NAME_IGNORE = new Set(("of de del do da dos das la las los el the di du des y e and et und van der in en at em no na a al au aux " +
+    "ancient antient free accepted masons masonic freemasons maconica masonica masonico af am fam aam f m muy " +
+    "respetable respeitavel venerable most worshipful right von der die zu alten freien angenommenen maurer").split(" "));
+  let countryRe = null; const countryOfName = {};
+  function countryPattern() {
+    if (countryRe) return countryRe;
+    for (const l of ["en", "pt", "es", "fr", "de", "it", "nl"]) {
+      let dn; try { dn = new Intl.DisplayNames([l], { type: "region", fallback: "none" }); } catch { continue; }
+      for (const c of allCountryCodes()) { const n = dn.of(c); if (n && n.length > 3) countryOfName[nnorm(n).replace(/[^a-z0-9 ]+/g, " ").trim()] = c; }
+    }
+    const names = Object.keys(countryOfName).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    countryRe = new RegExp(`(?<![\\w-])(${names.join("|")})(?![\\w-])`, "g");
+    return countryRe;
+  }
+  function citySplit(name) {
+    const n = nnorm(name);
+    const m = n.match(/\(([^)]+)\)\s*$/) || n.match(/\s(?:at|en|em|in)\s+([a-z][a-z .'-]+)$/);
+    return m ? [n.slice(0, m.index).trim(), m[1].trim()] : [n, ""];
+  }
+  function canonTokens(name) {
+    let n = citySplit(name)[0].replace(/[^a-z0-9 ]+/g, " ");
+    n = n.replace(countryPattern(), x => ` cc${countryOfName[x].toLowerCase()} `);
+    for (const [re, r] of NAME_PHRASES) n = n.replace(re, r);
+    return new Set(n.split(/\s+/).filter(w => w && !NAME_IGNORE.has(w)).map(w => NAME_WORDS[w] || w));
+  }
+  const subset = (a, b) => [...a].every(x => b.has(x));
+  function matchesEntry(names, territory, entry) {
+    if (names.some(n => nnorm(n) === nnorm(entry))) return true;
+    const eTok = canonTokens(entry), eCity = citySplit(entry)[1];
+    if (!eTok.size) return false;
+    const terr = nnorm(territory || "");
+    for (const n of names) {
+      const bTok = canonTokens(n), bCity = citySplit(n)[1] || terr;
+      if (!bTok.size) continue;
+      if (eCity) {
+        if (!bCity.includes(eCity) && !names.map(nnorm).join(" ").includes(eCity)) continue;
+        if (subset(eTok, bTok) || subset(bTok, eTok)) return true;
+      } else if (eTok.size === bTok.size && subset(eTok, bTok)) return true;
+    }
+    return false;
+  }
+  const bodyMatches = (b, entryName) => matchesEntry(bodyNames(b), b.territory, entryName);
+  // Two bodies of the directory that are the same one (added twice, under two names).
+  // Bodies of two different cities are never the same one.
+  const cityOf = x => { const c = nnorm(x.territory || "") || bodyNames(x).map(n => citySplit(n)[1]).find(Boolean) || "";
+    return /^(national|nacional|nationale|nazionale)$/.test(c) ? "" : c; };
+  const sameAs = (a, b) => a !== b && a.country === b.country && a.category === b.category
+    && !(cityOf(a) && cityOf(b) && !cityOf(a).includes(cityOf(b)) && !cityOf(b).includes(cityOf(a)))
+    && (bodyNames(b).some(n => bodyMatches(a, n)) || bodyNames(a).some(n => bodyMatches(b, n)));
+  const duplicatesOf = b => state.dir.filter(x => sameAs(b, x));
+
   const entriesOf = sid => (state.entries || []).filter(e => e.source_id === sid);
   const bodyNames = b => [b.name, ...(b.aliases || [])];
   // Lists the robot has mapped decide by themselves; the others use what a person recorded.
   function recStatus(b, s) {
     const es = entriesOf(s.id);
-    if (es.length) return es.some(e => (e.country === b.country || !e.country) && bodyNames(b).some(n => sameBody(n, e.name))) ? "listed" : "not_listed";
+    if (es.length) return es.some(e => (e.country === b.country || !e.country) && bodyMatches(b, e.name)) ? "listed" : "not_listed";
     return ((b.recognition || {})[s.id] || {}).status || "unknown";
   }
   const isRecognized = b => sourcesFor(b.country).some(s => recStatus(b, s) === "listed");
@@ -802,8 +862,35 @@
         <span class="muted small">${b.verified && b.verified.date ? `${esc(t("verifiedOn"))} ${esc(fmtDate(b.verified.date))}` : esc(t("neverVerified"))}</span>
       </div>
       ${pend ? `<a class="pend" href="#/review">${pend} ${esc(t("pendingReviews"))} →</a>` : ""}
+      ${duplicatesOf(b).map(d => `<div class="dupwarn">⚠ ${esc(t("dupWarn"))} <a href="#b-${esc(d.id)}">${esc(d.name)}</a>${d.territory ? ` (${esc(d.territory)})` : ""}.
+        ${canEdit() ? `<button class="btn ghost small" data-merge="${esc(b.id)}" data-merge-from="${esc(d.id)}">${esc(t("dupMerge"))}</button>` : ""}</div>`).join("")}
     </article>`;
   }
+
+  // Two cards that are the same body: keep this one, take the other's names and any field this one lacks.
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-merge]");
+    if (!el || !canEdit()) return;
+    const keep = bodyById(el.dataset.merge), drop = bodyById(el.dataset.mergeFrom);
+    if (!keep || !drop) return;
+    if (!confirm(t("dupConfirm").replace("{keep}", keep.name).replace("{drop}", drop.name))) return;
+    const names = new Set(bodyNames(keep).map(nnorm));
+    keep.aliases = [...(keep.aliases || [])];
+    for (const n of bodyNames(drop)) if (!names.has(nnorm(n))) { keep.aliases.push(n); names.add(nnorm(n)); }
+    if (!keep.territory || keep.territory === t("national")) keep.territory = drop.territory || keep.territory;
+    for (const f of ["website", "watch_url"]) if (!keep[f]) keep[f] = drop[f] || "";
+    for (const f of ["leader", "contact"]) {
+      keep[f] = { ...(keep[f] || {}) };
+      for (const [k, v] of Object.entries(drop[f] || {})) if (v && !keep[f][k]) keep[f][k] = v;
+    }
+    keep.recognition = { ...(drop.recognition || {}), ...(keep.recognition || {}) };
+    keep.verified = { date: today(), by: (store.me && store.me()) || "GET" };
+    state.dir = state.dir.filter(x => x !== drop);
+    state.queue = state.queue.filter(i => i.body_id !== drop.id || i.kind === "new_body");
+    store.saveBody(keep);
+    store.removeBody(drop.id);
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
 
   function directoryView(r) {
     if (r.tab === "sources") return sourcesView();
@@ -858,7 +945,7 @@
         : !sourcesFor(iso).some(src => entriesOf(src.id).length) ? `<p class="small muted">⏳ ${esc(t("listsWaiting"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></p>`
         : !rows.length ? `<p class="small muted">${esc(t("listsNone"))}</p>`
         : `<ul class="lrows">${rows.map(row => {
-            const inDir = mine.find(b => bodyNames(b).some(n => sameBody(n, row.name)));
+            const inDir = mine.find(b => bodyMatches(b, row.name));
             return `<li><span><strong>${esc(row.name)}</strong>
               ${row.sources.map(s => `<a class="rec rec-listed" href="${esc(s.found_url || s.url || s.site)}" target="_blank" rel="noopener" title="${esc(s.name)}">✓ ${esc(s.id)}</a>`).join("")}</span>
               ${inDir ? `<a class="small" href="#b-${esc(inDir.id)}">${esc(t("listsInDir"))}</a>`
@@ -1100,7 +1187,7 @@
     const nb = i.payload || {};
     const L = nb.leader || {};
     const resolved = i.status !== "pending";
-    const dup = state.dir.find(b => b.country === nb.country && sameBody(b.name, nb.name || ""));
+    const dup = state.dir.find(b => b.country === nb.country && (bodyMatches(b, nb.name || "") || (nb.aliases || []).some(a => bodyMatches(b, a))));
     return `
     <article class="ritem ${resolved ? "done" : ""} rk-new_body" data-item="${esc(i.id)}">
       <header>
