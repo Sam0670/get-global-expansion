@@ -266,6 +266,64 @@ def same_body(a: str, b: str) -> bool:
     return len(short) >= 15 and short in long_
 
 
+# Names of the same body in different languages: "Gran Logia de Colombia" = "Grand Lodge of Colombia".
+# Mirrored in src/app.js (canonTokens / matchesEntry): keep the two in step.
+_PHRASES = [
+    (r"\b(gran(de)?s? (logias?|lojas?|loges?|loggia|loggie)|grand (lodges?|loges?)|gross(e)? ?logen?|groot ?loge|velika loza|wielka loza|marea loja)\b", " grandlodge "),
+    (r"\b(gran(de)? oriente|grand orient|groot oosten|grande orient)\b", " grandorient "),
+]
+_WORDS = {"nacional": "national", "nationale": "national", "nazionale": "national", "unida": "united", "unidas": "united",
+          "unie": "united", "unidos": "united", "vereinigte": "united", "serenisima": "serene", "serenissima": "serene",
+          "occidental": "western", "ocidental": "western", "occidentale": "western", "oriental": "eastern",
+          "reguliere": "regular", "regolare": "regular"}
+_IGNORE = set("of de del do da dos das la las los el the di du des y e and et und van der in en at em no na a al au aux "
+              "ancient antient free accepted masons masonic freemasons maconica masonica masonico af am fam aam f m muy "
+              "respetable respeitavel venerable most worshipful right von der die zu alten freien angenommenen maurer".split())
+
+
+def _city_split(name: str) -> tuple[str, str]:
+    """"Grand Lodge of Colombia at Barranquilla" -> ("grand lodge of colombia", "barranquilla")."""
+    n = norm(name)
+    m = re.search(r"\(([^)]+)\)\s*$", n) or re.search(r"\s(?:at|en|em|in)\s+([a-z][a-z .'-]+)$", n)
+    return (n[:m.start()].strip(), m.group(1).strip()) if m else (n, "")
+
+
+def _country_code(m: re.Match) -> str:
+    name = m.group(1)
+    return f" cc{COUNTRY_NAMES[name].lower()} " if name in COUNTRY_NAMES and name not in STATES else name
+
+
+def canon_tokens(name: str) -> frozenset:
+    n = re.sub(r"[^a-z0-9 ]+", " ", _city_split(name)[0])
+    n = _COUNTRY_RE.sub(_country_code, n)          # Brasil / Brazil / Brésil -> ccbr
+    for pat, rep in _PHRASES:
+        n = re.sub(pat, rep, n)
+    return frozenset(_WORDS.get(w, w) for w in n.split() if w not in _IGNORE)
+
+
+def matches_entry(names: list[str], territory: str, entry: str) -> bool:
+    """Is the list entry `entry` this body (its names in any language, and its territory/city)?"""
+    if any(norm(n) == norm(entry) for n in names):
+        return True
+    e_tokens, e_city = canon_tokens(entry), _city_split(entry)[1]
+    if not e_tokens:
+        return False
+    terr = norm(territory or "")
+    for n in names:
+        b_tokens, b_city = canon_tokens(n), _city_split(n)[1] or terr
+        if not b_tokens:
+            continue
+        if e_city:
+            # the list names a city: the body must be the one of that city
+            if e_city not in b_city and e_city not in " ".join(norm(x) for x in names):
+                continue
+            if e_tokens <= b_tokens or b_tokens <= e_tokens:
+                return True
+        elif e_tokens == b_tokens:
+            return True
+    return False
+
+
 # ---------------------------------------------------------------- para-masonic organizations
 # For an international organization (DeMolay, Rainbow, Job's Daughters ...) the robot maps the
 # countries where it works, from the page that lists its locations / jurisdictions, and the name

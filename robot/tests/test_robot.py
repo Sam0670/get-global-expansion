@@ -434,3 +434,23 @@ def test_prestudy_places_get_area_searches_and_drafts_are_synced(data_dir, tmp_p
     areas = {i["payload"]["area"] for i in r.added if i["kind"] == "web_lead"}
     assert areas == {"masonic", "legal", "ypp", "insurance", "sourcing"}
     assert saved and saved[0]["iso"] == "PY" and saved[0]["areas"]["legal"]["text"] == "t"
+
+
+
+def test_name_matching_across_languages():
+    """A list in English must find a body recorded under its own-language name (and city)."""
+    from recognition import matches_entry as m
+    yes = [(["Gran Logia Nacional de Colombia"], "Barranquilla", "Grand Lodge of Colombia at Barranquilla"),
+           (["Gran Logia de Colombia"], "Bogotá", "Grand Lodge of Colombia at Bogota"),
+           (["Grande Oriente do Brasil"], "", "Grand Orient of Brazil"),
+           (["Gran Logia del Ecuador"], "", "Grand Lodge of Ecuador"),
+           (["Grand Lodge of Scotland"], "", "Grand Lodge of Antient Free and Accepted Masons of Scotland"),
+           (["Vereinigte Großlogen von Deutschland"], "", "United Grand Lodges of Germany")]
+    no = [(["Gran Logia de Colombia"], "Bogotá", "Grand Lodge of Colombia at Barranquilla"),
+          (["Serenísima Gran Logia Nacional de Colombia"], "Cartagena", "Grand Lodge of Colombia at Barranquilla"),
+          (["Grand Lodge of Greece"], "", "National Grand Lodge of Greece"),
+          (["Grande Loja Maçônica do Estado de São Paulo"], "São Paulo", "Grand Lodge of Brazil")]
+    for names, terr, entry in yes:
+        assert m(names, terr, entry), (names, entry)
+    for names, terr, entry in no:
+        assert not m(names, terr, entry), (names, entry)
