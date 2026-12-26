@@ -517,6 +517,89 @@ window.CANDIDATES = {
         "contact": {},
         "note": "Youth body created by the Grande Oriente do Brasil (GOB) on 15 April 1983, per GOB newsletter no. 177 (2023). Brazil only; no APJ website of its own was found, so contact goes through GOB's Secretaria Geral de Entidades Paramaçônicas. National leader not found."
       }
+    },
+    {
+      "id": "research-20261226-01",
+      "created": "2026-12-26",
+      "source": "research",
+      "evidence_url": "https://beademolay.org/find-a-jurisdiction/independent-supreme-councils/",
+      "evidence_quote": "The Supreme Council of the Order of DeMolay for the Federative Republic of Brazil (SCODRFB) www.DeMolayBrasil.org.br",
+      "body": {
+        "name": "Supremo Conselho da Ordem DeMolay para a República Federativa do Brasil",
+        "country": "BR",
+        "category": "paramasonic",
+        "type": "demolay",
+        "aliases": [
+          "SCODRFB",
+          "DeMolay Brasil",
+          "Supreme Council of the Order of DeMolay for the Federative Republic of Brazil"
+        ],
+        "territory": "",
+        "website": "https://www.demolaybrasil.org.br",
+        "leader": {},
+        "contact": {},
+        "note": "Listed by DeMolay International among the independent Supreme Councils (Brazil runs its own Supreme Council, in amity with DeMolay International). Website from that list; not opened by the robot."
+      }
+    },
+    {
+      "id": "research-20261226-02",
+      "created": "2026-12-26",
+      "source": "research",
+      "evidence_url": "https://www.al.sp.gov.br/alesp/sessao-plenaria/?id=13184",
+      "evidence_quote": "",
+      "body": {
+        "name": "International Order of the Rainbow for Girls · Brazil",
+        "country": "BR",
+        "category": "paramasonic",
+        "type": "rainbow",
+        "aliases": [
+          "Ordem Internacional do Arco-Íris para Meninas",
+          "Arco-Íris"
+        ],
+        "territory": "",
+        "website": "",
+        "leader": {},
+        "contact": {},
+        "note": "São Paulo state assembly held a solemn session (2018) for the Day of the Rainbow Girls, honouring the Assemblies of the International Order of the Rainbow for Girls. Wikipedia also lists assemblies in Paraná, São Paulo, Distrito Federal, Minas Gerais, Mato Grosso do Sul, Tocantins and Pará. No official Brazilian website found: confirm with Rainbow (Supreme Deputy for Brazil)."
+      }
+    },
+    {
+      "id": "research-20261226-03",
+      "created": "2026-12-26",
+      "source": "research",
+      "evidence_url": "https://demolay.ph/?p=4672",
+      "evidence_quote": "",
+      "body": {
+        "name": "DeMolay Philippines",
+        "country": "PH",
+        "category": "paramasonic",
+        "type": "demolay",
+        "aliases": [],
+        "territory": "",
+        "website": "https://demolay.ph",
+        "leader": {},
+        "contact": {},
+        "note": "Website of DeMolay in the Philippines. Confirm the name of the national body (Executive Officer / jurisdiction) on the site."
+      }
+    },
+    {
+      "id": "research-20261226-04",
+      "created": "2026-12-26",
+      "source": "research",
+      "evidence_url": "https://demolay.ph/?p=2953",
+      "evidence_quote": "19th Grand Session of the Grand Assembly of the Philippines, International Order of the Rainbow for Girls (May 31 – June 2, 2018)",
+      "body": {
+        "name": "International Order of the Rainbow for Girls · Grand Assembly of the Philippines",
+        "country": "PH",
+        "category": "paramasonic",
+        "type": "rainbow",
+        "aliases": [],
+        "territory": "",
+        "website": "",
+        "leader": {},
+        "contact": {},
+        "note": "Reported by DeMolay Philippines, not by Rainbow itself. Perla Assembly No. 1 is said to host the Grand Assembly. Confirm with Rainbow."
+      }
     }
   ]
 }
