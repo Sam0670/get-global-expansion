@@ -242,40 +242,46 @@ window.GETDocs = (function () {
   const SCALE_Q = /level|rating|capacity|n[ií]vel|avalia|calificaci|score/i;
   // "Describe ...:" / "List ...:" open a free answer: the lines under it are observations, not questions.
   const LIST_Q = /^(if yes, )?(describe|list|explain|descreva|liste|explique|describa|enumere)\b/i;
+  // Only what follows "Comments:" is an observation. A "Describe …:" / "List …:" question keeps the lines under it
+  // as its (long) answer; any other free text with no question above it is an observation too.
   function parseAnswers(text, skip) {
     const answers = [], notes = [];
-    let header = null, headerUsed = false, inComments = false, listing = false;
-    const note = l => {
-      if (header && !headerUsed && !inComments) { notes.push(header + ":"); headerUsed = true; }
-      notes.push(l);
-    };
+    let header = null, cur = null, inComments = false;
+    const reset = () => { header = null; cur = null; inComments = false; };
+    const addTo = (x, l) => { x.a = x.a ? `${x.a}\n${l}` : l; if (!answers.includes(x)) answers.push(x); };
     for (const raw of text.split("\n")) {
       const l = raw.trim();
       if (!l || (skip && skip.test(l))) continue;
-      if (/^section\s+\d+\s*[—–-]/i.test(l) || /^\(\s*1\s*[–-]/.test(l) || /_{3,}/.test(l)) continue;
+      if (/^section\s+\d+\s*[—–-]/i.test(l)) { reset(); continue; }
+      if (/^\(\s*1\s*[–-]/.test(l) || /_{3,}/.test(l) || /^\s*☐/.test(l)) continue;
       let m = l.match(/^(.*?[?:])\s*(yes|no|unknown|sim|n[ãa]o|s[ií]|desconhecido|desconocido|n\/a)\.?\s*$/i)
            || l.match(/^(.*\?.*?)\s+(yes|no|unknown|sim|n[ãa]o|s[ií]|desconhecido|desconocido)\.?\s*$/i);   // "…? (e.g. …) Yes"
       if (m && m[1].length > 3) {
         const q = m[1].replace(/:$/, "").trim(), v = YESNO[m[2].toLowerCase()] || "unknown";
         answers.push(SCALE_Q.test(q) ? { q, a: "", kind: "scale" } : { q, a: v, kind: "yesno" });
-        header = null; inComments = false; listing = false; continue;
+        reset(); continue;
       }
       m = l.match(/^(.{3,120}?):\s*([1-5])\s*$/);
-      if (m && SCALE_Q.test(m[1])) { answers.push({ q: m[1].trim(), a: m[2], kind: "scale" }); header = null; inComments = false; listing = false; continue; }
+      if (m && SCALE_Q.test(m[1])) { answers.push({ q: m[1].trim(), a: m[2], kind: "scale" }); reset(); continue; }
       m = l.match(/^(?:x|☒|✓|✔|\[x\])\s+(.+)$/i);
-      if (m) { answers.push({ q: header || "", a: m[1].trim(), kind: "check" }); continue; }
+      if (m && !inComments) { answers.push({ q: header || "", a: m[1].trim(), kind: "check" }); cur = null; continue; }
+      if (inComments) { notes.push(l); continue; }
       m = l.match(/^([^:]{2,90}):\s*(.*)$/);
-      if (m && !/^https?$/i.test(m[1])) {
+      // Inside a "Describe …" answer, a line "X: y" belongs to the answer unless it is clearly the next
+      // question of the form: "Comments:", a short heading, or a short label with a short value.
+      const breaks = m && (COMMENT_RE.test(m[1].trim()) || (m[1].trim().length <= 50 && (!m[2].trim() || (m[2].trim().length <= 40 && !/\.$/.test(m[2].trim())))));
+      if (m && !/^https?$/i.test(m[1]) && (!(cur && cur.listing) || breaks)) {
         const label = m[1].trim(), value = m[2].trim();
-        if (COMMENT_RE.test(label)) { inComments = true; header = null; if (value) notes.push(value); continue; }
-        if (!value && listing) { note(l); continue; }        // a sub-heading inside a free answer
-        if (!value) { header = label; headerUsed = false; inComments = false; listing = LIST_Q.test(label); continue; }
-        if (value.length <= 160 && !inComments && !listing) { answers.push({ q: label, a: value, kind: "text" }); header = null; continue; }
-        if (!inComments && !listing) { notes.push(`${label}: ${value}`); header = null; continue; }
+        if (COMMENT_RE.test(label)) { reset(); inComments = true; if (value) notes.push(value); continue; }
+        if (!value) { header = label; cur = { q: label, a: "", kind: "long", listing: LIST_Q.test(label) }; continue; }
+        if (value.length > 160 || LIST_Q.test(label)) { cur = { q: label, a: value, kind: "long", listing: LIST_Q.test(label) }; answers.push(cur); header = null; continue; }
+        answers.push({ q: label, a: value, kind: "text" }); header = null; cur = null; continue;
       }
-      note(l);
+      if (cur) { addTo(cur, l); continue; }
+      notes.push(l);
     }
-    return { answers, notes: notes.join("\n").trim() };
+    answers.forEach(x => { delete x.listing; });
+    return { answers: answers.filter(x => x.kind !== "long" || x.a), notes: notes.join("\n").trim() };
   }
 
   return { read, sections, fromTemplate, parseAnswers, guessArea, guessRating, guessCountry, textBlocks, norm };
