@@ -112,6 +112,30 @@
   const paraColor = n => MAP_COLORS.para[Math.min(n, 3) - 1];
   const paraNames = types => types.map(x => t("type." + x)).join(", ");
 
+  // Country labels when zoomed in: the name, then (closer) a summary, then (closest) the details.
+  const short = (x, n = 34) => x.length > n ? x.slice(0, n - 1) + "…" : x;
+  function labelFor(feature, level) {
+    const iso = isoOfFeature(feature);
+    const name = iso ? countryName(iso, feature.properties.name) : feature.properties.name;
+    if (level < 2 || !iso) return { name };
+    const lines = [];
+    if (mapMode === "masonic") {
+      const r = mapStats().masonic[iso];
+      if (r) lines.push(r.length ? t(r.length === 1 ? "map.recognized1" : "map.recognizedN").replace("{n}", r.length) : t("map.noneRecognized"));
+      if (level >= 3 && r) { r.slice(0, 3).forEach(n => lines.push(short(n))); if (r.length > 3) lines.push(t("map.andMore").replace("{n}", r.length - 3)); }
+    } else if (mapMode === "para") {
+      const p = mapStats().para[iso];
+      if (p) { if (level >= 3) p.forEach(x => lines.push(t("type." + x))); else lines.push(short(paraNames(p), 40)); }
+    } else {
+      const js = state.jur.filter(j => j.iso === iso);
+      if (activeIsos().includes(iso)) lines.push(t("status.active"));
+      if (level < 3) { if (js.length) lines.push(js.length === 1 ? `${t("status." + js[0].status)}${js[0].status === "study" ? " · " + t("stageShort." + js[0].stage) : ""}` : `${js.length} ${t("jurisdictions")}`); }
+      else js.slice(0, 3).forEach(j => lines.push(short(`${j.sub ? subName(j) + ": " : ""}${j.status === "study" ? t("stageShort." + j.stage) : t("status." + j.status)}`)));
+      if (level >= 3 && js[0] && js[0].assignee) lines.push(short("★ " + memberName(js[0].assignee)));
+    }
+    return { name, lines };
+  }
+
   // What colour each country gets on the globe
   function fillFor(feature) {
     const iso = isoOfFeature(feature);
@@ -288,7 +312,7 @@
   function mountGlobe() {
     const pins = mapMode !== "jdi" ? [] : state.jur.map(j => ({ id: j.id, lat: j.lat, lon: j.lon, color: colorOf(j) }));
     globe = createGlobe(document.getElementById("globe"), {
-      pins, fillFor, tooltipFor,
+      pins, fillFor, tooltipFor, labelFor,
       onPin: p => showCard(byId(p.id)),
       onCountry: f => {
         const iso = isoOfFeature(f);
@@ -372,7 +396,7 @@
     document.getElementById("search-results").hidden = true;
     if (it.kind === "jur") { globe.select(null); globe.flyTo(it.j.lon, it.j.lat); showCard(it.j); return; }
     const [lon, lat] = mainCentroid(it.feature);
-    globe.flyTo(lon, lat);
+    globe.flyTo(lon, lat, 3.5);
     globe.select(it.feature);
     if (mapMode !== "jdi") return showModeCard(it.iso, it.feature.properties.name);
     const js = state.jur.filter(j => j.iso === it.iso);

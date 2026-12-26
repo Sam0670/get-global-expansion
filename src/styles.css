@@ -497,3 +497,12 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .mapmodes button.on { background: #fff; color: #3a2766; font-weight: 600; }
 .mapmodes button:hover:not(.on) { background: rgba(255,255,255,.12); }
 .bulkbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #f3eefc; border: 1px solid #ddd0f5; border-radius: 10px; padding: 10px 14px; margin: 12px 0 18px; }
+.globe { position: relative; overflow: hidden; touch-action: none; }
+.zoombox { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+.zoombox button { width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: rgba(13,24,46,.85); color: #fff; font-size: 20px; line-height: 1; cursor: pointer; }
+.zoombox button:hover { background: rgba(60,80,130,.9); }
+.zoombox .zreset { font-size: 16px; display: none; }
+.globe.zoomed .zoombox .zreset { display: block; }
+.glabel { pointer-events: none; paint-order: stroke; stroke: rgba(8,16,32,.85); stroke-width: 3px; stroke-linejoin: round; fill: #fff; }
+.glabel-name { font-size: 12px; font-weight: 600; }
+.glabel-sub { font-size: 10.5px; fill: #e8d9a8; font-weight: 500; }
