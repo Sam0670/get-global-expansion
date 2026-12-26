@@ -230,5 +230,53 @@ window.GETDocs = (function () {
     return { sections, rates, overall };
   }
 
-  return { read, sections, fromTemplate, guessArea, guessRating, guessCountry, textBlocks, norm };
+  // A section of the team's form, split into answers and observations:
+  //   "Is there a recognized Grand Lodge in the country? Yes" -> { q, a: "yes", kind: "yesno" }
+  //   "Level of Masonic Support: 3"                          -> { q, a: "3", kind: "scale" }
+  //   "Currency used in the country: Colombian Peso (COP)"   -> { q, a: "Colombian Peso (COP)", kind: "text" }
+  //   "X Nonprofit registration ..." under "Licenses ...:"    -> { q: "Licenses ...", a: "Nonprofit ...", kind: "check" }
+  //   "Comments: ..." and free lines                         -> notes
+  const YESNO = { yes: "yes", sim: "yes", "sí": "yes", si: "yes", no: "no", "não": "no", nao: "no",
+                  unknown: "unknown", desconhecido: "unknown", desconocido: "unknown", "n/a": "unknown" };
+  const COMMENT_RE = /^(comments?|coment[aá]rios?|observa[cç](?:õ|o)es|observaciones|notes?|notas?)$/i;
+  const SCALE_Q = /level|rating|capacity|n[ií]vel|avalia|calificaci|score/i;
+  // "Describe ...:" / "List ...:" open a free answer: the lines under it are observations, not questions.
+  const LIST_Q = /^(if yes, )?(describe|list|explain|descreva|liste|explique|describa|enumere)\b/i;
+  function parseAnswers(text, skip) {
+    const answers = [], notes = [];
+    let header = null, headerUsed = false, inComments = false, listing = false;
+    const note = l => {
+      if (header && !headerUsed && !inComments) { notes.push(header + ":"); headerUsed = true; }
+      notes.push(l);
+    };
+    for (const raw of text.split("\n")) {
+      const l = raw.trim();
+      if (!l || (skip && skip.test(l))) continue;
+      if (/^section\s+\d+\s*[—–-]/i.test(l) || /^\(\s*1\s*[–-]/.test(l) || /_{3,}/.test(l)) continue;
+      let m = l.match(/^(.*?[?:])\s*(yes|no|unknown|sim|n[ãa]o|s[ií]|desconhecido|desconocido|n\/a)\.?\s*$/i)
+           || l.match(/^(.*\?.*?)\s+(yes|no|unknown|sim|n[ãa]o|s[ií]|desconhecido|desconocido)\.?\s*$/i);   // "…? (e.g. …) Yes"
+      if (m && m[1].length > 3) {
+        const q = m[1].replace(/:$/, "").trim(), v = YESNO[m[2].toLowerCase()] || "unknown";
+        answers.push(SCALE_Q.test(q) ? { q, a: "", kind: "scale" } : { q, a: v, kind: "yesno" });
+        header = null; inComments = false; listing = false; continue;
+      }
+      m = l.match(/^(.{3,120}?):\s*([1-5])\s*$/);
+      if (m && SCALE_Q.test(m[1])) { answers.push({ q: m[1].trim(), a: m[2], kind: "scale" }); header = null; inComments = false; listing = false; continue; }
+      m = l.match(/^(?:x|☒|✓|✔|\[x\])\s+(.+)$/i);
+      if (m) { answers.push({ q: header || "", a: m[1].trim(), kind: "check" }); continue; }
+      m = l.match(/^([^:]{2,90}):\s*(.*)$/);
+      if (m && !/^https?$/i.test(m[1])) {
+        const label = m[1].trim(), value = m[2].trim();
+        if (COMMENT_RE.test(label)) { inComments = true; header = null; if (value) notes.push(value); continue; }
+        if (!value && listing) { note(l); continue; }        // a sub-heading inside a free answer
+        if (!value) { header = label; headerUsed = false; inComments = false; listing = LIST_Q.test(label); continue; }
+        if (value.length <= 160 && !inComments && !listing) { answers.push({ q: label, a: value, kind: "text" }); header = null; continue; }
+        if (!inComments && !listing) { notes.push(`${label}: ${value}`); header = null; continue; }
+      }
+      note(l);
+    }
+    return { answers, notes: notes.join("\n").trim() };
+  }
+
+  return { read, sections, fromTemplate, parseAnswers, guessArea, guessRating, guessCountry, textBlocks, norm };
 })();

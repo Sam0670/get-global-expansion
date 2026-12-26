@@ -98,3 +98,9 @@ Object.assign(I18N.es, {
   pdfCountries: "países y regiones", pdfContents: "Contenido", pdfSave: "Guardar como PDF",
   pdfHint: "En la ventana de impresión elija \"Guardar como PDF\" y active \"Gráficos de fondo\"."
 });
+Object.assign(I18N.en, { "ans.yes": "Yes", "ans.no": "No", "ans.unknown": "Unknown", importedFrom: "Imported from {name} on {date}",
+  obsPlaceholder: "Observations, sources, contacts…" });
+Object.assign(I18N.pt, { "ans.yes": "Sim", "ans.no": "Não", "ans.unknown": "Não sabemos", importedFrom: "Importado de {name} em {date}",
+  obsPlaceholder: "Observações, fontes, contatos…" });
+Object.assign(I18N.es, { "ans.yes": "Sí", "ans.no": "No", "ans.unknown": "No sabemos", importedFrom: "Importado de {name} el {date}",
+  obsPlaceholder: "Observaciones, fuentes, contactos…" });

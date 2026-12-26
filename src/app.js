@@ -630,10 +630,35 @@
     j.feas.profile = j.feas.profile || { notes: "" };
     j.feas.overall = j.feas.overall || { notes: "", score: "", rec: "" };
   }
+  // Answers taken from a study document: Yes / No / Unknown, a 1–5 score, a short text, or a ticked option.
+  function answersBlock(area, f, dis) {
+    const list = f.answers || [];
+    if (!list.length) return "";
+    let lastQ = null;
+    return `<dl class="answers">${list.map((x, i) => {
+      const id = `${area}:${i}`;
+      if (x.kind === "check") {
+        const head = x.q && x.q !== lastQ ? `<dt class="acheck-q">${esc(x.q)}</dt>` : "";
+        lastQ = x.q;
+        return `${head}<dd class="acheck">✓ <input data-ans="${id}" value="${esc(x.a)}" ${dis}></dd>`;
+      }
+      lastQ = null;
+      const ctl = x.kind === "yesno"
+        ? `<select data-ans="${id}" class="ans-${esc(x.a)}" ${dis}>${["yes", "no", "unknown"].map(v => `<option value="${v}" ${x.a === v ? "selected" : ""}>${esc(t("ans." + v))}</option>`).join("")}</select>`
+        : x.kind === "scale"
+        ? `<select data-ans="${id}" ${dis}>${["", "1", "2", "3", "4", "5"].map(v => `<option value="${v}" ${String(x.a) === v ? "selected" : ""}>${v ? v + "/5" : t("ans.unknown")}</option>`).join("")}</select>`
+        : `<input data-ans="${id}" value="${esc(x.a)}" ${dis}>`;
+      return `<div class="arow arow-${x.kind}"><dt>${esc(x.q)}</dt><dd>${ctl}</dd></div>`;
+    }).join("")}</dl>`;
+  }
+  const importedLine = f => f.imported ? `<p class="imported">📄 ${esc(t("importedFrom").replace("{name}", f.imported.name).replace("{date}", fmtDate(f.imported.date)))}</p>` : "";
+  const answerText = x => x.kind === "yesno" ? t("ans." + x.a) : x.kind === "scale" ? (x.a ? x.a + "/5" : t("ans.unknown")) : x.a;
+
   function profileBlock(j, dis) {
     const p = j.feas.profile;
     return `<div class="xblock"><h2>${esc(t("profileTitle"))} <small class="muted">${esc(t("profileHint"))}</small></h2>
-      <textarea data-notes="profile" rows="${Math.min(16, Math.max(3, (p.notes || "").split("\n").length + 1))}" placeholder="${esc(t("profilePlaceholder"))}" ${dis}>${esc(p.notes)}</textarea></div>`;
+      ${answersBlock("profile", p, dis)}
+      <textarea data-notes="profile" rows="${Math.min(16, Math.max(3, (p.notes || "").split("\n").length + 1))}" placeholder="${esc(t("profilePlaceholder"))}" ${dis}>${esc(p.notes)}</textarea>${importedLine(p)}</div>`;
   }
   function overallBlock(j, dis) {
     const o = j.feas.overall;
@@ -642,7 +667,8 @@
         <label>${esc(t("overallScore"))}<select data-overall="score" ${dis}>${["", "1", "2", "3", "4", "5"].map(v => `<option value="${v}" ${String(o.score || "") === v ? "selected" : ""}>${esc(v ? `${v} · ${t("score." + v)}` : "—")}</option>`).join("")}</select></label>
         <label class="wide">${esc(t("recTitle"))}<select data-overall="rec" ${dis}>${["", ...RECS].map(v => `<option value="${v}" ${(o.rec || "") === v ? "selected" : ""}>${esc(v ? t("recom." + v) : "—")}</option>`).join("")}</select></label>
       </div>
-      <textarea data-notes="overall" rows="${Math.min(14, Math.max(3, (o.notes || "").split("\n").length + 1))}" placeholder="${esc(t("overallPlaceholder"))}" ${dis}>${esc(o.notes)}</textarea></div>`;
+      ${answersBlock("overall", o, dis)}
+      <textarea data-notes="overall" rows="${Math.min(14, Math.max(3, (o.notes || "").split("\n").length + 1))}" placeholder="${esc(t("overallPlaceholder"))}" ${dis}>${esc(o.notes)}</textarea>${importedLine(o)}</div>`;
   }
 
   function assigneeField(j) {
@@ -726,8 +752,10 @@
             <div class="rates" role="group">
               ${["green", "yellow", "red", "none"].map(r => `<button data-area="${a}" data-rate="${r}" class="rb rb-${r} ${f.r === r ? "on" : ""}" ${dis}>${esc(t("rate." + r))}</button>`).join("")}
             </div>
-            <ul class="qs">${t("area." + a + ".q").map(q => `<li>${esc(q)}</li>`).join("")}</ul>
-            <textarea data-notes="${a}" rows="${Math.min(14, Math.max(3, (f.notes || "").split("\n").length + 1))}" placeholder="${esc(t("notesPlaceholder"))}" ${dis}>${esc(f.notes)}</textarea>
+            ${(f.answers || []).length ? "" : `<ul class="qs">${t("area." + a + ".q").map(q => `<li>${esc(q)}</li>`).join("")}</ul>`}
+            ${answersBlock(a, f, dis)}
+            <textarea data-notes="${a}" rows="${Math.min(14, Math.max(3, (f.notes || "").split("\n").length + 1))}" placeholder="${esc(t((f.answers || []).length ? "obsPlaceholder" : "notesPlaceholder"))}" ${dis}>${esc(f.notes)}</textarea>
+            ${importedLine(f)}
             ${areaExtras(j.iso, a, ed, j)}
           </div>`;
         }).join("")}
@@ -1673,6 +1701,7 @@
     const j = detail && byId(detail.dataset.id);
     if (!j || !canEditJur(j)) return;
     if (el.dataset.notes) { j.feas[el.dataset.notes].notes = el.value; touch(j); }
+    else if (el.dataset.ans) { const [a, i] = el.dataset.ans.split(":"); const x = (j.feas[a].answers || [])[+i]; if (x) { x.a = el.value; if (x.kind === "yesno") el.className = "ans-" + el.value; touch(j); } }
     else if (el.dataset.field === "deputy" || el.dataset.field === "paused") { j[el.dataset.field] = el.value; touch(j); }
   });
 
@@ -1746,6 +1775,11 @@
     </section>`;
   }
 
+  function printAnswers(f) {
+    const list = (f.answers || []).filter(x => x.a !== "" || x.kind === "scale");
+    if (!list.length) return "";
+    return `<table class="panswers">${list.map(x => `<tr><td>${esc(x.kind === "check" ? (x.q || "✓") : x.q)}</td><td class="pa-${x.kind === "yesno" ? x.a : x.kind}">${esc(x.kind === "check" ? "✓ " + x.a : answerText(x))}</td></tr>`).join("")}</table>`;
+  }
   function printJur(j, withCover) {
     const n = doneCount(j);
     const stageTxt = j.status === "study" ? t("stage." + j.stage) : "—";
@@ -1763,12 +1797,13 @@
         ${(() => { ensureExtras(j); const o = j.feas.overall; return o.score || o.rec ? `<div class="poverall">
           ${o.score ? `<div><span class="pbig">${esc(o.score)}<small>/5</small></span><span>${esc(t("overallScore"))}<br><strong>${esc(t("score." + o.score))}</strong></span></div>` : ""}
           ${o.rec ? `<div><span>${esc(t("recTitle"))}<br><strong>${esc(t("recom." + o.rec))}</strong></span></div>` : ""}</div>` : ""; })()}
-        ${(j.feas.profile.notes || "").trim() ? `<h2>${esc(t("profileTitle"))}</h2><div class="pnotes">${esc(j.feas.profile.notes.trim())}</div>` : ""}
+        ${(j.feas.profile.notes || "").trim() || (j.feas.profile.answers || []).length ? `<h2>${esc(t("profileTitle"))}</h2>${printAnswers(j.feas.profile)}${(j.feas.profile.notes || "").trim() ? `<div class="pnotes">${esc(j.feas.profile.notes.trim())}</div>` : ""}` : ""}
         <h2>${esc(t("pdfSummary"))}</h2>
         <table class="ptable"><thead><tr><th>${esc(t("feasibility"))}</th><th>${esc(t("pdfRating"))}</th><th>${esc(t("pdfHighlights"))}</th></tr></thead>
           <tbody>${FEASIBILITY_AREAS.map(a => { const f = j.feas[a]; const ls = (f.notes || "").split("\n").map(x => x.trim()).filter(x => x && !x.startsWith("["));
             const com = ls.find(x => /^(comments?|coment[aá]rios?|observa[cç][oõ]es)\s*:\s*\S/i.test(x));
-            const first = com ? com.replace(/^[^:]+:\s*/, "") : ls.find(x => x.length >= 40 && !/^section\s+\d/i.test(x) && !/\?\s*(yes|no|unknown|sim|não)?$/i.test(x) && !/:\s*$/.test(x)) || "";
+            const prose = ls.filter(x => x.length >= 40 && !/^section\s+\d/i.test(x) && !/\?\s*(yes|no|unknown|sim|não)?$/i.test(x) && !/:\s*$/.test(x));
+            const first = com ? com.replace(/^[^:]+:\s*/, "") : prose.reduce((a, b) => b.length > a.length ? b : a, "");
             return `<tr><td><strong>${esc(t("area." + a))}</strong></td><td>${chip(f.r)}</td><td class="small">${esc(first.slice(0, 180))}${first.length > 180 ? "…" : ""}</td></tr>`; }).join("")}</tbody></table>
         <h2>${esc(t("checkpoints"))}</h2>
         <div class="pstages">${[0, 1, 2, 3, 4].map(st => `<div class="pstage"><h4><i style="background:${COLORS.study[st]}"></i>${esc(t("stage." + st))}</h4>
@@ -1781,9 +1816,10 @@
           return `<div class="parea"><h3>${esc(t("area." + a))} ${chip(f.r)}</h3>
             <ul class="pqs">${t("area." + a + ".q").map(q => `<li>${esc(q)}</li>`).join("")}</ul>
             ${facts.length ? `<p class="pfacts">${facts.map(esc).join(" · ")}</p>` : ""}
-            ${(f.notes || "").trim() ? `<div class="pnotes">${esc(f.notes.trim())}</div>` : `<p class="pempty">${esc(t("pdfNoNotes"))}</p>`}
+            ${printAnswers(f)}
+            ${(f.notes || "").trim() ? `<div class="pnotes">${esc(f.notes.trim())}</div>` : (f.answers || []).length ? "" : `<p class="pempty">${esc(t("pdfNoNotes"))}</p>`}
           </div>`; }).join("")}
-        ${(j.feas.overall.notes || "").trim() ? `<div class="parea"><h3>${esc(t("overallTitle"))}</h3><div class="pnotes">${esc(j.feas.overall.notes.trim())}</div></div>` : ""}
+        ${(j.feas.overall.notes || "").trim() || (j.feas.overall.answers || []).length ? `<div class="parea"><h3>${esc(t("overallTitle"))}</h3>${printAnswers(j.feas.overall)}${(j.feas.overall.notes || "").trim() ? `<div class="pnotes">${esc(j.feas.overall.notes.trim())}</div>` : ""}</div>` : ""}
       </section>
       <section class="psec">
         <h2>${esc(t("bodiesHere"))}</h2>
@@ -1922,15 +1958,27 @@
       if (!j) { j = makeJur(f.iso, "", "prestudy", ""); try { await store.createJur(j); } catch { button.disabled = false; return; } state.jur.push(j); }
     }
     if (!j || !canEditJur(j)) { button.disabled = false; return; }
-    const head = `[${t("fromDoc")}: ${f.name} · ${today()}]`;
     ensureExtras(j);
     for (const a of ["profile", "overall", ...FEASIBILITY_AREAS]) {
       const parts = f.sections.filter(s => s.area === a);
       if (!parts.length) continue;
-      const text = `${head}\n` + parts.map(s => (s.title ? `${s.title}\n` : "") + s.text).join("\n\n");
-      const old = (j.feas[a].notes || "").trim();
-      j.feas[a].notes = f.mode === "replace" || !old ? text : `${old}\n\n${text}`;
-      if (f.rates[a]) j.feas[a].r = f.rates[a];
+      const answers = [], notes = [];
+      for (const sec of parts) {
+        if (/^key contact/i.test(sec.title || "")) { notes.push(sec.text.trim()); continue; }
+        const p = GETDocs.parseAnswers(sec.text, sec.num === 9 ? /./ : null);
+        answers.push(...p.answers.filter(x => !/overall feasibility rating/i.test(x.q)));
+        if (p.notes) notes.push(p.notes);
+      }
+      const fa = j.feas[a], old = (fa.notes || "").trim(), text = notes.filter(Boolean).join("\n\n");
+      if (f.mode === "replace" || !old) { fa.notes = text; fa.answers = answers; }
+      else {
+        if (text) fa.notes = `${old}\n\n${text}`;
+        const list = [...(fa.answers || [])];
+        for (const x of answers) { const i = list.findIndex(y => y.q && y.q === x.q && y.kind === x.kind && x.kind !== "check"); if (i >= 0) list[i] = x; else list.push(x); }
+        fa.answers = list;
+      }
+      fa.imported = { name: f.name, date: today() };
+      if (f.rates[a]) fa.r = f.rates[a];
     }
     if (f.overall && f.overall.score) j.feas.overall.score = f.overall.score;
     if (f.overall && f.overall.rec) j.feas.overall.rec = f.overall.rec;
