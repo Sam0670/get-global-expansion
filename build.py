@@ -2,6 +2,7 @@
 
 Usage: python build.py
 """
+import hashlib
 import re
 from pathlib import Path
 
@@ -21,8 +22,20 @@ data = ROOT / "data"
     encoding="utf-8",
 )
 
-# 2. Inline everything into one file.
-html = (ROOT / "index.html").read_text(encoding="utf-8")
+# 2. Version every file index.html loads (src="app.js?v=<hash>"), so browsers fetch a new copy
+#    as soon as a file changes instead of keeping the old one in their cache.
+def versioned(m: re.Match) -> str:
+    path = m.group(2)
+    digest = hashlib.sha1((ROOT / path).read_bytes()).hexdigest()[:10]
+    return f'{m.group(1)}="{path}?v={digest}"'
+
+
+index = ROOT / "index.html"
+page = re.sub(r'(src|href)="((?:src|vendor)/[^"?]+)(?:\?v=[0-9a-f]+)?"', versioned, index.read_text(encoding="utf-8"))
+index.write_text(page, encoding="utf-8")
+
+# 3. Inline everything into one file.
+html = re.sub(r'\?v=[0-9a-f]+"', '"', page)
 
 
 def inline_css(m: re.Match) -> str:
