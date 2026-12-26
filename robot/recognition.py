@@ -360,6 +360,36 @@ def matches_entry(names: list[str], territory: str, entry: str, country: str = "
     return False
 
 
+def _city_of(body: dict) -> str:
+    c = norm(body.get("territory") or "") or next((_city_split(n)[1] for n in _names(body) if _city_split(n)[1]), "")
+    return "" if c in ("national", "nacional", "nationale", "nazionale") else c
+
+
+def _names(body: dict) -> list[str]:
+    return [body.get("name", ""), *body.get("aliases", [])]
+
+
+def same_entity(a: dict, b: dict) -> bool:
+    """Are two directory bodies the same one, added twice? Mirrors sameAs in src/app.js."""
+    if a is b or a.get("country") != b.get("country") or a.get("category") != b.get("category"):
+        return False
+    ca, cb = _city_of(a), _city_of(b)
+    if ca and cb and ca not in cb and cb not in ca:
+        return False
+    iso = a.get("country", "")
+    return (any(matches_entry(_names(a), a.get("territory", ""), n, iso) for n in _names(b))
+            or any(matches_entry(_names(b), b.get("territory", ""), n, iso) for n in _names(a)))
+
+
+def duplicates(bodies: list[dict]) -> list[tuple[dict, dict]]:
+    pairs = []
+    for i, a in enumerate(bodies):
+        for b in bodies[i + 1:]:
+            if same_entity(a, b):
+                pairs.append((a, b))
+    return pairs
+
+
 # ---------------------------------------------------------------- para-masonic organizations
 # For an international organization (DeMolay, Rainbow, Job's Daughters ...) the robot maps the
 # countries where it works, from the page that lists its locations / jurisdictions, and the name
