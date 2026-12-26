@@ -567,3 +567,40 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .chat-log[hidden] { display: none; }
 .chat-panel header > div:last-child { display: flex; gap: 10px; align-items: center; white-space: nowrap; }
 .chat-log .crow .goat { width: 32px; height: 32px; }
+
+/* ---------- workflow ---------- */
+.pill.late { background: var(--red); color: #fff; }
+.nextchip { display: inline-block; border-radius: 6px; padding: 2px 6px; background: var(--purple-soft); color: var(--purple); font-weight: 600; }
+.nextchip.due-late { background: #fde4e1; color: #a2332a; }
+.nextchip.due-soon { background: #fff3d6; color: #8a5a00; }
+.stalechip { display: inline-block; border-radius: 6px; padding: 2px 6px; background: #eceaf3; color: var(--muted); }
+.draftchip { color: #7a5a2e; }
+.pcard .nextchip, .pcard .stalechip { margin-top: 4px; font-size: .78rem; }
+.nextstep { display: grid; grid-template-columns: 1fr 170px auto; gap: 10px 14px; align-items: end; margin: 4px 0 18px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.nextstep label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.nextstep input { font: inherit; font-weight: 400; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.nextflags { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 8px; }
+@media (max-width: 700px) { .nextstep { grid-template-columns: 1fr; } }
+.draftbox { margin-top: 10px; border: 1px dashed #d7b36f; background: #fffaf0; border-radius: 10px; padding: 10px 12px; font-size: .86rem; }
+.draftbox .dhead2 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.draftbox .dhead2 .goat { width: 30px; height: 30px; flex: none; }
+.draftbox .dtext { line-height: 1.45; }
+.draftbox .csrc { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: .8rem; overflow-wrap: anywhere; }
+.draftbtns { display: flex; gap: 8px; margin-top: 8px; }
+.draftbusy .dots::after, .prenote .dots::after { content: "…"; }
+.chat-log .cact { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+.chat-log .csave { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chat-log .csave select { font: inherit; font-size: .82rem; border: 1px solid var(--line); border-radius: 6px; padding: 4px; max-width: 100%; }
+.ok-text { color: var(--green); }
+.mine-page { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+.mygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.mycard { display: flex; flex-direction: column; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; color: inherit; text-decoration: none; }
+.mycard:hover { border-color: var(--purple); }
+.mytop { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.mytodo { list-style: none; margin: 4px 0 0; padding: 0; font-size: .88rem; display: flex; flex-direction: column; gap: 3px; }
+.orphans { display: flex; flex-wrap: wrap; gap: 8px; }
+.plist { margin: 0; padding-left: 16px; font-size: 12px; }
+.plist li { margin: 2px 0; }
+.late-text { color: #a2332a; font-weight: 600; }
+.ptoolbar label input { font: inherit; margin-left: 6px; }

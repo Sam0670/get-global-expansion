@@ -60,6 +60,22 @@
   const jurSubtitle = j => j.sub ? `${t("subnational")} · ${countryName(j.iso)}` : t("country");
   const fmtDate = d => { try { return new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(new Date(d + "T12:00:00")); } catch { return d; } };
   const doneCount = j => j.cps.filter(c => c === "d").length;
+  // Next step ("what, by when") and "no update for a while": kept inside feas, so no database change is needed.
+  const STALE_DAYS = 30;
+  const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+  const nextOf = j => (j.feas && j.feas.next) || {};
+  const dueState = j => { const n = nextOf(j); if (!n.due) return ""; const d = daysBetween(today(), n.due); return d < 0 ? "late" : d <= 7 ? "soon" : "ok"; };
+  const isStale = j => j.status !== "paused" && !!j.updated && daysBetween(j.updated, today()) > STALE_DAYS;
+  const nextChip = j => { const n = nextOf(j); if (!n.text && !n.due) return "";
+    return `<small class="nextchip due-${dueState(j)}">➜ ${esc(n.text || t("next.noText"))}${n.due ? ` · ${esc(fmtDate(n.due))}` : ""}${dueState(j) === "late" ? ` · ${esc(t("next.late"))}` : ""}</small>`; };
+  const staleChip = j => isStale(j) ? `<small class="stalechip">⏸ ${esc(t("next.stale").replace("{n}", daysBetween(j.updated, today())))}</small>` : "";
+  const queueCountry = i => (i.payload || {}).country || ((state.dir.find(b => b.id === i.body_id) || {}).country) || "";
+  const draftsOf = j => FEASIBILITY_AREAS.filter(a => j.feas[a] && j.feas[a].draft).length;
+  function nextCheckpoint(j) {
+    for (let s = 0; s <= 4; s++) for (let i = 0; i < 15; i++)
+      if (STAGE_OF_CHECKPOINT[i] === s && j.cps[i] !== "d") return i;
+    return -1;
+  }
   const hasUnknown = j => j.cps.includes("u");
   const colorOf = j => j.status === "study" ? COLORS.study[j.stage] : COLORS[j.status] || COLORS.none;
   const isoOfFeature = f => NUM2ISO[f.id] || NUM_FALLBACK[f.properties.name] || null;
@@ -192,6 +208,7 @@
       </a>
       ${screen !== "app" ? `<span class="nav"></span>` : `<nav class="nav">
         <a href="#/" class="${route.name === "home" ? "on" : ""}">${esc(t("nav.globe"))}</a>
+        <a href="#/me" class="${route.name === "me" ? "on" : ""}">${esc(t("nav.me"))}${myLateCount() ? ` <span class="pill late">${myLateCount()}</span>` : ""}</a>
         <a href="#/pipeline" class="${route.name === "pipeline" ? "on" : ""}">${esc(t("nav.pipeline"))}</a>
         <a href="#/directory" class="${route.name === "directory" ? "on" : ""}">${esc(t("nav.directory"))}</a>
         <a href="#/review" class="${route.name === "review" ? "on" : ""}">${esc(t("nav.review"))}${pendingCount() ? ` <span class="pill">${pendingCount()}</span>` : ""}</a>
@@ -224,6 +241,7 @@
     if (h.startsWith("print/")) return { name: "print", id: h.slice(6) };
     if (h.startsWith("import")) return { name: "import", jid: new URLSearchParams(h.split("?")[1] || "").get("j") || "" };
     if (h === "team") return { name: "team" };
+    if (h === "me") return { name: "me" };
     return { name: "home" };
   }
 
@@ -237,10 +255,11 @@
     if (r.name === "pipeline") main.innerHTML = pipelineView();
     else if (r.name === "detail" && byId(r.id)) { main.innerHTML = detailView(byId(r.id)); loadDocs(byId(r.id)); }
     else if (r.name === "pre") main.innerHTML = prestudyView(r.iso);
-    else if (r.name === "print") { main.innerHTML = printView(r.id); afterPrintRender(); }
+    else if (r.name === "print") { main.innerHTML = r.id === "summary" ? summaryView() : printView(r.id); afterPrintRender(); }
     else if (r.name === "import") main.innerHTML = importView(r.jid);
     else if (r.name === "directory") main.innerHTML = directoryView(r);
     else if (r.name === "review") main.innerHTML = reviewView();
+    else if (r.name === "me") main.innerHTML = myView();
     else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
     else { main.innerHTML = homeView(); fitHome(); mountGlobe(); }
     main.focus({ preventScroll: true });
@@ -500,6 +519,7 @@
               <small class="muted">${n}/15${hasUnknown(j) ? ` · <span class="warn-text">${esc(t("needsVerify"))}</span>` : ""}</small>
               ${j.deputy ? `<small>${esc(t("supremeDeputy"))}: ${esc(j.deputy)}</small>` : ""}
               <small class="${j.assignee ? "" : "muted"}">${esc(t("assignee"))}: ${j.assignee ? esc(memberName(j.assignee)) + (j.assignee === myEmail() ? " ★" : "") : esc(t("nobodyYet"))}</small>
+              ${nextChip(j)}${staleChip(j)}${draftsOf(j) ? `<small class="draftchip">🐐 ${esc(t("draft.count").replace("{n}", draftsOf(j)))}</small>` : ""}
             </a>`;
           }).join("")}
         </div>`).join("")}
@@ -509,7 +529,8 @@
       <div class="pipe-export">
         <h3>${esc(t("archiveTitle"))}</h3>
         <p class="muted small">${esc(t("archiveHelp"))}</p>
-        <a class="btn" href="#/print/all">⤓ ${esc(t("exportAllPdf"))}</a>
+        <a class="btn" href="#/print/summary">📋 ${esc(t("sum.btn"))}</a>
+        <a class="btn ghost" href="#/print/all">⤓ ${esc(t("exportAllPdf"))}</a>
         <button class="btn ghost" data-backup>⤓ ${esc(t("backupJson"))}</button>
         <a class="btn ghost" href="#/import">📄 ${esc(t("importDocs"))}</a>
       </div>
@@ -575,7 +596,8 @@
       </div>
       <div class="dactions">
         ${js.map(j => `<a class="btn ghost" href="#/j/${j.id}">${esc(jurTitle(j))} →</a>`).join("")}
-        ${canAdmin() && !js.length ? `<button class="btn" data-start-prestudy="${iso}">${esc(t("startPrestudy"))}</button>` : ""}
+        ${canAdmin() && !js.length ? `<button class="btn" data-start-prestudy="${iso}">${esc(t("startPrestudy"))}</button>
+          <button class="btn ghost" data-start-prestudy-bodinho="${iso}">🐐 ${esc(t("draft.start"))}</button>` : ""}
       </div></header>
       ${ps && ps.summary ? `<p class="prenote">${esc(ps.summary)}</p>` : ""}
       <div class="feas">
@@ -725,6 +747,7 @@
         <div class="dactions">
           <a class="btn ghost small" href="#/print/${j.id}">⤓ ${esc(t("downloadPdf"))}</a>
           ${ed ? `<a class="btn ghost small" href="#/import?j=${j.id}">📄 ${esc(t("importDoc"))}</a>` : ""}
+          ${ed ? `<button class="btn ghost small" data-bodinho-draft ${draftBusy[j.id] ? "disabled" : ""}>🐐 ${esc(t("draft.btn"))}</button>` : ""}
           ${canAdmin() ? `<button class="btn ghost small danger" data-jur-remove="${j.id}">${esc(t("removeCountry"))}</button>` : ""}
         </div>
       </div>
@@ -751,7 +774,13 @@
             <input data-field="paused" value="${esc(j.paused)}" ${dis}></label>` : ""}
         </div>
       </header>
-      ${j.status === "prestudy" ? `<p class="prenote">${esc(t("prestudyIntro"))}</p>` : ""}
+      <div class="nextstep">
+        <label class="wide">➜ ${esc(t("next.label"))}<input data-next="text" value="${esc(nextOf(j).text || "")}" placeholder="${esc(t("next.placeholder"))}" ${dis}></label>
+        <label>${esc(t("next.due"))}<input type="date" data-next="due" value="${esc(nextOf(j).due || "")}" ${dis}></label>
+        <div class="nextflags">${dueState(j) === "late" ? `<span class="nextchip due-late">${esc(t("next.late"))}</span>` : dueState(j) === "soon" ? `<span class="nextchip due-soon">${esc(t("next.soon"))}</span>` : ""}${staleChip(j)}</div>
+      </div>
+      ${draftBusy[j.id] ? `<p class="prenote draftbusy">🐐 ${esc(t("draft.busy"))}<span class="dots"></span></p>` : ""}
+      ${j.status === "prestudy" ? `<p class="prenote">${esc(t("prestudyIntro"))}${ed && !draftsOf(j) && !draftBusy[j.id] ? ` <button class="link" data-bodinho-draft>🐐 ${esc(t("draft.btn"))}</button>` : ""}</p>` : ""}
 
       <div class="progress-summary">
         <div class="bar big"><span style="width:${n / 15 * 100}%;background:${colorOf(j)}"></span></div>
@@ -787,6 +816,7 @@
             ${answersBlock(a, f, dis)}
             <textarea data-notes="${a}" rows="${Math.min(14, Math.max(3, (f.notes || "").split("\n").length + 1))}" placeholder="${esc(t((f.answers || []).length ? "obsPlaceholder" : "notesPlaceholder"))}" ${dis}>${esc(f.notes)}</textarea>
             ${importedLine(f)}
+            ${draftBlock(a, f, ed)}
             ${areaExtras(j.iso, a, ed, j)}
           </div>`;
         }).join("")}
@@ -1685,6 +1715,11 @@
     if (el.dataset.mapMode) { mapMode = el.dataset.mapMode; try { localStorage.setItem("get-map-mode", mapMode); } catch {} render(); return; }
     if (el.dataset.focus) { const j = byId(el.dataset.focus); globe && globe.flyTo(j.lon, j.lat); showCard(j); return; }
     if (el.dataset.startPrestudy && canAdmin()) { addJur(makeJur(el.dataset.startPrestudy, "", "prestudy", "")); return; }
+    if (el.dataset.startPrestudyBodinho && canAdmin()) {
+      const nj = makeJur(el.dataset.startPrestudyBodinho, "", "prestudy", "");
+      addJur(nj).then(() => { if (byId(nj.id)) generateDraft(byId(nj.id)); });
+      return;
+    }
     if (el.hasAttribute("data-backup")) { downloadBackup(); return; }
     const detail = el.closest(".detail");
     const j = detail && byId(detail.dataset.id);
@@ -1884,7 +1919,8 @@
   function afterPrintRender() {
     const r = currentRoute();
     const j = byId(r.id);
-    document.title = r.id === "all" ? `GET - ${t("pdfAllTitle")} - ${today()}` : `GET - ${j ? jurTitle(j) : ""} - ${today()}`;
+    document.title = r.id === "all" ? `GET - ${t("pdfAllTitle")} - ${today()}`
+      : r.id === "summary" ? `GET - ${t("sum.title")} - ${today()}` : `GET - ${j ? jurTitle(j) : ""} - ${today()}`;
   }
   document.addEventListener("click", ev => { if (ev.target.closest("[data-print]")) window.print(); });
 
@@ -2165,6 +2201,167 @@
     renderTeam();
   });
 
+  // ---------- Bodinho's drafts (pre-study written by the assistant, checked by a person) ----------
+  const draftBusy = {};
+  function draftBlock(a, f, ed) {
+    const d = f.draft; if (!d) return "";
+    return `<div class="draftbox">
+      <div class="dhead2">${GOAT}<div><strong>${esc(t("draft.title"))}</strong><span class="small muted"> · ${esc(fmtDate(d.date))} · ${esc(t("draft.check"))}</span></div></div>
+      <div class="dtext">${chatFormat(d.text)}</div>
+      ${(d.sources || []).length ? `<div class="csrc"><span class="small muted">${esc(t("chat.sources"))}</span>${d.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join("")}</div>` : ""}
+      ${ed ? `<div class="draftbtns"><button class="btn small" data-draft-use="${a}">✓ ${esc(t("draft.use"))}</button><button class="btn ghost small" data-draft-drop="${a}">${esc(t("draft.drop"))}</button></div>` : ""}
+    </div>`;
+  }
+  const withSources = (text, sources) => text.trim() + ((sources || []).length ? `\n${t("chat.sources")} ${sources.map(x => x.url).join(" ")}` : "");
+
+  async function generateDraft(j) {
+    if (draftBusy[j.id] || !canEditJur(j)) return;
+    draftBusy[j.id] = true; render();
+    const areas = FEASIBILITY_AREAS.map(a => ({ id: a, title: I18N.en["area." + a], questions: I18N.en["area." + a + ".q"] || [] }));
+    let res;
+    try { res = await store.ask({ mode: "prestudy", country: `${jurTitle(j)} (${countryName(j.iso, j.iso)})`, areas, context: chatContext(j.iso), lang }); }
+    catch { res = { error: "failed" }; }
+    draftBusy[j.id] = false;
+    const fresh = byId(j.id) || j;
+    if (!res || res.error) { toast(t("chat.err." + ((res && res.error) || "failed")) || t("chat.err.failed")); render(); return; }
+    let n = 0;
+    for (const a of FEASIBILITY_AREAS) {
+      const sec = (res.sections || {})[a];
+      if (!sec || !sec.text) continue;
+      fresh.feas[a].draft = { text: sec.text, sources: sec.sources || [], date: today() }; n++;
+    }
+    const entry = { date: today(), text: "🐐 " + t("draft.log").replace("{n}", n), author: myEmail() };
+    fresh.log.push(entry); store.addLog(fresh, entry);
+    touch(fresh); render();
+    toast(t("draft.done").replace("{n}", n));
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest && ev.target.closest("[data-bodinho-draft],[data-draft-use],[data-draft-drop]");
+    if (!el) return;
+    const d = el.closest(".detail"), j = d && byId(d.dataset.id);
+    if (!j || !canEditJur(j)) return;
+    if (el.hasAttribute("data-bodinho-draft")) {
+      const has = draftsOf(j);
+      if (confirm(t(has ? "draft.confirmAgain" : "draft.confirm"))) generateDraft(j);
+      return;
+    }
+    const a = el.dataset.draftUse || el.dataset.draftDrop, f = j.feas[a];
+    if (!f || !f.draft) return;
+    if (el.dataset.draftUse) {
+      f.notes = (f.notes ? f.notes.trim() + "\n\n" : "") + withSources(f.draft.text, f.draft.sources);
+      const entry = { date: today(), text: "🐐 " + t("draft.usedLog").replace("{area}", t("area." + a)), author: myEmail() };
+      j.log.push(entry); store.addLog(j, entry);
+    }
+    delete f.draft;
+    touch(j); const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
+  // Next step fields.
+  document.addEventListener("change", ev => {
+    const el = ev.target; if (!el.dataset || !el.dataset.next) return;
+    const d = el.closest(".detail"), j = d && byId(d.dataset.id);
+    if (!j || !canEditJur(j)) return;
+    const before = nextOf(j).text || "";
+    const n = { ...nextOf(j), [el.dataset.next]: el.value.trim() };
+    j.feas.next = n;
+    if (n.text && n.text !== before) {
+      const entry = { date: today(), text: `➜ ${t("next.label")}: ${n.text}${n.due ? ` (${fmtDate(n.due)})` : ""}`, author: myEmail() };
+      j.log.push(entry); store.addLog(j, entry);
+    }
+    touch(j); const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
+  // ---------- "My countries" ----------
+  const myJurs = () => cloud ? state.jur.filter(j => j.assignee && j.assignee === myEmail()) : state.jur;
+  function myLateCount() { return screen === "app" ? myJurs().filter(j => dueState(j) === "late").length : 0; }
+  function myView() {
+    const rank = j => dueState(j) === "late" ? 0 : dueState(j) === "soon" ? 1 : isStale(j) ? 2 : draftsOf(j) ? 3 : 4;
+    const list = [...myJurs()].sort((a, b) => rank(a) - rank(b) || (nextOf(a).due || "9").localeCompare(nextOf(b).due || "9"));
+    const orphans = canAdmin() ? state.jur.filter(j => !j.assignee) : [];
+    const card = j => {
+      const cp = nextCheckpoint(j), unrated = FEASIBILITY_AREAS.filter(a => (j.feas[a] || {}).r === "none" || !(j.feas[a] || {}).r).length;
+      const rev = state.queue.filter(i => i.status === "pending" && queueCountry(i) === j.iso).length;
+      return `<a class="mycard" href="#/j/${j.id}">
+        <div class="mytop"><strong>${esc(jurTitle(j))}</strong><span class="muted small">${esc(j.status === "study" ? t("stageShort." + j.stage) : t("status." + j.status))} · ${doneCount(j)}/15</span></div>
+        ${nextChip(j) || `<small class="muted">➜ ${esc(t("next.none"))}</small>`}${staleChip(j)}
+        <ul class="mytodo">
+          ${cp >= 0 ? `<li>☐ ${esc(t("my.nextCp"))}: <strong>${esc(t("cp." + cp))}</strong> <span class="muted">(${esc(t("cps." + CP_STATE[j.cps[cp]]))})</span></li>` : ""}
+          ${unrated ? `<li>☐ ${esc(t("my.unrated").replace("{n}", unrated))}</li>` : ""}
+          ${draftsOf(j) ? `<li>🐐 ${esc(t("draft.count").replace("{n}", draftsOf(j)))}</li>` : ""}
+          ${rev ? `<li>☐ ${esc(t("my.review").replace("{n}", rev))}</li>` : ""}
+          ${hasUnknown(j) ? `<li>? ${esc(t("needsVerify"))}</li>` : ""}
+        </ul></a>`;
+    };
+    return `<section class="mine-page">
+      <h1>${esc(t("nav.me"))}</h1>
+      <p class="muted">${esc(cloud ? t("my.intro") : t("my.demo"))}</p>
+      ${list.length ? `<div class="mygrid">${list.map(card).join("")}</div>` : `<p class="prenote">${esc(t("my.none"))}</p>`}
+      ${orphans.length ? `<h2>${esc(t("my.orphans"))}</h2><p class="muted small">${esc(t("my.orphansHelp"))}</p>
+        <div class="orphans">${orphans.map(j => `<a class="btn ghost small" href="#/j/${j.id}">${esc(jurTitle(j))}</a>`).join("")}</div>` : ""}
+    </section>`;
+  }
+
+  // ---------- meeting summary (one page for the GET / BOT meeting) ----------
+  const SINCE_KEY = "get-meeting-since";
+  function summarySince() {
+    try { const v = localStorage.getItem(SINCE_KEY); if (v) return v; } catch {}
+    const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10);
+  }
+  function summaryView() {
+    const since = summarySince();
+    const js = sortedJur();
+    const changed = js.map(j => ({ j, log: j.log.filter(e => e.date >= since && e.key !== "createdLog") })).filter(x => x.log.length);
+    const created = js.filter(j => j.log.some(e => e.key === "createdLog" && e.date >= since));
+    const nexts = js.filter(j => nextOf(j).text || nextOf(j).due).sort((a, b) => (nextOf(a).due || "9").localeCompare(nextOf(b).due || "9"));
+    const attention = js.filter(j => isStale(j) || hasUnknown(j) || FEASIBILITY_AREAS.some(a => (j.feas[a] || {}).r === "red"));
+    const accepted = state.queue.filter(i => i.status === "accepted" && (i.resolved || "") >= since);
+    const pending = state.queue.filter(i => i.status === "pending").length;
+    const recs = js.filter(j => j.feas.overall && (j.feas.overall.rec || j.feas.overall.score));
+    const kpi = (n, k) => `<div><dt>${esc(t(k))}</dt><dd>${n}</dd></div>`;
+    const stageOf = j => j.status === "study" ? t("stageShort." + j.stage) : t("status." + j.status);
+    return `
+    <div class="ptoolbar">
+      <a href="#/pipeline" class="back">← ${esc(t("back"))}</a>
+      <label class="small">${esc(t("sum.since"))} <input type="date" data-summary-since value="${esc(since)}"></label>
+      <button class="btn" data-print>⤓ ${esc(t("pdfSave"))}</button>
+      <span class="muted small">${esc(t("sum.hint"))}</span>
+    </div>
+    <div class="paper">
+      <header class="pband"><span class="pc-kicker">${esc(t("sum.kicker"))}</span><h1>${esc(t("sum.title"))}</h1>
+        <p>${esc(t("sum.period").replace("{from}", fmtDate(since)).replace("{to}", fmtDate(today())))}</p>
+        <dl class="pband-meta">${kpi(js.filter(j => j.status === "study").length, "sum.kStudy")}${kpi(js.filter(j => j.status === "prestudy").length, "sum.kPre")}${kpi(js.filter(j => j.status === "paused").length, "sum.kPaused")}${kpi(activeIsos().length, "sum.kActive")}${kpi(created.length, "sum.kNew")}${kpi(pending, "sum.kPending")}</dl>
+      </header>
+      <section class="psec">
+        <h2>${esc(t("sum.changed"))}</h2>
+        ${changed.length ? `<table class="ptable"><tbody>${changed.map(({ j, log }) => `<tr><td class="nowrap"><strong>${esc(jurTitle(j))}</strong><br><span class="muted small">${esc(stageOf(j))}</span></td>
+          <td><ul class="plist">${log.slice(-6).map(e => `<li><span class="muted">${esc(fmtDate(e.date))}</span> ${esc(e.key ? t(e.key) : e.text)}</li>`).join("")}${log.length > 6 ? `<li class="muted">+${log.length - 6}</li>` : ""}</ul></td></tr>`).join("")}</tbody></table>`
+          : `<p class="muted">${esc(t("sum.nothing"))}</p>`}
+        <h2>${esc(t("sum.next"))}</h2>
+        ${nexts.length ? `<table class="ptable"><tbody>${nexts.map(j => `<tr><td class="nowrap"><strong>${esc(jurTitle(j))}</strong></td><td>${esc(nextOf(j).text || "—")}</td>
+          <td class="nowrap ${dueState(j) === "late" ? "late-text" : ""}">${nextOf(j).due ? esc(fmtDate(nextOf(j).due)) : "—"}${dueState(j) === "late" ? " · " + esc(t("next.late")) : ""}</td>
+          <td class="small">${j.assignee ? esc(memberName(j.assignee)) : `<span class="muted">${esc(t("nobodyYet"))}</span>`}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="muted">${esc(t("sum.noNext"))}</p>`}
+        <h2>${esc(t("sum.attention"))}</h2>
+        ${attention.length ? `<ul class="plist">${attention.map(j => `<li><strong>${esc(jurTitle(j))}</strong>: ${[
+            isStale(j) ? t("next.stale").replace("{n}", daysBetween(j.updated, today())) : "",
+            hasUnknown(j) ? t("needsVerify") : "",
+            ...FEASIBILITY_AREAS.filter(a => (j.feas[a] || {}).r === "red").map(a => `${t("area." + a)}: ${t("rate.red")}`)].filter(Boolean).map(esc).join(" · ")}</li>`).join("")}</ul>`
+          : `<p class="muted">${esc(t("sum.allGood"))}</p>`}
+        <h2>${esc(t("sum.directory"))}</h2>
+        <p>${esc(t("sum.accepted").replace("{n}", accepted.length))} · ${esc(t("sum.pending").replace("{n}", pending))}</p>
+        ${accepted.length ? `<ul class="plist">${accepted.slice(0, 12).map(i => `<li>${esc(t("kind." + i.kind) || i.kind)}${queueCountry(i) ? ` · ${esc(countryName(queueCountry(i)))}` : ""}${i.proposed ? `: ${esc(String(typeof i.proposed === "string" ? i.proposed : (i.payload || {}).name || "").slice(0, 90))}` : (i.payload || {}).name ? `: ${esc((i.payload || {}).name)}` : ""}</li>`).join("")}${accepted.length > 12 ? `<li class="muted">+${accepted.length - 12}</li>` : ""}</ul>` : ""}
+        ${recs.length ? `<h2>${esc(t("sum.recs"))}</h2><table class="ptable"><tbody>${recs.map(j => `<tr><td><strong>${esc(jurTitle(j))}</strong></td>
+          <td>${j.feas.overall.rec ? esc(t("recom." + j.feas.overall.rec)) : "—"}</td><td>${j.feas.overall.score ? esc(j.feas.overall.score) + "/5" : ""}</td></tr>`).join("")}</tbody></table>` : ""}
+      </section>
+    </div>`;
+  }
+  document.addEventListener("change", ev => {
+    if (!ev.target.matches || !ev.target.matches("[data-summary-since]")) return;
+    try { localStorage.setItem(SINCE_KEY, ev.target.value); } catch {}
+    render();
+  });
+
   // ---------- assistant (chat) ----------
   // A floating panel on every page. Questions go to the Supabase Edge Function "ask" (Claude with web search),
   // with the current country's data from the site as context. Conversations stay in this browser, per country.
@@ -2191,7 +2388,7 @@
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[e-mail]")
     .replace(/(\+?\d[\d\s().-]{7,}\d)/g, "[phone]")
     .replace(/https?:\/\/(wa\.me|chat\.whatsapp\.com|whatsapp\.com)\S*/gi, "[WhatsApp]");
-  let chatOpen = false, chatBusy = false;
+  let chatOpen = false, chatBusy = false, chatSaving = -1;
   const chatLoad = () => { try { return JSON.parse(localStorage.getItem(CHAT_KEY)) || {}; } catch { return {}; } };
   const chatSave = all => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(all)); } catch {} };
 
@@ -2237,6 +2434,7 @@
   function chatHtml() {
     const iso = chatIso(), key = iso || "general", list = chatLoad()[key] || [];
     const where = iso ? countryName(iso, iso) : t("chat.general");
+    const targets = iso ? state.jur.filter(j => j.iso === iso && canEditJur(j)) : [];
     const ok = chatPrivacyOk();
     return `<button class="chat-fab" data-chat-toggle aria-expanded="${chatOpen}">${GOAT}<span>${esc(t("chat.button"))}</span></button>
       ${chatOpen ? `<section class="chat-panel" role="dialog" aria-label="${esc(t("chat.title"))}">
@@ -2251,7 +2449,13 @@
             <div class="crow">${GOAT}<div class="ca ${m.error ? "err" : ""}">${m.error ? esc(t("chat.err." + m.error) || t("chat.err.failed")) : chatFormat(m.a)}
               ${(m.sources || []).length ? `<div class="csrc"><span class="small muted">${esc(t("chat.sources"))}</span>${m.sources.map(x =>
                 `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join("")}</div>` : ""}
-              ${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}</div></div>`).join("")}
+              <div class="cact">${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}
+              ${m.a && targets.length ? (m.saved ? `<span class="small ok-text">✓ ${esc(t("chat.savedIn").replace("{area}", m.saved))}</span>` : `<button class="link small" data-chat-save="${i}">📥 ${esc(t("chat.save"))}</button>`) : ""}</div>
+              ${chatSaving === i ? `<div class="csave">
+                ${targets.length > 1 ? `<select id="chat-save-j">${targets.map(j => `<option value="${esc(j.id)}">${esc(jurTitle(j))}</option>`).join("")}</select>` : `<input type="hidden" id="chat-save-j" value="${esc(targets[0].id)}">`}
+                <select id="chat-save-a">${["profile", ...FEASIBILITY_AREAS, "overall"].map(a => `<option value="${a}">${esc(targetName(a))}</option>`).join("")}</select>
+                <button class="btn small" data-chat-save-go="${i}">${esc(t("chat.saveGo"))}</button></div>` : ""}
+              </div></div>`).join("")}
           ${chatBusy ? `<div class="crow">${GOAT}<div class="ca muted">${esc(t("chat.thinking"))}<span class="dots"></span></div></div>` : ""}
         </div>
         <form class="chat-form" data-chat-form>
@@ -2275,6 +2479,21 @@
     const log = document.getElementById("chat-log"); if (log) log.scrollTop = log.scrollHeight;
   }
 
+  function chatSaveAnswer(i) {
+    const key = chatIso() || "general", all = chatLoad(), m = (all[key] || [])[i];
+    const j = byId((document.getElementById("chat-save-j") || {}).value), a = (document.getElementById("chat-save-a") || {}).value;
+    if (!m || !j || !a || !canEditJur(j)) return;
+    ensureExtras(j);
+    const f = j.feas[a];
+    f.notes = (f.notes ? f.notes.trim() + "\n\n" : "") + withSources(m.a, m.sources);
+    const entry = { date: today(), text: "🐐 " + t("chat.savedLog").replace("{area}", targetName(a)), author: myEmail() };
+    j.log.push(entry); store.addLog(j, entry);
+    touch(j);
+    m.saved = targetName(a); chatSave(all); chatSaving = -1;
+    toast(t("chat.savedIn").replace("{area}", targetName(a)));
+    if (currentRoute().name === "detail") { const y = window.scrollY; render(); window.scrollTo(0, y); } else updateChat();
+  }
+
   async function chatAsk(question) {
     const iso = chatIso(), key = iso || "general";
     const all = chatLoad(), list = all[key] = all[key] || [];
@@ -2293,8 +2512,10 @@
   }
 
   document.addEventListener("click", ev => {
-    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy],[data-chat-ok]");
+    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy],[data-chat-ok],[data-chat-save],[data-chat-save-go]");
     if (!el) return;
+    if (el.dataset.chatSave !== undefined && !el.hasAttribute("data-chat-save-go")) { chatSaving = chatSaving === +el.dataset.chatSave ? -1 : +el.dataset.chatSave; updateChat(); return; }
+    if (el.hasAttribute("data-chat-save-go")) { chatSaveAnswer(+el.dataset.chatSaveGo); return; }
     if (el.hasAttribute("data-chat-ok")) { try { localStorage.setItem(CHAT_OK_KEY, "1"); } catch {} updateChat(); return; }
     if (el.hasAttribute("data-chat-toggle")) { chatOpen = !chatOpen; updateChat(); return; }
     const key = chatIso() || "general", all = chatLoad();

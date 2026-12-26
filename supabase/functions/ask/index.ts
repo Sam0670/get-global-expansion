@@ -48,8 +48,50 @@ Deno.serve(async (req) => {
   const { data: role, error: roleErr } = await sb.rpc("my_role");
   if (roleErr || !role) return json({ error: "forbidden" }, 403);
 
-  let body: { question?: string; history?: { q: string; a: string }[]; context?: string; lang?: string };
+  let body: {
+    mode?: string; question?: string; history?: { q: string; a: string }[]; context?: string; lang?: string;
+    country?: string; areas?: { id: string; title: string; questions: string[] }[];
+  };
   try { body = await req.json(); } catch { return json({ error: "bad_request" }, 400); }
+  const ask = (prompt: string) => geminiKey ? askGemini(geminiKey, prompt) : askClaude(claudeKey!, prompt);
+
+  if (body.mode === "prestudy") {
+    const country = String(body.country ?? "").slice(0, 120);
+    const areas = (Array.isArray(body.areas) ? body.areas : []).slice(0, 12)
+      .filter((a) => /^[a-z]+$/.test(String(a.id)));
+    if (!country || !areas.length) return json({ error: "bad_request" }, 400);
+    const plang = LANG[body.lang ?? ""] ?? "English";
+    const ctx = String(body.context ?? "").slice(0, 8000);
+    const prompt = [
+      ctx ? `<site_data>\n${ctx}\n</site_data>` : "",
+      `Write a pre-study draft for opening Job's Daughters Bethels in ${country}. Search the web for each area.`,
+      `For each area below, write one section that starts with the exact line "### <id>" (the id, not the title),`,
+      `then 3 to 8 short sentences or bullet points answering its questions with facts, naming the source of each fact.`,
+      `When you could not find something, write that it was not found. Do not invent names. No text before the first section.`,
+      `Write in ${plang}.`,
+      ...areas.map((a) => `\n### ${a.id}\n(${a.title})\nQuestions:\n${(a.questions ?? []).slice(0, 8).map((q) => `- ${String(q).slice(0, 300)}`).join("\n")}`),
+    ].filter(Boolean).join("\n");
+    try {
+      const r = await ask(prompt);
+      const sections: Record<string, { text: string; sources: { url: string; title: string }[] }> = {};
+      const re = /^###\s*([a-z]+)\s*$/gm;
+      const marks = [...r.answer.matchAll(re)];
+      marks.forEach((m, i) => {
+        const id = m[1];
+        if (!areas.some((a) => a.id === id)) return;
+        const text = r.answer.slice(m.index! + m[0].length, i + 1 < marks.length ? marks[i + 1].index : undefined)
+          .replace(/^\s*\(.*?\)\s*$/m, "").trim();
+        const urls = new Set<string>();
+        for (const sp of r.spans) if (sp.text && text.includes(sp.text.trim().slice(0, 60))) sp.urls.forEach((u) => urls.add(u));
+        sections[id] = { text, sources: r.sources.filter((x) => urls.has(x.url)) };
+      });
+      if (!Object.keys(sections).length) throw new AskError("failed", "no sections");
+      return json({ sections, sources: r.sources, model: r.model });
+    } catch (e) {
+      return fail(e);
+    }
+  }
+
   const question = String(body.question ?? "").trim().slice(0, 2000);
   if (!question) return json({ error: "bad_request" }, 400);
   const history = (Array.isArray(body.history) ? body.history : []).slice(-6);
@@ -67,19 +109,27 @@ Deno.serve(async (req) => {
 
   const prompt = parts.join("\n\n");
   try {
-    return json(geminiKey ? await askGemini(geminiKey, prompt) : await askClaude(claudeKey!, prompt));
+    const r = await ask(prompt);
+    return json({ answer: r.answer, sources: r.sources, model: r.model });
   } catch (e) {
-    const code = e instanceof AskError ? e.code : "failed";
-    console.error("ask failed", code, e instanceof Error ? e.message : e);
-    const status = { bad_key: 502, busy: 429, limit: 429, no_credit: 402, refusal: 200 }[code as string] ?? 502;
-    return json({ error: code }, status);
+    return fail(e);
   }
 });
+
+function fail(e: unknown) {
+  const code = e instanceof AskError ? e.code : "failed";
+  console.error("ask failed", code, e instanceof Error ? e.message : e);
+  const status = { bad_key: 502, busy: 429, limit: 429, no_credit: 402, refusal: 200 }[code as string] ?? 502;
+  return json({ error: code }, status);
+}
+
+type Source = { url: string; title: string };
+type Answer = { answer: string; sources: Source[]; spans: { text: string; urls: string[] }[]; model: string };
 
 class AskError extends Error { constructor(public code: string, msg = code) { super(msg); } }
 
 // ---------- Gemini (free tier) with Google Search grounding ----------
-async function askGemini(key: string, prompt: string) {
+async function askGemini(key: string, prompt: string): Promise<Answer> {
   const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-2.5-flash"];
   let last = "";
   for (const model of [...new Set(models)]) {
@@ -99,10 +149,16 @@ async function askGemini(key: string, prompt: string) {
       const text = (cand.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
       if (!text) throw new AskError("refusal", cand.finishReason ?? "empty");
       const sources = new Map<string, string>();
-      for (const c of cand.groundingMetadata?.groundingChunks ?? []) {
+      const chunks = cand.groundingMetadata?.groundingChunks ?? [];
+      for (const c of chunks) {
         if (c.web?.uri && !sources.has(c.web.uri)) sources.set(c.web.uri, c.web.title || c.web.uri);
       }
-      return { answer: text, sources: [...sources].map(([url, title]) => ({ url, title })), model };
+      // groundingSupports say which part of the text each source backs.
+      const spans = (cand.groundingMetadata?.groundingSupports ?? []).map((g: { segment?: { text?: string }; groundingChunkIndices?: number[] }) => ({
+        text: g.segment?.text ?? "",
+        urls: (g.groundingChunkIndices ?? []).map((i) => chunks[i]?.web?.uri).filter(Boolean),
+      }));
+      return { answer: text, sources: [...sources].map(([url, title]) => ({ url, title })), spans, model };
     }
     last = `${r.status} ${JSON.stringify(data.error ?? data).slice(0, 300)}`;
     if (r.status === 404) continue;                                   // model not offered: try the next one
@@ -115,7 +171,7 @@ async function askGemini(key: string, prompt: string) {
 }
 
 // ---------- Claude (paid) with web search ----------
-async function askClaude(key: string, prompt: string) {
+async function askClaude(key: string, prompt: string): Promise<Answer> {
   const client = new Anthropic({ apiKey: key });
   const params: Record<string, unknown> = {
     model: Deno.env.get("CLAUDE_MODEL") || "claude-opus-5-6",
@@ -143,14 +199,20 @@ async function askClaude(key: string, prompt: string) {
 
     let text = "";
     const sources = new Map<string, string>();
+    const spans: { text: string; urls: string[] }[] = [];
     for (const b of res.content) {
       if (b.type !== "text") continue;
       text += b.text;
+      const urls: string[] = [];
       for (const c of b.citations ?? []) {
-        if (c.type === "web_search_result_location" && c.url && !sources.has(c.url)) sources.set(c.url, c.title || c.url);
+        if (c.type === "web_search_result_location" && c.url) {
+          urls.push(c.url);
+          if (!sources.has(c.url)) sources.set(c.url, c.title || c.url);
+        }
       }
+      if (urls.length) spans.push({ text: b.text, urls });
     }
-    return { answer: text.trim(), sources: [...sources].map(([url, title]) => ({ url, title })), model: res.model };
+    return { answer: text.trim(), sources: [...sources].map(([url, title]) => ({ url, title })), spans, model: res.model };
   } catch (e) {
     if (e instanceof AskError) throw e;
     const status = e instanceof Anthropic.APIError ? e.status ?? 500 : 500;

@@ -575,6 +575,43 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .chat-panel header > div:last-child { display: flex; gap: 10px; align-items: center; white-space: nowrap; }
 .chat-log .crow .goat { width: 32px; height: 32px; }
 
+/* ---------- workflow ---------- */
+.pill.late { background: var(--red); color: #fff; }
+.nextchip { display: inline-block; border-radius: 6px; padding: 2px 6px; background: var(--purple-soft); color: var(--purple); font-weight: 600; }
+.nextchip.due-late { background: #fde4e1; color: #a2332a; }
+.nextchip.due-soon { background: #fff3d6; color: #8a5a00; }
+.stalechip { display: inline-block; border-radius: 6px; padding: 2px 6px; background: #eceaf3; color: var(--muted); }
+.draftchip { color: #7a5a2e; }
+.pcard .nextchip, .pcard .stalechip { margin-top: 4px; font-size: .78rem; }
+.nextstep { display: grid; grid-template-columns: 1fr 170px auto; gap: 10px 14px; align-items: end; margin: 4px 0 18px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.nextstep label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; font-weight: 600; color: var(--muted); }
+.nextstep input { font: inherit; font-weight: 400; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.nextflags { display: flex; gap: 6px; flex-wrap: wrap; padding-bottom: 8px; }
+@media (max-width: 700px) { .nextstep { grid-template-columns: 1fr; } }
+.draftbox { margin-top: 10px; border: 1px dashed #d7b36f; background: #fffaf0; border-radius: 10px; padding: 10px 12px; font-size: .86rem; }
+.draftbox .dhead2 { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.draftbox .dhead2 .goat { width: 30px; height: 30px; flex: none; }
+.draftbox .dtext { line-height: 1.45; }
+.draftbox .csrc { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: .8rem; overflow-wrap: anywhere; }
+.draftbtns { display: flex; gap: 8px; margin-top: 8px; }
+.draftbusy .dots::after, .prenote .dots::after { content: "…"; }
+.chat-log .cact { display: flex; gap: 12px; align-items: center; margin-top: 4px; }
+.chat-log .csave { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chat-log .csave select { font: inherit; font-size: .82rem; border: 1px solid var(--line); border-radius: 6px; padding: 4px; max-width: 100%; }
+.ok-text { color: var(--green); }
+.mine-page { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+.mygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.mycard { display: flex; flex-direction: column; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; color: inherit; text-decoration: none; }
+.mycard:hover { border-color: var(--purple); }
+.mytop { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.mytodo { list-style: none; margin: 4px 0 0; padding: 0; font-size: .88rem; display: flex; flex-direction: column; gap: 3px; }
+.orphans { display: flex; flex-wrap: wrap; gap: 8px; }
+.plist { margin: 0; padding-left: 16px; font-size: 12px; }
+.plist li { margin: 2px 0; }
+.late-text { color: #a2332a; font-weight: 600; }
+.ptoolbar label input { font: inherit; margin-left: 6px; }
+
 </style>
 </head>
 <body>
@@ -2796,6 +2833,74 @@ Object.assign(I18N.es, {
   "chat.err.failed": "Algo salió mal. Intente de nuevo."
 });
 
+// ---------- workflow: my countries, next step, Bodinho drafts, meeting summary ----------
+Object.assign(I18N.en, {
+  "nav.me": "My countries",
+  "next.label": "Next step", "next.placeholder": "e.g. Send the letter to the Grand Master", "next.due": "By", "next.noText": "(no description)",
+  "next.late": "overdue", "next.soon": "due this week", "next.stale": "no update for {n} days", "next.none": "no next step set",
+  "my.intro": "The countries you are responsible for, most urgent first.", "my.demo": "In the shared version this shows only the countries you are responsible for. In this prototype it shows all of them.",
+  "my.none": "You are not responsible for any country yet. An admin can assign you on the country page.",
+  "my.nextCp": "Next checkpoint", "my.unrated": "{n} feasibility areas not rated", "my.review": "{n} suggestions to review for this country",
+  "my.orphans": "Countries without a responsible person", "my.orphansHelp": "Open a country to choose who is responsible for it.",
+  "draft.btn": "Draft with Bodinho", "draft.start": "Start pre-study with Bodinho", "draft.title": "Bodinho's draft", "draft.check": "check before using",
+  "draft.use": "Use in observations", "draft.drop": "Discard", "draft.count": "{n} drafts to check",
+  "draft.confirm": "Bodinho will search the web and write a draft for each feasibility area. It takes about a minute and uses part of the free daily limit. Continue?",
+  "draft.confirmAgain": "There are drafts waiting to be checked. Write new ones? The current drafts will be replaced.",
+  "draft.busy": "Bodinho is researching this country and writing the drafts. This takes about a minute, you can keep working",
+  "draft.done": "Bodinho wrote {n} drafts. Check each area.", "draft.log": "Bodinho wrote drafts for {n} areas", "draft.usedLog": "Bodinho's draft used in {area}",
+  "chat.save": "Save to study", "chat.saveGo": "Save", "chat.savedIn": "Saved in {area}", "chat.savedLog": "Bodinho's answer saved in {area}",
+  "sum.btn": "Meeting summary", "sum.title": "Meeting summary", "sum.kicker": "Global Expansion Team", "sum.since": "Changes since",
+  "sum.hint": "Choose the date of the last meeting.", "sum.period": "From {from} to {to}",
+  "sum.kStudy": "In study", "sum.kPre": "Pre-study", "sum.kPaused": "Paused", "sum.kActive": "Countries with JDI", "sum.kNew": "New in the period", "sum.kPending": "To review",
+  "sum.changed": "What changed", "sum.nothing": "Nothing was recorded in this period.", "sum.next": "Next steps", "sum.noNext": "No next steps set.",
+  "sum.attention": "Needs attention", "sum.allGood": "Nothing needs attention.", "sum.directory": "Directory and recognitions",
+  "sum.accepted": "{n} suggestions confirmed in the period", "sum.pending": "{n} waiting for review", "sum.recs": "Study recommendations"
+});
+Object.assign(I18N.pt, {
+  "nav.me": "Meus países",
+  "next.label": "Próximo passo", "next.placeholder": "ex.: Mandar a carta ao Grão-Mestre", "next.due": "Até", "next.noText": "(sem descrição)",
+  "next.late": "atrasado", "next.soon": "vence esta semana", "next.stale": "sem atualização há {n} dias", "next.none": "sem próximo passo definido",
+  "my.intro": "Os países pelos quais você é responsável, os mais urgentes primeiro.", "my.demo": "Na versão compartilhada, aqui aparecem só os países pelos quais você é responsável. Neste protótipo aparecem todos.",
+  "my.none": "Você ainda não é responsável por nenhum país. Um admin pode te designar na página do país.",
+  "my.nextCp": "Próximo checkpoint", "my.unrated": "{n} áreas do estudo sem classificação", "my.review": "{n} sugestões para revisar deste país",
+  "my.orphans": "Países sem responsável", "my.orphansHelp": "Abra um país para escolher quem é responsável por ele.",
+  "draft.btn": "Rascunho com o Bodinho", "draft.start": "Começar pré-estudo com o Bodinho", "draft.title": "Rascunho do Bodinho", "draft.check": "confira antes de usar",
+  "draft.use": "Usar nas observações", "draft.drop": "Descartar", "draft.count": "{n} rascunhos para conferir",
+  "draft.confirm": "O Bodinho vai pesquisar na internet e escrever um rascunho para cada área do estudo. Leva cerca de um minuto e usa parte do limite grátis do dia. Continuar?",
+  "draft.confirmAgain": "Já há rascunhos esperando conferência. Escrever novos? Os atuais serão substituídos.",
+  "draft.busy": "O Bodinho está pesquisando este país e escrevendo os rascunhos. Leva cerca de um minuto, pode continuar trabalhando",
+  "draft.done": "O Bodinho escreveu {n} rascunhos. Confira cada área.", "draft.log": "Bodinho escreveu rascunhos de {n} áreas", "draft.usedLog": "Rascunho do Bodinho usado em {area}",
+  "chat.save": "Salvar no estudo", "chat.saveGo": "Salvar", "chat.savedIn": "Salvo em {area}", "chat.savedLog": "Resposta do Bodinho salva em {area}",
+  "sum.btn": "Resumo para reunião", "sum.title": "Resumo para reunião", "sum.kicker": "Global Expansion Team", "sum.since": "Mudanças desde",
+  "sum.hint": "Escolha a data da última reunião.", "sum.period": "De {from} a {to}",
+  "sum.kStudy": "Em estudo", "sum.kPre": "Pré-estudo", "sum.kPaused": "Pausados", "sum.kActive": "Países com JDI", "sum.kNew": "Novos no período", "sum.kPending": "Para revisar",
+  "sum.changed": "O que mudou", "sum.nothing": "Nada foi registrado neste período.", "sum.next": "Próximos passos", "sum.noNext": "Nenhum próximo passo definido.",
+  "sum.attention": "Precisa de atenção", "sum.allGood": "Nada precisa de atenção.", "sum.directory": "Diretório e reconhecimentos",
+  "sum.accepted": "{n} sugestões confirmadas no período", "sum.pending": "{n} esperando revisão", "sum.recs": "Recomendações dos estudos"
+});
+Object.assign(I18N.es, {
+  "nav.me": "Mis países",
+  "next.label": "Próximo paso", "next.placeholder": "ej.: Enviar la carta al Gran Maestro", "next.due": "Hasta", "next.noText": "(sin descripción)",
+  "next.late": "atrasado", "next.soon": "vence esta semana", "next.stale": "sin actualización hace {n} días", "next.none": "sin próximo paso definido",
+  "my.intro": "Los países de los que usted es responsable, los más urgentes primero.", "my.demo": "En la versión compartida aquí aparecen solo los países de los que usted es responsable. En este prototipo aparecen todos.",
+  "my.none": "Todavía no es responsable de ningún país. Un administrador puede asignarle en la página del país.",
+  "my.nextCp": "Próximo checkpoint", "my.unrated": "{n} áreas del estudio sin calificar", "my.review": "{n} sugerencias por revisar de este país",
+  "my.orphans": "Países sin responsable", "my.orphansHelp": "Abra un país para elegir quién es responsable.",
+  "draft.btn": "Borrador con Bodinho", "draft.start": "Empezar preestudio con Bodinho", "draft.title": "Borrador de Bodinho", "draft.check": "revise antes de usar",
+  "draft.use": "Usar en observaciones", "draft.drop": "Descartar", "draft.count": "{n} borradores por revisar",
+  "draft.confirm": "Bodinho buscará en internet y escribirá un borrador para cada área del estudio. Tarda cerca de un minuto y usa parte del límite gratuito del día. ¿Continuar?",
+  "draft.confirmAgain": "Ya hay borradores esperando revisión. ¿Escribir nuevos? Los actuales serán reemplazados.",
+  "draft.busy": "Bodinho está investigando este país y escribiendo los borradores. Tarda cerca de un minuto, puede seguir trabajando",
+  "draft.done": "Bodinho escribió {n} borradores. Revise cada área.", "draft.log": "Bodinho escribió borradores de {n} áreas", "draft.usedLog": "Borrador de Bodinho usado en {area}",
+  "chat.save": "Guardar en el estudio", "chat.saveGo": "Guardar", "chat.savedIn": "Guardado en {area}", "chat.savedLog": "Respuesta de Bodinho guardada en {area}",
+  "sum.btn": "Resumen para reunión", "sum.title": "Resumen para reunión", "sum.kicker": "Global Expansion Team", "sum.since": "Cambios desde",
+  "sum.hint": "Elija la fecha de la última reunión.", "sum.period": "Del {from} al {to}",
+  "sum.kStudy": "En estudio", "sum.kPre": "Preestudio", "sum.kPaused": "En pausa", "sum.kActive": "Países con JDI", "sum.kNew": "Nuevos en el período", "sum.kPending": "Por revisar",
+  "sum.changed": "Qué cambió", "sum.nothing": "No se registró nada en este período.", "sum.next": "Próximos pasos", "sum.noNext": "Ningún próximo paso definido.",
+  "sum.attention": "Requiere atención", "sum.allGood": "Nada requiere atención.", "sum.directory": "Directorio y reconocimientos",
+  "sum.accepted": "{n} sugerencias confirmadas en el período", "sum.pending": "{n} esperando revisión", "sum.recs": "Recomendaciones de los estudios"
+});
+
 </script>
   <script>
 // Sample data for the prototype, taken from GE_Next_steps.xlsx.
@@ -3699,6 +3804,22 @@ window.GETDocs = (function () {
   const jurSubtitle = j => j.sub ? `${t("subnational")} · ${countryName(j.iso)}` : t("country");
   const fmtDate = d => { try { return new Intl.DateTimeFormat(lang, { dateStyle: "medium" }).format(new Date(d + "T12:00:00")); } catch { return d; } };
   const doneCount = j => j.cps.filter(c => c === "d").length;
+  // Next step ("what, by when") and "no update for a while": kept inside feas, so no database change is needed.
+  const STALE_DAYS = 30;
+  const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+  const nextOf = j => (j.feas && j.feas.next) || {};
+  const dueState = j => { const n = nextOf(j); if (!n.due) return ""; const d = daysBetween(today(), n.due); return d < 0 ? "late" : d <= 7 ? "soon" : "ok"; };
+  const isStale = j => j.status !== "paused" && !!j.updated && daysBetween(j.updated, today()) > STALE_DAYS;
+  const nextChip = j => { const n = nextOf(j); if (!n.text && !n.due) return "";
+    return `<small class="nextchip due-${dueState(j)}">➜ ${esc(n.text || t("next.noText"))}${n.due ? ` · ${esc(fmtDate(n.due))}` : ""}${dueState(j) === "late" ? ` · ${esc(t("next.late"))}` : ""}</small>`; };
+  const staleChip = j => isStale(j) ? `<small class="stalechip">⏸ ${esc(t("next.stale").replace("{n}", daysBetween(j.updated, today())))}</small>` : "";
+  const queueCountry = i => (i.payload || {}).country || ((state.dir.find(b => b.id === i.body_id) || {}).country) || "";
+  const draftsOf = j => FEASIBILITY_AREAS.filter(a => j.feas[a] && j.feas[a].draft).length;
+  function nextCheckpoint(j) {
+    for (let s = 0; s <= 4; s++) for (let i = 0; i < 15; i++)
+      if (STAGE_OF_CHECKPOINT[i] === s && j.cps[i] !== "d") return i;
+    return -1;
+  }
   const hasUnknown = j => j.cps.includes("u");
   const colorOf = j => j.status === "study" ? COLORS.study[j.stage] : COLORS[j.status] || COLORS.none;
   const isoOfFeature = f => NUM2ISO[f.id] || NUM_FALLBACK[f.properties.name] || null;
@@ -3831,6 +3952,7 @@ window.GETDocs = (function () {
       </a>
       ${screen !== "app" ? `<span class="nav"></span>` : `<nav class="nav">
         <a href="#/" class="${route.name === "home" ? "on" : ""}">${esc(t("nav.globe"))}</a>
+        <a href="#/me" class="${route.name === "me" ? "on" : ""}">${esc(t("nav.me"))}${myLateCount() ? ` <span class="pill late">${myLateCount()}</span>` : ""}</a>
         <a href="#/pipeline" class="${route.name === "pipeline" ? "on" : ""}">${esc(t("nav.pipeline"))}</a>
         <a href="#/directory" class="${route.name === "directory" ? "on" : ""}">${esc(t("nav.directory"))}</a>
         <a href="#/review" class="${route.name === "review" ? "on" : ""}">${esc(t("nav.review"))}${pendingCount() ? ` <span class="pill">${pendingCount()}</span>` : ""}</a>
@@ -3863,6 +3985,7 @@ window.GETDocs = (function () {
     if (h.startsWith("print/")) return { name: "print", id: h.slice(6) };
     if (h.startsWith("import")) return { name: "import", jid: new URLSearchParams(h.split("?")[1] || "").get("j") || "" };
     if (h === "team") return { name: "team" };
+    if (h === "me") return { name: "me" };
     return { name: "home" };
   }
 
@@ -3876,10 +3999,11 @@ window.GETDocs = (function () {
     if (r.name === "pipeline") main.innerHTML = pipelineView();
     else if (r.name === "detail" && byId(r.id)) { main.innerHTML = detailView(byId(r.id)); loadDocs(byId(r.id)); }
     else if (r.name === "pre") main.innerHTML = prestudyView(r.iso);
-    else if (r.name === "print") { main.innerHTML = printView(r.id); afterPrintRender(); }
+    else if (r.name === "print") { main.innerHTML = r.id === "summary" ? summaryView() : printView(r.id); afterPrintRender(); }
     else if (r.name === "import") main.innerHTML = importView(r.jid);
     else if (r.name === "directory") main.innerHTML = directoryView(r);
     else if (r.name === "review") main.innerHTML = reviewView();
+    else if (r.name === "me") main.innerHTML = myView();
     else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
     else { main.innerHTML = homeView(); fitHome(); mountGlobe(); }
     main.focus({ preventScroll: true });
@@ -4139,6 +4263,7 @@ window.GETDocs = (function () {
               <small class="muted">${n}/15${hasUnknown(j) ? ` · <span class="warn-text">${esc(t("needsVerify"))}</span>` : ""}</small>
               ${j.deputy ? `<small>${esc(t("supremeDeputy"))}: ${esc(j.deputy)}</small>` : ""}
               <small class="${j.assignee ? "" : "muted"}">${esc(t("assignee"))}: ${j.assignee ? esc(memberName(j.assignee)) + (j.assignee === myEmail() ? " ★" : "") : esc(t("nobodyYet"))}</small>
+              ${nextChip(j)}${staleChip(j)}${draftsOf(j) ? `<small class="draftchip">🐐 ${esc(t("draft.count").replace("{n}", draftsOf(j)))}</small>` : ""}
             </a>`;
           }).join("")}
         </div>`).join("")}
@@ -4148,7 +4273,8 @@ window.GETDocs = (function () {
       <div class="pipe-export">
         <h3>${esc(t("archiveTitle"))}</h3>
         <p class="muted small">${esc(t("archiveHelp"))}</p>
-        <a class="btn" href="#/print/all">⤓ ${esc(t("exportAllPdf"))}</a>
+        <a class="btn" href="#/print/summary">📋 ${esc(t("sum.btn"))}</a>
+        <a class="btn ghost" href="#/print/all">⤓ ${esc(t("exportAllPdf"))}</a>
         <button class="btn ghost" data-backup>⤓ ${esc(t("backupJson"))}</button>
         <a class="btn ghost" href="#/import">📄 ${esc(t("importDocs"))}</a>
       </div>
@@ -4214,7 +4340,8 @@ window.GETDocs = (function () {
       </div>
       <div class="dactions">
         ${js.map(j => `<a class="btn ghost" href="#/j/${j.id}">${esc(jurTitle(j))} →</a>`).join("")}
-        ${canAdmin() && !js.length ? `<button class="btn" data-start-prestudy="${iso}">${esc(t("startPrestudy"))}</button>` : ""}
+        ${canAdmin() && !js.length ? `<button class="btn" data-start-prestudy="${iso}">${esc(t("startPrestudy"))}</button>
+          <button class="btn ghost" data-start-prestudy-bodinho="${iso}">🐐 ${esc(t("draft.start"))}</button>` : ""}
       </div></header>
       ${ps && ps.summary ? `<p class="prenote">${esc(ps.summary)}</p>` : ""}
       <div class="feas">
@@ -4364,6 +4491,7 @@ window.GETDocs = (function () {
         <div class="dactions">
           <a class="btn ghost small" href="#/print/${j.id}">⤓ ${esc(t("downloadPdf"))}</a>
           ${ed ? `<a class="btn ghost small" href="#/import?j=${j.id}">📄 ${esc(t("importDoc"))}</a>` : ""}
+          ${ed ? `<button class="btn ghost small" data-bodinho-draft ${draftBusy[j.id] ? "disabled" : ""}>🐐 ${esc(t("draft.btn"))}</button>` : ""}
           ${canAdmin() ? `<button class="btn ghost small danger" data-jur-remove="${j.id}">${esc(t("removeCountry"))}</button>` : ""}
         </div>
       </div>
@@ -4390,7 +4518,13 @@ window.GETDocs = (function () {
             <input data-field="paused" value="${esc(j.paused)}" ${dis}></label>` : ""}
         </div>
       </header>
-      ${j.status === "prestudy" ? `<p class="prenote">${esc(t("prestudyIntro"))}</p>` : ""}
+      <div class="nextstep">
+        <label class="wide">➜ ${esc(t("next.label"))}<input data-next="text" value="${esc(nextOf(j).text || "")}" placeholder="${esc(t("next.placeholder"))}" ${dis}></label>
+        <label>${esc(t("next.due"))}<input type="date" data-next="due" value="${esc(nextOf(j).due || "")}" ${dis}></label>
+        <div class="nextflags">${dueState(j) === "late" ? `<span class="nextchip due-late">${esc(t("next.late"))}</span>` : dueState(j) === "soon" ? `<span class="nextchip due-soon">${esc(t("next.soon"))}</span>` : ""}${staleChip(j)}</div>
+      </div>
+      ${draftBusy[j.id] ? `<p class="prenote draftbusy">🐐 ${esc(t("draft.busy"))}<span class="dots"></span></p>` : ""}
+      ${j.status === "prestudy" ? `<p class="prenote">${esc(t("prestudyIntro"))}${ed && !draftsOf(j) && !draftBusy[j.id] ? ` <button class="link" data-bodinho-draft>🐐 ${esc(t("draft.btn"))}</button>` : ""}</p>` : ""}
 
       <div class="progress-summary">
         <div class="bar big"><span style="width:${n / 15 * 100}%;background:${colorOf(j)}"></span></div>
@@ -4426,6 +4560,7 @@ window.GETDocs = (function () {
             ${answersBlock(a, f, dis)}
             <textarea data-notes="${a}" rows="${Math.min(14, Math.max(3, (f.notes || "").split("\n").length + 1))}" placeholder="${esc(t((f.answers || []).length ? "obsPlaceholder" : "notesPlaceholder"))}" ${dis}>${esc(f.notes)}</textarea>
             ${importedLine(f)}
+            ${draftBlock(a, f, ed)}
             ${areaExtras(j.iso, a, ed, j)}
           </div>`;
         }).join("")}
@@ -5324,6 +5459,11 @@ window.GETDocs = (function () {
     if (el.dataset.mapMode) { mapMode = el.dataset.mapMode; try { localStorage.setItem("get-map-mode", mapMode); } catch {} render(); return; }
     if (el.dataset.focus) { const j = byId(el.dataset.focus); globe && globe.flyTo(j.lon, j.lat); showCard(j); return; }
     if (el.dataset.startPrestudy && canAdmin()) { addJur(makeJur(el.dataset.startPrestudy, "", "prestudy", "")); return; }
+    if (el.dataset.startPrestudyBodinho && canAdmin()) {
+      const nj = makeJur(el.dataset.startPrestudyBodinho, "", "prestudy", "");
+      addJur(nj).then(() => { if (byId(nj.id)) generateDraft(byId(nj.id)); });
+      return;
+    }
     if (el.hasAttribute("data-backup")) { downloadBackup(); return; }
     const detail = el.closest(".detail");
     const j = detail && byId(detail.dataset.id);
@@ -5523,7 +5663,8 @@ window.GETDocs = (function () {
   function afterPrintRender() {
     const r = currentRoute();
     const j = byId(r.id);
-    document.title = r.id === "all" ? `GET - ${t("pdfAllTitle")} - ${today()}` : `GET - ${j ? jurTitle(j) : ""} - ${today()}`;
+    document.title = r.id === "all" ? `GET - ${t("pdfAllTitle")} - ${today()}`
+      : r.id === "summary" ? `GET - ${t("sum.title")} - ${today()}` : `GET - ${j ? jurTitle(j) : ""} - ${today()}`;
   }
   document.addEventListener("click", ev => { if (ev.target.closest("[data-print]")) window.print(); });
 
@@ -5804,6 +5945,167 @@ window.GETDocs = (function () {
     renderTeam();
   });
 
+  // ---------- Bodinho's drafts (pre-study written by the assistant, checked by a person) ----------
+  const draftBusy = {};
+  function draftBlock(a, f, ed) {
+    const d = f.draft; if (!d) return "";
+    return `<div class="draftbox">
+      <div class="dhead2">${GOAT}<div><strong>${esc(t("draft.title"))}</strong><span class="small muted"> · ${esc(fmtDate(d.date))} · ${esc(t("draft.check"))}</span></div></div>
+      <div class="dtext">${chatFormat(d.text)}</div>
+      ${(d.sources || []).length ? `<div class="csrc"><span class="small muted">${esc(t("chat.sources"))}</span>${d.sources.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join("")}</div>` : ""}
+      ${ed ? `<div class="draftbtns"><button class="btn small" data-draft-use="${a}">✓ ${esc(t("draft.use"))}</button><button class="btn ghost small" data-draft-drop="${a}">${esc(t("draft.drop"))}</button></div>` : ""}
+    </div>`;
+  }
+  const withSources = (text, sources) => text.trim() + ((sources || []).length ? `\n${t("chat.sources")} ${sources.map(x => x.url).join(" ")}` : "");
+
+  async function generateDraft(j) {
+    if (draftBusy[j.id] || !canEditJur(j)) return;
+    draftBusy[j.id] = true; render();
+    const areas = FEASIBILITY_AREAS.map(a => ({ id: a, title: I18N.en["area." + a], questions: I18N.en["area." + a + ".q"] || [] }));
+    let res;
+    try { res = await store.ask({ mode: "prestudy", country: `${jurTitle(j)} (${countryName(j.iso, j.iso)})`, areas, context: chatContext(j.iso), lang }); }
+    catch { res = { error: "failed" }; }
+    draftBusy[j.id] = false;
+    const fresh = byId(j.id) || j;
+    if (!res || res.error) { toast(t("chat.err." + ((res && res.error) || "failed")) || t("chat.err.failed")); render(); return; }
+    let n = 0;
+    for (const a of FEASIBILITY_AREAS) {
+      const sec = (res.sections || {})[a];
+      if (!sec || !sec.text) continue;
+      fresh.feas[a].draft = { text: sec.text, sources: sec.sources || [], date: today() }; n++;
+    }
+    const entry = { date: today(), text: "🐐 " + t("draft.log").replace("{n}", n), author: myEmail() };
+    fresh.log.push(entry); store.addLog(fresh, entry);
+    touch(fresh); render();
+    toast(t("draft.done").replace("{n}", n));
+  }
+
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest && ev.target.closest("[data-bodinho-draft],[data-draft-use],[data-draft-drop]");
+    if (!el) return;
+    const d = el.closest(".detail"), j = d && byId(d.dataset.id);
+    if (!j || !canEditJur(j)) return;
+    if (el.hasAttribute("data-bodinho-draft")) {
+      const has = draftsOf(j);
+      if (confirm(t(has ? "draft.confirmAgain" : "draft.confirm"))) generateDraft(j);
+      return;
+    }
+    const a = el.dataset.draftUse || el.dataset.draftDrop, f = j.feas[a];
+    if (!f || !f.draft) return;
+    if (el.dataset.draftUse) {
+      f.notes = (f.notes ? f.notes.trim() + "\n\n" : "") + withSources(f.draft.text, f.draft.sources);
+      const entry = { date: today(), text: "🐐 " + t("draft.usedLog").replace("{area}", t("area." + a)), author: myEmail() };
+      j.log.push(entry); store.addLog(j, entry);
+    }
+    delete f.draft;
+    touch(j); const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
+  // Next step fields.
+  document.addEventListener("change", ev => {
+    const el = ev.target; if (!el.dataset || !el.dataset.next) return;
+    const d = el.closest(".detail"), j = d && byId(d.dataset.id);
+    if (!j || !canEditJur(j)) return;
+    const before = nextOf(j).text || "";
+    const n = { ...nextOf(j), [el.dataset.next]: el.value.trim() };
+    j.feas.next = n;
+    if (n.text && n.text !== before) {
+      const entry = { date: today(), text: `➜ ${t("next.label")}: ${n.text}${n.due ? ` (${fmtDate(n.due)})` : ""}`, author: myEmail() };
+      j.log.push(entry); store.addLog(j, entry);
+    }
+    touch(j); const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
+  // ---------- "My countries" ----------
+  const myJurs = () => cloud ? state.jur.filter(j => j.assignee && j.assignee === myEmail()) : state.jur;
+  function myLateCount() { return screen === "app" ? myJurs().filter(j => dueState(j) === "late").length : 0; }
+  function myView() {
+    const rank = j => dueState(j) === "late" ? 0 : dueState(j) === "soon" ? 1 : isStale(j) ? 2 : draftsOf(j) ? 3 : 4;
+    const list = [...myJurs()].sort((a, b) => rank(a) - rank(b) || (nextOf(a).due || "9").localeCompare(nextOf(b).due || "9"));
+    const orphans = canAdmin() ? state.jur.filter(j => !j.assignee) : [];
+    const card = j => {
+      const cp = nextCheckpoint(j), unrated = FEASIBILITY_AREAS.filter(a => (j.feas[a] || {}).r === "none" || !(j.feas[a] || {}).r).length;
+      const rev = state.queue.filter(i => i.status === "pending" && queueCountry(i) === j.iso).length;
+      return `<a class="mycard" href="#/j/${j.id}">
+        <div class="mytop"><strong>${esc(jurTitle(j))}</strong><span class="muted small">${esc(j.status === "study" ? t("stageShort." + j.stage) : t("status." + j.status))} · ${doneCount(j)}/15</span></div>
+        ${nextChip(j) || `<small class="muted">➜ ${esc(t("next.none"))}</small>`}${staleChip(j)}
+        <ul class="mytodo">
+          ${cp >= 0 ? `<li>☐ ${esc(t("my.nextCp"))}: <strong>${esc(t("cp." + cp))}</strong> <span class="muted">(${esc(t("cps." + CP_STATE[j.cps[cp]]))})</span></li>` : ""}
+          ${unrated ? `<li>☐ ${esc(t("my.unrated").replace("{n}", unrated))}</li>` : ""}
+          ${draftsOf(j) ? `<li>🐐 ${esc(t("draft.count").replace("{n}", draftsOf(j)))}</li>` : ""}
+          ${rev ? `<li>☐ ${esc(t("my.review").replace("{n}", rev))}</li>` : ""}
+          ${hasUnknown(j) ? `<li>? ${esc(t("needsVerify"))}</li>` : ""}
+        </ul></a>`;
+    };
+    return `<section class="mine-page">
+      <h1>${esc(t("nav.me"))}</h1>
+      <p class="muted">${esc(cloud ? t("my.intro") : t("my.demo"))}</p>
+      ${list.length ? `<div class="mygrid">${list.map(card).join("")}</div>` : `<p class="prenote">${esc(t("my.none"))}</p>`}
+      ${orphans.length ? `<h2>${esc(t("my.orphans"))}</h2><p class="muted small">${esc(t("my.orphansHelp"))}</p>
+        <div class="orphans">${orphans.map(j => `<a class="btn ghost small" href="#/j/${j.id}">${esc(jurTitle(j))}</a>`).join("")}</div>` : ""}
+    </section>`;
+  }
+
+  // ---------- meeting summary (one page for the GET / BOT meeting) ----------
+  const SINCE_KEY = "get-meeting-since";
+  function summarySince() {
+    try { const v = localStorage.getItem(SINCE_KEY); if (v) return v; } catch {}
+    const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().slice(0, 10);
+  }
+  function summaryView() {
+    const since = summarySince();
+    const js = sortedJur();
+    const changed = js.map(j => ({ j, log: j.log.filter(e => e.date >= since && e.key !== "createdLog") })).filter(x => x.log.length);
+    const created = js.filter(j => j.log.some(e => e.key === "createdLog" && e.date >= since));
+    const nexts = js.filter(j => nextOf(j).text || nextOf(j).due).sort((a, b) => (nextOf(a).due || "9").localeCompare(nextOf(b).due || "9"));
+    const attention = js.filter(j => isStale(j) || hasUnknown(j) || FEASIBILITY_AREAS.some(a => (j.feas[a] || {}).r === "red"));
+    const accepted = state.queue.filter(i => i.status === "accepted" && (i.resolved || "") >= since);
+    const pending = state.queue.filter(i => i.status === "pending").length;
+    const recs = js.filter(j => j.feas.overall && (j.feas.overall.rec || j.feas.overall.score));
+    const kpi = (n, k) => `<div><dt>${esc(t(k))}</dt><dd>${n}</dd></div>`;
+    const stageOf = j => j.status === "study" ? t("stageShort." + j.stage) : t("status." + j.status);
+    return `
+    <div class="ptoolbar">
+      <a href="#/pipeline" class="back">← ${esc(t("back"))}</a>
+      <label class="small">${esc(t("sum.since"))} <input type="date" data-summary-since value="${esc(since)}"></label>
+      <button class="btn" data-print>⤓ ${esc(t("pdfSave"))}</button>
+      <span class="muted small">${esc(t("sum.hint"))}</span>
+    </div>
+    <div class="paper">
+      <header class="pband"><span class="pc-kicker">${esc(t("sum.kicker"))}</span><h1>${esc(t("sum.title"))}</h1>
+        <p>${esc(t("sum.period").replace("{from}", fmtDate(since)).replace("{to}", fmtDate(today())))}</p>
+        <dl class="pband-meta">${kpi(js.filter(j => j.status === "study").length, "sum.kStudy")}${kpi(js.filter(j => j.status === "prestudy").length, "sum.kPre")}${kpi(js.filter(j => j.status === "paused").length, "sum.kPaused")}${kpi(activeIsos().length, "sum.kActive")}${kpi(created.length, "sum.kNew")}${kpi(pending, "sum.kPending")}</dl>
+      </header>
+      <section class="psec">
+        <h2>${esc(t("sum.changed"))}</h2>
+        ${changed.length ? `<table class="ptable"><tbody>${changed.map(({ j, log }) => `<tr><td class="nowrap"><strong>${esc(jurTitle(j))}</strong><br><span class="muted small">${esc(stageOf(j))}</span></td>
+          <td><ul class="plist">${log.slice(-6).map(e => `<li><span class="muted">${esc(fmtDate(e.date))}</span> ${esc(e.key ? t(e.key) : e.text)}</li>`).join("")}${log.length > 6 ? `<li class="muted">+${log.length - 6}</li>` : ""}</ul></td></tr>`).join("")}</tbody></table>`
+          : `<p class="muted">${esc(t("sum.nothing"))}</p>`}
+        <h2>${esc(t("sum.next"))}</h2>
+        ${nexts.length ? `<table class="ptable"><tbody>${nexts.map(j => `<tr><td class="nowrap"><strong>${esc(jurTitle(j))}</strong></td><td>${esc(nextOf(j).text || "—")}</td>
+          <td class="nowrap ${dueState(j) === "late" ? "late-text" : ""}">${nextOf(j).due ? esc(fmtDate(nextOf(j).due)) : "—"}${dueState(j) === "late" ? " · " + esc(t("next.late")) : ""}</td>
+          <td class="small">${j.assignee ? esc(memberName(j.assignee)) : `<span class="muted">${esc(t("nobodyYet"))}</span>`}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="muted">${esc(t("sum.noNext"))}</p>`}
+        <h2>${esc(t("sum.attention"))}</h2>
+        ${attention.length ? `<ul class="plist">${attention.map(j => `<li><strong>${esc(jurTitle(j))}</strong>: ${[
+            isStale(j) ? t("next.stale").replace("{n}", daysBetween(j.updated, today())) : "",
+            hasUnknown(j) ? t("needsVerify") : "",
+            ...FEASIBILITY_AREAS.filter(a => (j.feas[a] || {}).r === "red").map(a => `${t("area." + a)}: ${t("rate.red")}`)].filter(Boolean).map(esc).join(" · ")}</li>`).join("")}</ul>`
+          : `<p class="muted">${esc(t("sum.allGood"))}</p>`}
+        <h2>${esc(t("sum.directory"))}</h2>
+        <p>${esc(t("sum.accepted").replace("{n}", accepted.length))} · ${esc(t("sum.pending").replace("{n}", pending))}</p>
+        ${accepted.length ? `<ul class="plist">${accepted.slice(0, 12).map(i => `<li>${esc(t("kind." + i.kind) || i.kind)}${queueCountry(i) ? ` · ${esc(countryName(queueCountry(i)))}` : ""}${i.proposed ? `: ${esc(String(typeof i.proposed === "string" ? i.proposed : (i.payload || {}).name || "").slice(0, 90))}` : (i.payload || {}).name ? `: ${esc((i.payload || {}).name)}` : ""}</li>`).join("")}${accepted.length > 12 ? `<li class="muted">+${accepted.length - 12}</li>` : ""}</ul>` : ""}
+        ${recs.length ? `<h2>${esc(t("sum.recs"))}</h2><table class="ptable"><tbody>${recs.map(j => `<tr><td><strong>${esc(jurTitle(j))}</strong></td>
+          <td>${j.feas.overall.rec ? esc(t("recom." + j.feas.overall.rec)) : "—"}</td><td>${j.feas.overall.score ? esc(j.feas.overall.score) + "/5" : ""}</td></tr>`).join("")}</tbody></table>` : ""}
+      </section>
+    </div>`;
+  }
+  document.addEventListener("change", ev => {
+    if (!ev.target.matches || !ev.target.matches("[data-summary-since]")) return;
+    try { localStorage.setItem(SINCE_KEY, ev.target.value); } catch {}
+    render();
+  });
+
   // ---------- assistant (chat) ----------
   // A floating panel on every page. Questions go to the Supabase Edge Function "ask" (Claude with web search),
   // with the current country's data from the site as context. Conversations stay in this browser, per country.
@@ -5830,7 +6132,7 @@ window.GETDocs = (function () {
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[e-mail]")
     .replace(/(\+?\d[\d\s().-]{7,}\d)/g, "[phone]")
     .replace(/https?:\/\/(wa\.me|chat\.whatsapp\.com|whatsapp\.com)\S*/gi, "[WhatsApp]");
-  let chatOpen = false, chatBusy = false;
+  let chatOpen = false, chatBusy = false, chatSaving = -1;
   const chatLoad = () => { try { return JSON.parse(localStorage.getItem(CHAT_KEY)) || {}; } catch { return {}; } };
   const chatSave = all => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(all)); } catch {} };
 
@@ -5876,6 +6178,7 @@ window.GETDocs = (function () {
   function chatHtml() {
     const iso = chatIso(), key = iso || "general", list = chatLoad()[key] || [];
     const where = iso ? countryName(iso, iso) : t("chat.general");
+    const targets = iso ? state.jur.filter(j => j.iso === iso && canEditJur(j)) : [];
     const ok = chatPrivacyOk();
     return `<button class="chat-fab" data-chat-toggle aria-expanded="${chatOpen}">${GOAT}<span>${esc(t("chat.button"))}</span></button>
       ${chatOpen ? `<section class="chat-panel" role="dialog" aria-label="${esc(t("chat.title"))}">
@@ -5890,7 +6193,13 @@ window.GETDocs = (function () {
             <div class="crow">${GOAT}<div class="ca ${m.error ? "err" : ""}">${m.error ? esc(t("chat.err." + m.error) || t("chat.err.failed")) : chatFormat(m.a)}
               ${(m.sources || []).length ? `<div class="csrc"><span class="small muted">${esc(t("chat.sources"))}</span>${m.sources.map(x =>
                 `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join("")}</div>` : ""}
-              ${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}</div></div>`).join("")}
+              <div class="cact">${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}
+              ${m.a && targets.length ? (m.saved ? `<span class="small ok-text">✓ ${esc(t("chat.savedIn").replace("{area}", m.saved))}</span>` : `<button class="link small" data-chat-save="${i}">📥 ${esc(t("chat.save"))}</button>`) : ""}</div>
+              ${chatSaving === i ? `<div class="csave">
+                ${targets.length > 1 ? `<select id="chat-save-j">${targets.map(j => `<option value="${esc(j.id)}">${esc(jurTitle(j))}</option>`).join("")}</select>` : `<input type="hidden" id="chat-save-j" value="${esc(targets[0].id)}">`}
+                <select id="chat-save-a">${["profile", ...FEASIBILITY_AREAS, "overall"].map(a => `<option value="${a}">${esc(targetName(a))}</option>`).join("")}</select>
+                <button class="btn small" data-chat-save-go="${i}">${esc(t("chat.saveGo"))}</button></div>` : ""}
+              </div></div>`).join("")}
           ${chatBusy ? `<div class="crow">${GOAT}<div class="ca muted">${esc(t("chat.thinking"))}<span class="dots"></span></div></div>` : ""}
         </div>
         <form class="chat-form" data-chat-form>
@@ -5914,6 +6223,21 @@ window.GETDocs = (function () {
     const log = document.getElementById("chat-log"); if (log) log.scrollTop = log.scrollHeight;
   }
 
+  function chatSaveAnswer(i) {
+    const key = chatIso() || "general", all = chatLoad(), m = (all[key] || [])[i];
+    const j = byId((document.getElementById("chat-save-j") || {}).value), a = (document.getElementById("chat-save-a") || {}).value;
+    if (!m || !j || !a || !canEditJur(j)) return;
+    ensureExtras(j);
+    const f = j.feas[a];
+    f.notes = (f.notes ? f.notes.trim() + "\n\n" : "") + withSources(m.a, m.sources);
+    const entry = { date: today(), text: "🐐 " + t("chat.savedLog").replace("{area}", targetName(a)), author: myEmail() };
+    j.log.push(entry); store.addLog(j, entry);
+    touch(j);
+    m.saved = targetName(a); chatSave(all); chatSaving = -1;
+    toast(t("chat.savedIn").replace("{area}", targetName(a)));
+    if (currentRoute().name === "detail") { const y = window.scrollY; render(); window.scrollTo(0, y); } else updateChat();
+  }
+
   async function chatAsk(question) {
     const iso = chatIso(), key = iso || "general";
     const all = chatLoad(), list = all[key] = all[key] || [];
@@ -5932,8 +6256,10 @@ window.GETDocs = (function () {
   }
 
   document.addEventListener("click", ev => {
-    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy],[data-chat-ok]");
+    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy],[data-chat-ok],[data-chat-save],[data-chat-save-go]");
     if (!el) return;
+    if (el.dataset.chatSave !== undefined && !el.hasAttribute("data-chat-save-go")) { chatSaving = chatSaving === +el.dataset.chatSave ? -1 : +el.dataset.chatSave; updateChat(); return; }
+    if (el.hasAttribute("data-chat-save-go")) { chatSaveAnswer(+el.dataset.chatSaveGo); return; }
     if (el.hasAttribute("data-chat-ok")) { try { localStorage.setItem(CHAT_OK_KEY, "1"); } catch {} updateChat(); return; }
     if (el.hasAttribute("data-chat-toggle")) { chatOpen = !chatOpen; updateChat(); return; }
     const key = chatIso() || "general", all = chatLoad();

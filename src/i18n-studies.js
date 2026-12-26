@@ -163,3 +163,71 @@ Object.assign(I18N.es, {
   "chat.err.refusal": "El asistente no pudo responder esta pregunta.",
   "chat.err.failed": "Algo salió mal. Intente de nuevo."
 });
+
+// ---------- workflow: my countries, next step, Bodinho drafts, meeting summary ----------
+Object.assign(I18N.en, {
+  "nav.me": "My countries",
+  "next.label": "Next step", "next.placeholder": "e.g. Send the letter to the Grand Master", "next.due": "By", "next.noText": "(no description)",
+  "next.late": "overdue", "next.soon": "due this week", "next.stale": "no update for {n} days", "next.none": "no next step set",
+  "my.intro": "The countries you are responsible for, most urgent first.", "my.demo": "In the shared version this shows only the countries you are responsible for. In this prototype it shows all of them.",
+  "my.none": "You are not responsible for any country yet. An admin can assign you on the country page.",
+  "my.nextCp": "Next checkpoint", "my.unrated": "{n} feasibility areas not rated", "my.review": "{n} suggestions to review for this country",
+  "my.orphans": "Countries without a responsible person", "my.orphansHelp": "Open a country to choose who is responsible for it.",
+  "draft.btn": "Draft with Bodinho", "draft.start": "Start pre-study with Bodinho", "draft.title": "Bodinho's draft", "draft.check": "check before using",
+  "draft.use": "Use in observations", "draft.drop": "Discard", "draft.count": "{n} drafts to check",
+  "draft.confirm": "Bodinho will search the web and write a draft for each feasibility area. It takes about a minute and uses part of the free daily limit. Continue?",
+  "draft.confirmAgain": "There are drafts waiting to be checked. Write new ones? The current drafts will be replaced.",
+  "draft.busy": "Bodinho is researching this country and writing the drafts. This takes about a minute, you can keep working",
+  "draft.done": "Bodinho wrote {n} drafts. Check each area.", "draft.log": "Bodinho wrote drafts for {n} areas", "draft.usedLog": "Bodinho's draft used in {area}",
+  "chat.save": "Save to study", "chat.saveGo": "Save", "chat.savedIn": "Saved in {area}", "chat.savedLog": "Bodinho's answer saved in {area}",
+  "sum.btn": "Meeting summary", "sum.title": "Meeting summary", "sum.kicker": "Global Expansion Team", "sum.since": "Changes since",
+  "sum.hint": "Choose the date of the last meeting.", "sum.period": "From {from} to {to}",
+  "sum.kStudy": "In study", "sum.kPre": "Pre-study", "sum.kPaused": "Paused", "sum.kActive": "Countries with JDI", "sum.kNew": "New in the period", "sum.kPending": "To review",
+  "sum.changed": "What changed", "sum.nothing": "Nothing was recorded in this period.", "sum.next": "Next steps", "sum.noNext": "No next steps set.",
+  "sum.attention": "Needs attention", "sum.allGood": "Nothing needs attention.", "sum.directory": "Directory and recognitions",
+  "sum.accepted": "{n} suggestions confirmed in the period", "sum.pending": "{n} waiting for review", "sum.recs": "Study recommendations"
+});
+Object.assign(I18N.pt, {
+  "nav.me": "Meus países",
+  "next.label": "Próximo passo", "next.placeholder": "ex.: Mandar a carta ao Grão-Mestre", "next.due": "Até", "next.noText": "(sem descrição)",
+  "next.late": "atrasado", "next.soon": "vence esta semana", "next.stale": "sem atualização há {n} dias", "next.none": "sem próximo passo definido",
+  "my.intro": "Os países pelos quais você é responsável, os mais urgentes primeiro.", "my.demo": "Na versão compartilhada, aqui aparecem só os países pelos quais você é responsável. Neste protótipo aparecem todos.",
+  "my.none": "Você ainda não é responsável por nenhum país. Um admin pode te designar na página do país.",
+  "my.nextCp": "Próximo checkpoint", "my.unrated": "{n} áreas do estudo sem classificação", "my.review": "{n} sugestões para revisar deste país",
+  "my.orphans": "Países sem responsável", "my.orphansHelp": "Abra um país para escolher quem é responsável por ele.",
+  "draft.btn": "Rascunho com o Bodinho", "draft.start": "Começar pré-estudo com o Bodinho", "draft.title": "Rascunho do Bodinho", "draft.check": "confira antes de usar",
+  "draft.use": "Usar nas observações", "draft.drop": "Descartar", "draft.count": "{n} rascunhos para conferir",
+  "draft.confirm": "O Bodinho vai pesquisar na internet e escrever um rascunho para cada área do estudo. Leva cerca de um minuto e usa parte do limite grátis do dia. Continuar?",
+  "draft.confirmAgain": "Já há rascunhos esperando conferência. Escrever novos? Os atuais serão substituídos.",
+  "draft.busy": "O Bodinho está pesquisando este país e escrevendo os rascunhos. Leva cerca de um minuto, pode continuar trabalhando",
+  "draft.done": "O Bodinho escreveu {n} rascunhos. Confira cada área.", "draft.log": "Bodinho escreveu rascunhos de {n} áreas", "draft.usedLog": "Rascunho do Bodinho usado em {area}",
+  "chat.save": "Salvar no estudo", "chat.saveGo": "Salvar", "chat.savedIn": "Salvo em {area}", "chat.savedLog": "Resposta do Bodinho salva em {area}",
+  "sum.btn": "Resumo para reunião", "sum.title": "Resumo para reunião", "sum.kicker": "Global Expansion Team", "sum.since": "Mudanças desde",
+  "sum.hint": "Escolha a data da última reunião.", "sum.period": "De {from} a {to}",
+  "sum.kStudy": "Em estudo", "sum.kPre": "Pré-estudo", "sum.kPaused": "Pausados", "sum.kActive": "Países com JDI", "sum.kNew": "Novos no período", "sum.kPending": "Para revisar",
+  "sum.changed": "O que mudou", "sum.nothing": "Nada foi registrado neste período.", "sum.next": "Próximos passos", "sum.noNext": "Nenhum próximo passo definido.",
+  "sum.attention": "Precisa de atenção", "sum.allGood": "Nada precisa de atenção.", "sum.directory": "Diretório e reconhecimentos",
+  "sum.accepted": "{n} sugestões confirmadas no período", "sum.pending": "{n} esperando revisão", "sum.recs": "Recomendações dos estudos"
+});
+Object.assign(I18N.es, {
+  "nav.me": "Mis países",
+  "next.label": "Próximo paso", "next.placeholder": "ej.: Enviar la carta al Gran Maestro", "next.due": "Hasta", "next.noText": "(sin descripción)",
+  "next.late": "atrasado", "next.soon": "vence esta semana", "next.stale": "sin actualización hace {n} días", "next.none": "sin próximo paso definido",
+  "my.intro": "Los países de los que usted es responsable, los más urgentes primero.", "my.demo": "En la versión compartida aquí aparecen solo los países de los que usted es responsable. En este prototipo aparecen todos.",
+  "my.none": "Todavía no es responsable de ningún país. Un administrador puede asignarle en la página del país.",
+  "my.nextCp": "Próximo checkpoint", "my.unrated": "{n} áreas del estudio sin calificar", "my.review": "{n} sugerencias por revisar de este país",
+  "my.orphans": "Países sin responsable", "my.orphansHelp": "Abra un país para elegir quién es responsable.",
+  "draft.btn": "Borrador con Bodinho", "draft.start": "Empezar preestudio con Bodinho", "draft.title": "Borrador de Bodinho", "draft.check": "revise antes de usar",
+  "draft.use": "Usar en observaciones", "draft.drop": "Descartar", "draft.count": "{n} borradores por revisar",
+  "draft.confirm": "Bodinho buscará en internet y escribirá un borrador para cada área del estudio. Tarda cerca de un minuto y usa parte del límite gratuito del día. ¿Continuar?",
+  "draft.confirmAgain": "Ya hay borradores esperando revisión. ¿Escribir nuevos? Los actuales serán reemplazados.",
+  "draft.busy": "Bodinho está investigando este país y escribiendo los borradores. Tarda cerca de un minuto, puede seguir trabajando",
+  "draft.done": "Bodinho escribió {n} borradores. Revise cada área.", "draft.log": "Bodinho escribió borradores de {n} áreas", "draft.usedLog": "Borrador de Bodinho usado en {area}",
+  "chat.save": "Guardar en el estudio", "chat.saveGo": "Guardar", "chat.savedIn": "Guardado en {area}", "chat.savedLog": "Respuesta de Bodinho guardada en {area}",
+  "sum.btn": "Resumen para reunión", "sum.title": "Resumen para reunión", "sum.kicker": "Global Expansion Team", "sum.since": "Cambios desde",
+  "sum.hint": "Elija la fecha de la última reunión.", "sum.period": "Del {from} al {to}",
+  "sum.kStudy": "En estudio", "sum.kPre": "Preestudio", "sum.kPaused": "En pausa", "sum.kActive": "Países con JDI", "sum.kNew": "Nuevos en el período", "sum.kPending": "Por revisar",
+  "sum.changed": "Qué cambió", "sum.nothing": "No se registró nada en este período.", "sum.next": "Próximos pasos", "sum.noNext": "Ningún próximo paso definido.",
+  "sum.attention": "Requiere atención", "sum.allGood": "Nada requiere atención.", "sum.directory": "Directorio y reconocimientos",
+  "sum.accepted": "{n} sugerencias confirmadas en el período", "sum.pending": "{n} esperando revisión", "sum.recs": "Recomendaciones de los estudios"
+});

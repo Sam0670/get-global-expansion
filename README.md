@@ -79,6 +79,10 @@ The "Ask" button opens a chat on every page. Questions go to the Supabase Edge F
 On a country page, the site sends what it knows about that country along with the question.
 Only signed-in team members can use it; conversations stay in each person's browser.
 
+Bodinho also writes pre-study drafts ("Draft with Bodinho" on a country page): one draft per feasibility area,
+with sources, shown apart from the notes until the person responsible uses or discards it.
+Answers in the chat can be saved into a study area ("Save to study").
+
 Set it up once (admin):
 1. Supabase → Edge Functions → Deploy a new function → via Editor. Name it `ask`, paste `supabase/functions/ask/index.ts`, deploy.
 2. Supabase → Edge Functions → Secrets, add one key:
