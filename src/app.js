@@ -1041,7 +1041,7 @@
       if (!masonicEntries.length) return "";
       const miss = canEdit() ? missingFromDir("").length : 0;
       return `<p class="small muted">${esc(t("listsSummary").replace("{n}", masonicEntries.length).replace("{c}", new Set(masonicEntries.map(e => e.country).filter(Boolean)).size))}
-        ${miss ? ` <button class="btn small" data-add-all="">+ ${esc(t("listsAddAll").replace("{n}", miss))}</button>` : ""}</p>`;
+        ${miss ? ` <button class="btn small" data-add-all="">+ ${esc(t("listsAddAll").replace("{n}", miss))}</button>` : ` · ✓ ${esc(t("allInDir"))}`}${pendingNewLink("masonic")}</p>`;
     }
     const rows = listedIn(iso);
     const mine = state.dir.filter(b => b.country === iso && b.category === "masonic");
@@ -1072,7 +1072,8 @@
     if (!iso) {
       const miss = canEdit() ? missingOrgs("").length : 0;
       return `<div class="lists"><h2>${esc(t("orgsTitle"))}
-        ${miss ? `<button class="btn small" data-add-all-orgs="">+ ${esc(t("listsAddAll").replace("{n}", miss))}</button>` : ""}</h2><ul class="lrows">${orgs.map(s => {
+        ${miss ? `<button class="btn small" data-add-all-orgs="">+ ${esc(t("listsAddAll").replace("{n}", miss))}</button>` : ""}</h2>
+        <p class="small muted">${miss ? pendingNewLink("paramasonic").replace(/^ · /, "") : `✓ ${esc(t("allInDir"))}${pendingNewLink("paramasonic")}`}</p><ul class="lrows">${orgs.map(s => {
         const fromRobot = [...new Set(entriesOf(s.id).map(e => e.country))];
         const fromDir = [...new Set(state.dir.filter(b => b.category === "paramasonic" && b.type === (ORG_TYPE[s.org] || "other")).map(b => b.country))];
         const cs = fromRobot.length ? fromRobot : fromDir;
@@ -1127,6 +1128,10 @@
     state.dir.push(b);
     store.saveBody(b);
     return b;
+  }
+  function pendingNewLink(category) {
+    const n = state.queue.filter(i => i.status === "pending" && i.kind === "new_body" && ((i.payload || {}).category || "masonic") === category).length;
+    return n ? ` · <a href="#/review">${esc(t("pendingNew").replace("{n}", n))} →</a>` : "";
   }
   // Countries where an organization's own site says it works, but the directory has no card for it yet.
   function missingOrgs(iso) {
@@ -1380,8 +1385,23 @@
     if (!el || !canEdit()) return;
     const i = state.queue.find(x => x.id === (el.dataset.acceptNew || el.dataset.rejectNew));
     if (!i) return;
-    if (el.dataset.acceptNew) {
-      const nb = i.payload || {};
+    if (el.dataset.acceptNew) acceptNewBody(i);
+    else { i.status = "rejected"; i.resolved = today(); store.saveItem(i); }
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
+  // A suggested new body becomes a card. If the directory already has it (under any name), link to that one.
+  function acceptNewBody(i) {
+    const nb = i.payload || {};
+    const same = state.dir.find(x => x.country === nb.country && x.category === (nb.category || "masonic") && (
+      (nb.category === "paramasonic" && x.type === nb.type) || bodyMatches(x, nb.name || "") || (nb.aliases || []).some(a => bodyMatches(x, a))));
+    if (same) {
+      const names = new Set(bodyNames(same).map(nnorm));
+      same.aliases = [...(same.aliases || []), ...[nb.name, ...(nb.aliases || [])].filter(n => n && !names.has(nnorm(n)))];
+      if (!same.website && nb.website) same.website = nb.website;
+      store.saveBody(same);
+      i.body_id = same.id;
+    } else {
       const b = {
         id: `${String(nb.country || "xx").toLowerCase()}-${norm(nb.name).replace(/[^a-z0-9]+/g, "-").slice(0, 40)}-${Math.random().toString(36).slice(2, 6)}`,
         example: false, country: nb.country, category: nb.category || "masonic", type: nb.type || "other",
@@ -1393,10 +1413,33 @@
       store.saveBody(b);
       i.body_id = b.id;
     }
-    i.status = el.dataset.acceptNew ? "accepted" : "rejected";
+    i.status = "accepted";
     i.resolved = today();
     store.saveItem(i);
-    const y = window.scrollY; render(); window.scrollTo(0, y);
+  }
+
+  // "Accept all" in Review: every suggested new body, or every recognition change, at once.
+  const BULK = {
+    new: i => i.kind === "new_body",
+    rec: i => (i.kind === "recognition_found" || i.kind === "recognition_lost") && i.field && i.field.startsWith("recognition.") && bodyById(i.body_id)
+  };
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-accept-all]");
+    if (!el || !canEdit()) return;
+    const kind = el.dataset.acceptAll;
+    const items = state.queue.filter(i => i.status === "pending" && BULK[kind](i));
+    if (!items.length || !confirm(t("acceptAllConfirm").replace("{n}", items.length))) return;
+    for (const i of items) {
+      if (kind === "new") { acceptNewBody(i); continue; }
+      const b = bodyById(i.body_id), src = i.field.split(".")[1];
+      b.recognition = b.recognition || {};
+      b.recognition[src] = { ...(b.recognition[src] || {}), status: i.proposed, checked: today(), source: i.evidence_url || (b.recognition[src] || {}).source || "" };
+      b.verified = { date: today(), by: (store.me && store.me()) || "GET" };
+      i.status = "accepted"; i.resolved = today();
+      store.saveBody(b); store.saveItem(i);
+    }
+    toast(t("acceptedN").replace("{n}", items.length));
+    render();
   });
 
   // A link found by the robot's web search, for a place under study. A person opens it and decides.
@@ -1482,6 +1525,11 @@
     <section class="review">
       <h1>${esc(t("reviewTitle"))}</h1>
       <p class="muted">${esc(t("reviewIntro"))}</p>
+      ${canEdit() ? (() => { const nNew = pending.filter(BULK.new).length, nRec = pending.filter(BULK.rec).length;
+        return nNew || nRec ? `<div class="bulkbar">
+          ${nNew ? `<button class="btn" data-accept-all="new">✓ ${esc(t("acceptAllNew").replace("{n}", nNew))}</button>` : ""}
+          ${nRec ? `<button class="btn" data-accept-all="rec">✓ ${esc(t("acceptAllRec").replace("{n}", nRec))}</button>` : ""}
+          <span class="small muted">${esc(t("acceptAllHelp"))}</span></div>` : ""; })() : ""}
       ${pending.length ? pending.map(reviewItem).join("") : `<p class="empty-state">${esc(t("nothingPending"))}</p>`}
       ${done.length ? `<details class="resolved"><summary>${esc(t("resolved"))} (${done.length})</summary>${done.map(reviewItem).join("")}</details>` : ""}
     </section>`;

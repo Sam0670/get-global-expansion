@@ -496,3 +496,4 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .mapmodes button { border: 0; background: transparent; color: #cfd6ea; padding: 6px 14px; border-radius: 999px; font: inherit; font-size: .9rem; cursor: pointer; }
 .mapmodes button.on { background: #fff; color: #3a2766; font-weight: 600; }
 .mapmodes button:hover:not(.on) { background: rgba(255,255,255,.12); }
+.bulkbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #f3eefc; border: 1px solid #ddd0f5; border-radius: 10px; padding: 10px 14px; margin: 12px 0 18px; }
