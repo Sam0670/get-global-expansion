@@ -513,6 +513,15 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .glabel { pointer-events: none; paint-order: stroke; stroke: rgba(8,16,32,.85); stroke-width: 3px; stroke-linejoin: round; fill: #fff; }
 .glabel-name { font-size: 12px; font-weight: 600; }
 .glabel-sub { font-size: 10.5px; fill: #e8d9a8; font-weight: 500; }
+/* Home fits the window: no page scroll on desktop; the globe takes the room left, the side list scrolls inside. */
+@media (min-width: 981px) {
+  .home { height: var(--home-h, calc(100vh - 100px)); min-height: 420px; }
+  .globe-panel { justify-content: flex-start; padding: 14px 20px 10px; min-height: 0; }
+  .globe-panel .globe { flex: 1 1 auto; height: auto; min-height: 0; max-width: none; }
+  .globe-panel .globe-hint { margin: 4px 0 0; }
+  .mapmodes { margin-top: 8px; margin-bottom: 4px; }
+  .side { max-height: none; height: 100%; box-sizing: border-box; }
+}
 
 </style>
 </head>
@@ -3689,7 +3698,7 @@ window.GETDocs = (function () {
     else if (r.name === "directory") main.innerHTML = directoryView(r);
     else if (r.name === "review") main.innerHTML = reviewView();
     else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
-    else { main.innerHTML = homeView(); mountGlobe(); }
+    else { main.innerHTML = homeView(); fitHome(); mountGlobe(); }
     main.focus({ preventScroll: true });
   }
 
@@ -3755,6 +3764,15 @@ window.GETDocs = (function () {
       </aside>
     </section>`;
   }
+
+  // The home page fills exactly the space under the top bar (and the demo banner, when shown).
+  function fitHome() {
+    const home = document.querySelector(".home");
+    if (!home) return;
+    const top = home.getBoundingClientRect().top + window.scrollY;
+    document.documentElement.style.setProperty("--home-h", Math.max(420, window.innerHeight - top) + "px");
+  }
+  window.addEventListener("resize", fitHome);
 
   function mountGlobe() {
     const pins = mapMode !== "jdi" ? [] : state.jur.map(j => ({ id: j.id, lat: j.lat, lon: j.lon, color: colorOf(j) }));
