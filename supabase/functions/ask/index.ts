@@ -1,6 +1,9 @@
 // GET assistant: answers team questions with web search and sources.
 // Deploy: Supabase dashboard → Edge Functions → "Deploy a new function" named "ask", paste this file.
-// Secret: Edge Functions → Secrets → ANTHROPIC_API_KEY. Optional: CLAUDE_MODEL, CLAUDE_EFFORT.
+// Secret (Edge Functions → Secrets), one of:
+//   GEMINI_API_KEY    – free key from aistudio.google.com (Gemini with Google Search). Optional: GEMINI_MODEL.
+//   ANTHROPIC_API_KEY – paid key from platform.claude.com (Claude with web search). Optional: CLAUDE_MODEL, CLAUDE_EFFORT.
+// When both are set, Gemini is used.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -33,8 +36,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
 
-  const key = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!key) return json({ error: "not_configured" }, 503);
+  const geminiKey = Deno.env.get("GEMINI_API_KEY");
+  const claudeKey = Deno.env.get("ANTHROPIC_API_KEY");
+  if (!geminiKey && !claudeKey) return json({ error: "not_configured" }, 503);
 
   // Only signed-in team members may ask: each question costs money.
   const auth = req.headers.get("Authorization") ?? "";
@@ -61,6 +65,57 @@ Deno.serve(async (req) => {
   }
   parts.push(`Answer in ${lang}.\n\nQuestion: ${question}`);
 
+  const prompt = parts.join("\n\n");
+  try {
+    return json(geminiKey ? await askGemini(geminiKey, prompt) : await askClaude(claudeKey!, prompt));
+  } catch (e) {
+    const code = e instanceof AskError ? e.code : "failed";
+    console.error("ask failed", code, e instanceof Error ? e.message : e);
+    const status = { bad_key: 502, busy: 429, limit: 429, no_credit: 402, refusal: 200 }[code as string] ?? 502;
+    return json({ error: code }, status);
+  }
+});
+
+class AskError extends Error { constructor(public code: string, msg = code) { super(msg); } }
+
+// ---------- Gemini (free tier) with Google Search grounding ----------
+async function askGemini(key: string, prompt: string) {
+  const models = [Deno.env.get("GEMINI_MODEL") || "gemini-flash-latest", "gemini-2.5-flash"];
+  let last = "";
+  for (const model of [...new Set(models)]) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM }] },
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        tools: [{ googleSearch: {} }],
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok) {
+      const cand = (data.candidates ?? [])[0];
+      if (!cand) throw new AskError("refusal", JSON.stringify(data.promptFeedback ?? {}));
+      const text = (cand.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("").trim();
+      if (!text) throw new AskError("refusal", cand.finishReason ?? "empty");
+      const sources = new Map<string, string>();
+      for (const c of cand.groundingMetadata?.groundingChunks ?? []) {
+        if (c.web?.uri && !sources.has(c.web.uri)) sources.set(c.web.uri, c.web.title || c.web.uri);
+      }
+      return { answer: text, sources: [...sources].map(([url, title]) => ({ url, title })), model };
+    }
+    last = `${r.status} ${JSON.stringify(data.error ?? data).slice(0, 300)}`;
+    if (r.status === 404) continue;                                   // model not offered: try the next one
+    if (r.status === 429) throw new AskError("limit", last);          // free daily/minute limit reached
+    if (r.status === 400 && /API_KEY_INVALID|API key not valid/i.test(last)) throw new AskError("bad_key", last);
+    if (r.status === 401 || r.status === 403) throw new AskError("bad_key", last);
+    throw new AskError("failed", last);
+  }
+  throw new AskError("failed", last);
+}
+
+// ---------- Claude (paid) with web search ----------
+async function askClaude(key: string, prompt: string) {
   const client = new Anthropic({ apiKey: key });
   const params: Record<string, unknown> = {
     model: Deno.env.get("CLAUDE_MODEL") || "claude-opus-5-6",
@@ -70,7 +125,7 @@ Deno.serve(async (req) => {
     tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 5 }],
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    messages: [{ role: "user", content: parts.join("\n\n") }],
+    messages: [{ role: "user", content: prompt }],
   };
 
   try {
@@ -84,7 +139,7 @@ Deno.serve(async (req) => {
       if (res.stop_reason !== "pause_turn") break;
       messages.push({ role: "assistant", content: res.content });   // resume the server-side search loop
     }
-    if (res.stop_reason === "refusal") return json({ error: "refusal" }, 200);
+    if (res.stop_reason === "refusal") throw new AskError("refusal");
 
     let text = "";
     const sources = new Map<string, string>();
@@ -95,17 +150,14 @@ Deno.serve(async (req) => {
         if (c.type === "web_search_result_location" && c.url && !sources.has(c.url)) sources.set(c.url, c.title || c.url);
       }
     }
-    return json({
-      answer: text.trim(),
-      sources: [...sources].map(([url, title]) => ({ url, title })),
-      model: res.model,
-    });
+    return { answer: text.trim(), sources: [...sources].map(([url, title]) => ({ url, title })), model: res.model };
   } catch (e) {
+    if (e instanceof AskError) throw e;
     const status = e instanceof Anthropic.APIError ? e.status ?? 500 : 500;
-    console.error("ask failed", status, e instanceof Error ? e.message : e);
-    if (status === 401) return json({ error: "bad_key" }, 502);
-    if (status === 429) return json({ error: "busy" }, 429);
-    if (status === 400 && /credit|billing/i.test(String((e as Error).message))) return json({ error: "no_credit" }, 402);
-    return json({ error: "failed" }, 502);
+    const msg = e instanceof Error ? e.message : String(e);
+    if (status === 401) throw new AskError("bad_key", msg);
+    if (status === 429) throw new AskError("busy", msg);
+    if (status === 400 && /credit|billing/i.test(msg)) throw new AskError("no_credit", msg);
+    throw new AskError("failed", msg);
   }
-});
+}

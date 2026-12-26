@@ -75,14 +75,16 @@ python robot/robot.py --data data --no-ai
 ## The assistant (chat)
 
 The "Ask" button opens a chat on every page. Questions go to the Supabase Edge Function `ask`
-(`supabase/functions/ask/index.ts`), which asks Claude with web search and returns the answer with its sources.
+(`supabase/functions/ask/index.ts`), which asks Gemini (free key) or Claude (paid key) with web search and returns the answer with its sources.
 On a country page, the site sends what it knows about that country along with the question.
 Only signed-in team members can use it; conversations stay in each person's browser.
 
 Set it up once (admin):
 1. Supabase → Edge Functions → Deploy a new function → via Editor. Name it `ask`, paste `supabase/functions/ask/index.ts`, deploy.
-2. Supabase → Edge Functions → Secrets: add `ANTHROPIC_API_KEY` (an API key from platform.claude.com, with credit).
-   Optional: `CLAUDE_MODEL` (default `claude-opus-5-6`) and `CLAUDE_EFFORT` (default `medium`).
+2. Supabase → Edge Functions → Secrets, add one key:
+   - `GEMINI_API_KEY`: free key from aistudio.google.com (daily limits; on the free tier Google may use what is sent
+     to improve its products). Optional: `GEMINI_MODEL` (default `gemini-flash-latest`).
+   - or `ANTHROPIC_API_KEY`: paid key from platform.claude.com. Optional: `CLAUDE_MODEL` (default `claude-opus-5-6`), `CLAUDE_EFFORT`.
 
 ## Set up the database (once)
 
