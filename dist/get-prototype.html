@@ -5886,7 +5886,6 @@ window.GETDocs = (function () {
           <ul>${t("chat.privacy").map(x => `<li>${esc(x)}</li>`).join("")}</ul>
           <button class="btn" data-chat-ok>${esc(t("chat.privacyOk"))}</button></div>`}
         <div class="chat-log" id="chat-log" ${ok ? "" : "hidden"}>
-          ${list.length ? "" : `<p class="small muted">${esc(t(iso ? "chat.introCountry" : "chat.intro").replace("{name}", where))}</p>`}
           ${list.map((m, i) => `<div class="cq">${esc(m.q)}</div>
             <div class="crow">${GOAT}<div class="ca ${m.error ? "err" : ""}">${m.error ? esc(t("chat.err." + m.error) || t("chat.err.failed")) : chatFormat(m.a)}
               ${(m.sources || []).length ? `<div class="csrc"><span class="small muted">${esc(t("chat.sources"))}</span>${m.sources.map(x =>
