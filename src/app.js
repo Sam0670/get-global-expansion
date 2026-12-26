@@ -1037,14 +1037,19 @@
   // "On the recognition lists": what the robot found for a country, and a button to add it to the directory.
   function listsBlock(iso) {
     const masonicEntries = (state.entries || []).filter(e => { const s = state.sources.find(x => x.id === e.source_id); return s && !isOrg(s); });
-    if (!iso) return masonicEntries.length
-      ? `<p class="small muted">${esc(t("listsSummary").replace("{n}", masonicEntries.length).replace("{c}", new Set(masonicEntries.map(e => e.country).filter(Boolean)).size))}</p>` : "";
+    if (!iso) {
+      if (!masonicEntries.length) return "";
+      const miss = canEdit() ? missingFromDir("").length : 0;
+      return `<p class="small muted">${esc(t("listsSummary").replace("{n}", masonicEntries.length).replace("{c}", new Set(masonicEntries.map(e => e.country).filter(Boolean)).size))}
+        ${miss ? ` <button class="btn small" data-add-all="">+ ${esc(t("listsAddAll").replace("{n}", miss))}</button>` : ""}</p>`;
+    }
     const rows = listedIn(iso);
     const mine = state.dir.filter(b => b.country === iso && b.category === "masonic");
     const noSource = !sourcesFor(iso).length;
     return `
     <div class="lists">
-      <h2>${esc(t("listsTitle"))} · ${esc(countryName(iso))}</h2>
+      <h2>${esc(t("listsTitle"))} · ${esc(countryName(iso))}
+        ${canEdit() && missingFromDir(iso).length > 1 ? `<button class="btn small" data-add-all="${iso}">+ ${esc(t("listsAddAll").replace("{n}", missingFromDir(iso).length))}</button>` : ""}</h2>
       ${noSource ? `<p class="small muted">${esc(t("srcNoneHere"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></p>`
         : !sourcesFor(iso).some(src => entriesOf(src.id).length) ? `<p class="small muted">⏳ ${esc(t("listsWaiting"))} <a href="#/directory?tab=sources">${esc(t("tab.sources"))} →</a></p>`
         : !rows.length ? `<p class="small muted">${esc(t("listsNone"))}</p>`
@@ -1123,17 +1128,45 @@
     const iso = el.dataset.iso, name = el.dataset.addEntry;
     const row = listedIn(iso).find(r => r.name === name);
     if (!row) return;
+    addFromList(iso, row);
+    toast(t("listsAdded"));
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
+  function addFromList(iso, row) {
+    const name = row.name;
     const slug = norm(name).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+    const city = citySplit(name)[1];
     const b = {
       id: `${iso.toLowerCase()}-${slug}-${Math.random().toString(36).slice(2, 6)}`, example: false,
       country: iso, category: "masonic", type: /orient|oriente/i.test(name) ? "grand_orient" : "grand_lodge",
-      name, aliases: [], territory: "", website: "", watch_url: "", leader: {}, contact: {},
+      name, aliases: [], territory: city ? city.replace(/\b\w/g, c => c.toUpperCase()) : "", website: "", watch_url: "", leader: {}, contact: {},
       recognition: Object.fromEntries(row.sources.map(s => [s.id, { status: "listed", checked: today(), source: s.found_url || s.url || "" }])),
       verified: {}
     };
     state.dir.push(b);
     store.saveBody(b);
-    toast(t("listsAdded"));
+    return b;
+  }
+  // Bodies on the recognition lists that are not in the directory yet (one country, or all).
+  function missingFromDir(iso) {
+    const isos = iso ? [iso] : [...new Set((state.entries || []).filter(e => { const s = (state.sources || []).find(x => x.id === e.source_id); return s && !isOrg(s); })
+      .map(e => e.country).filter(Boolean))];
+    const out = [];
+    for (const c of isos) {
+      const mine = state.dir.filter(b => b.country === c && b.category === "masonic");
+      for (const row of listedIn(c)) if (!mine.some(b => bodyMatches(b, row.name))) out.push([c, row]);
+    }
+    return out;
+  }
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-add-all]");
+    if (!el || !canEdit()) return;
+    const todo = missingFromDir(el.dataset.addAll || "");
+    if (!todo.length) return;
+    if (!confirm(t("listsAddAllConfirm").replace("{n}", todo.length))) return;
+    for (const [c, row] of todo) addFromList(c, row);
+    toast(t("listsAddedN").replace("{n}", todo.length));
     const y = window.scrollY; render(); window.scrollTo(0, y);
   });
 

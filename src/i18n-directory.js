@@ -438,3 +438,9 @@ Object.assign(I18N.es, { "map.jdi": "Hijas de Job", "map.masonic": "Masonería",
   "map.noneRecognized": "Hay potencias registradas, ninguna reconocida", "map.noMasonic": "Sin datos todavía", "map.noPara": "Ninguna paramasónica registrada",
   "map.andMore": "y {n} más", "map.lgRecognized": "Tiene masonería reconocida", "map.lgNotRecognized": "Solo potencias no reconocidas",
   "map.lgNoData": "Sin datos", "map.lgOrgs1": "1 organización", "map.lgOrgs2": "2 organizaciones", "map.lgOrgs3": "3 o más" });
+Object.assign(I18N.en, { listsAddAll: "Add all {n} to the directory", listsAddedN: "{n} bodies added to the directory",
+  listsAddAllConfirm: "Add {n} recognized bodies from the lists to the directory? Bodies already there (under any name) are skipped." });
+Object.assign(I18N.pt, { listsAddAll: "Adicionar as {n} ao diretório", listsAddedN: "{n} potências adicionadas ao diretório",
+  listsAddAllConfirm: "Adicionar ao diretório {n} potências reconhecidas das listas? As que já estão lá (com qualquer nome) são puladas." });
+Object.assign(I18N.es, { listsAddAll: "Añadir las {n} al directorio", listsAddedN: "{n} potencias añadidas al directorio",
+  listsAddAllConfirm: "¿Añadir al directorio {n} potencias reconocidas de las listas? Las que ya están (con cualquier nombre) se omiten." });
