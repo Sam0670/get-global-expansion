@@ -540,6 +540,8 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .panswers td { border-bottom: 1px solid #e6e2ef; padding: 3px 6px; vertical-align: top; }
 .panswers td:last-child { width: 38%; font-weight: 600; }
 .panswers .pa-yes { color: #1f6b3a; } .panswers .pa-no { color: #9b2c22; } .panswers .pa-unknown { color: #6b7280; }
+.answers textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: .84rem; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; }
+.panswers td { white-space: pre-wrap; }
 
 </style>
 </head>
@@ -3241,40 +3243,46 @@ window.GETDocs = (function () {
   const SCALE_Q = /level|rating|capacity|n[ií]vel|avalia|calificaci|score/i;
   // "Describe ...:" / "List ...:" open a free answer: the lines under it are observations, not questions.
   const LIST_Q = /^(if yes, )?(describe|list|explain|descreva|liste|explique|describa|enumere)\b/i;
+  // Only what follows "Comments:" is an observation. A "Describe …:" / "List …:" question keeps the lines under it
+  // as its (long) answer; any other free text with no question above it is an observation too.
   function parseAnswers(text, skip) {
     const answers = [], notes = [];
-    let header = null, headerUsed = false, inComments = false, listing = false;
-    const note = l => {
-      if (header && !headerUsed && !inComments) { notes.push(header + ":"); headerUsed = true; }
-      notes.push(l);
-    };
+    let header = null, cur = null, inComments = false;
+    const reset = () => { header = null; cur = null; inComments = false; };
+    const addTo = (x, l) => { x.a = x.a ? `${x.a}\n${l}` : l; if (!answers.includes(x)) answers.push(x); };
     for (const raw of text.split("\n")) {
       const l = raw.trim();
       if (!l || (skip && skip.test(l))) continue;
-      if (/^section\s+\d+\s*[—–-]/i.test(l) || /^\(\s*1\s*[–-]/.test(l) || /_{3,}/.test(l)) continue;
+      if (/^section\s+\d+\s*[—–-]/i.test(l)) { reset(); continue; }
+      if (/^\(\s*1\s*[–-]/.test(l) || /_{3,}/.test(l) || /^\s*☐/.test(l)) continue;
       let m = l.match(/^(.*?[?:])\s*(yes|no|unknown|sim|n[ãa]o|s[ií]|desconhecido|desconocido|n\/a)\.?\s*$/i)
            || l.match(/^(.*\?.*?)\s+(yes|no|unknown|sim|n[ãa]o|s[ií]|desconhecido|desconocido)\.?\s*$/i);   // "…? (e.g. …) Yes"
       if (m && m[1].length > 3) {
         const q = m[1].replace(/:$/, "").trim(), v = YESNO[m[2].toLowerCase()] || "unknown";
         answers.push(SCALE_Q.test(q) ? { q, a: "", kind: "scale" } : { q, a: v, kind: "yesno" });
-        header = null; inComments = false; listing = false; continue;
+        reset(); continue;
       }
       m = l.match(/^(.{3,120}?):\s*([1-5])\s*$/);
-      if (m && SCALE_Q.test(m[1])) { answers.push({ q: m[1].trim(), a: m[2], kind: "scale" }); header = null; inComments = false; listing = false; continue; }
+      if (m && SCALE_Q.test(m[1])) { answers.push({ q: m[1].trim(), a: m[2], kind: "scale" }); reset(); continue; }
       m = l.match(/^(?:x|☒|✓|✔|\[x\])\s+(.+)$/i);
-      if (m) { answers.push({ q: header || "", a: m[1].trim(), kind: "check" }); continue; }
+      if (m && !inComments) { answers.push({ q: header || "", a: m[1].trim(), kind: "check" }); cur = null; continue; }
+      if (inComments) { notes.push(l); continue; }
       m = l.match(/^([^:]{2,90}):\s*(.*)$/);
-      if (m && !/^https?$/i.test(m[1])) {
+      // Inside a "Describe …" answer, a line "X: y" belongs to the answer unless it is clearly the next
+      // question of the form: "Comments:", a short heading, or a short label with a short value.
+      const breaks = m && (COMMENT_RE.test(m[1].trim()) || (m[1].trim().length <= 50 && (!m[2].trim() || (m[2].trim().length <= 40 && !/\.$/.test(m[2].trim())))));
+      if (m && !/^https?$/i.test(m[1]) && (!(cur && cur.listing) || breaks)) {
         const label = m[1].trim(), value = m[2].trim();
-        if (COMMENT_RE.test(label)) { inComments = true; header = null; if (value) notes.push(value); continue; }
-        if (!value && listing) { note(l); continue; }        // a sub-heading inside a free answer
-        if (!value) { header = label; headerUsed = false; inComments = false; listing = LIST_Q.test(label); continue; }
-        if (value.length <= 160 && !inComments && !listing) { answers.push({ q: label, a: value, kind: "text" }); header = null; continue; }
-        if (!inComments && !listing) { notes.push(`${label}: ${value}`); header = null; continue; }
+        if (COMMENT_RE.test(label)) { reset(); inComments = true; if (value) notes.push(value); continue; }
+        if (!value) { header = label; cur = { q: label, a: "", kind: "long", listing: LIST_Q.test(label) }; continue; }
+        if (value.length > 160 || LIST_Q.test(label)) { cur = { q: label, a: value, kind: "long", listing: LIST_Q.test(label) }; answers.push(cur); header = null; continue; }
+        answers.push({ q: label, a: value, kind: "text" }); header = null; cur = null; continue;
       }
-      note(l);
+      if (cur) { addTo(cur, l); continue; }
+      notes.push(l);
     }
-    return { answers, notes: notes.join("\n").trim() };
+    answers.forEach(x => { delete x.listing; });
+    return { answers: answers.filter(x => x.kind !== "long" || x.a), notes: notes.join("\n").trim() };
   }
 
   return { read, sections, fromTemplate, parseAnswers, guessArea, guessRating, guessCountry, textBlocks, norm };
@@ -4157,6 +4165,34 @@ window.GETDocs = (function () {
   function ensureExtras(j) {
     j.feas.profile = j.feas.profile || { notes: "" };
     j.feas.overall = j.feas.overall || { notes: "", score: "", rec: "" };
+    return cleanImported(j);
+  }
+  // Text imported before answers were understood ("[From document …]" + "Section 3 — …" + every question):
+  // split it into answers and observations, once. Returns true when something changed.
+  function cleanImported(j) {
+    let changed = false;
+    for (const a of ["profile", "overall", ...FEASIBILITY_AREAS]) {
+      const f = j.feas[a];
+      if (!f || !/^section\s+\d+\s*[—–-]/im.test(f.notes || "")) continue;
+      let text = f.notes;
+      const head = text.match(/^\[[^\]:]+:\s*(.+?)\s*·\s*(\d{4}-\d{2}-\d{2})\]\s*$/m);
+      if (head && !f.imported) f.imported = { name: head[1], date: head[2] };
+      text = text.replace(/^\[[^\]\n]*·\s*\d{4}-\d{2}-\d{2}\]\s*$/gm, "");
+      let contacts = "";
+      const k = text.search(/^key contact information\s*$/im);
+      if (k >= 0) { contacts = text.slice(k).replace(/^key contact information\s*/i, "").trim(); text = text.slice(0, k); }
+      const p = GETDocs.parseAnswers(text, /^(?:x|☒)\s+(proceed|conduct further|delay|do not proceed)/i);
+      const list = [...(f.answers || [])];
+      for (const x of p.answers.filter(x => !/overall feasibility rating/i.test(x.q)))
+        if (!list.some(y => y.q === x.q && y.kind === x.kind && (x.kind !== "check" || y.a === x.a))) list.push(x);
+      if (contacts && !list.some(y => /^key contact/i.test(y.q))) list.push({ q: "Key Contact Information", a: contacts, kind: "long" });
+      f.answers = list;
+      const seen = new Set();
+      const ls = p.notes.split("\n").map(l => l.trim());
+      f.notes = ls.filter(n => { if (!n) return true; if (seen.has(n) || ls.some(o => o !== n && o.length > n.length && o.includes(n))) return false; seen.add(n); return true; }).join("\n").trim();
+      changed = true;
+    }
+    return changed;
   }
   // Answers taken from a study document: Yes / No / Unknown, a 1–5 score, a short text, or a ticked option.
   function answersBlock(area, f, dis) {
@@ -4175,8 +4211,10 @@ window.GETDocs = (function () {
         ? `<select data-ans="${id}" class="ans-${esc(x.a)}" ${dis}>${["yes", "no", "unknown"].map(v => `<option value="${v}" ${x.a === v ? "selected" : ""}>${esc(t("ans." + v))}</option>`).join("")}</select>`
         : x.kind === "scale"
         ? `<select data-ans="${id}" ${dis}>${["", "1", "2", "3", "4", "5"].map(v => `<option value="${v}" ${String(x.a) === v ? "selected" : ""}>${v ? v + "/5" : t("ans.unknown")}</option>`).join("")}</select>`
+        : x.kind === "long"
+        ? `<textarea data-ans="${id}" rows="${Math.min(8, Math.max(2, String(x.a).split("\n").length + (String(x.a).length > 120 ? 2 : 0)))}" ${dis}>${esc(x.a)}</textarea>`
         : `<input data-ans="${id}" value="${esc(x.a)}" ${dis}>`;
-      return `<div class="arow arow-${x.kind}"><dt>${esc(x.q)}</dt><dd>${ctl}</dd></div>`;
+      return `<div class="arow arow-${x.kind === "long" ? "text" : x.kind}"><dt>${esc(x.q)}</dt><dd>${ctl}</dd></div>`;
     }).join("")}</dl>`;
   }
   const importedLine = f => f.imported ? `<p class="imported">📄 ${esc(t("importedFrom").replace("{name}", f.imported.name).replace("{date}", fmtDate(f.imported.date)))}</p>` : "";
@@ -4214,7 +4252,7 @@ window.GETDocs = (function () {
     const n = doneCount(j);
     const stages = [0, 1, 2, 3, 4];
     const ed = canEditJur(j), dis = ed ? "" : "disabled";
-    ensureExtras(j);
+    if (ensureExtras(j) && ed) setTimeout(() => touch(j), 0);   // save the cleaned-up text
     return `
     <section class="detail ${ed ? "" : "locked"}" data-id="${j.id}">
       <div class="dtop">
@@ -5457,7 +5495,7 @@ window.GETDocs = (function () {
         const { text, blocks } = await GETDocs.read(file);
         if (!text.trim()) throw new Error(t("importEmpty"));
         const tpl = GETDocs.fromTemplate(text);
-        if (tpl) { f.template = true; f.sections = tpl.sections; f.rates = tpl.rates; f.overall = tpl.overall; }
+        if (tpl) { f.template = true; f.mode = "replace"; f.sections = tpl.sections; f.rates = tpl.rates; f.overall = tpl.overall; }
         else f.sections = GETDocs.sections(blocks).map(s => ({ ...s, area: GETDocs.guessArea(s.title, s.text) || "note" }));
         if (!tpl) for (const s of f.sections) {
           const r = FEASIBILITY_AREAS.includes(s.area) && GETDocs.guessRating(`${s.title}\n${s.text}`);
@@ -5492,7 +5530,7 @@ window.GETDocs = (function () {
       if (!parts.length) continue;
       const answers = [], notes = [];
       for (const sec of parts) {
-        if (/^key contact/i.test(sec.title || "")) { notes.push(sec.text.trim()); continue; }
+        if (/^key contact/i.test(sec.title || "")) { answers.push({ q: sec.title, a: sec.text.trim(), kind: "long" }); continue; }
         const p = GETDocs.parseAnswers(sec.text, sec.num === 9 ? /./ : null);
         answers.push(...p.answers.filter(x => !/overall feasibility rating/i.test(x.q)));
         if (p.notes) notes.push(p.notes);

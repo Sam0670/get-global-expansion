@@ -533,3 +533,5 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .panswers td { border-bottom: 1px solid #e6e2ef; padding: 3px 6px; vertical-align: top; }
 .panswers td:last-child { width: 38%; font-weight: 600; }
 .panswers .pa-yes { color: #1f6b3a; } .panswers .pa-no { color: #9b2c22; } .panswers .pa-unknown { color: #6b7280; }
+.answers textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: .84rem; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; resize: vertical; }
+.panswers td { white-space: pre-wrap; }

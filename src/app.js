@@ -629,6 +629,34 @@
   function ensureExtras(j) {
     j.feas.profile = j.feas.profile || { notes: "" };
     j.feas.overall = j.feas.overall || { notes: "", score: "", rec: "" };
+    return cleanImported(j);
+  }
+  // Text imported before answers were understood ("[From document …]" + "Section 3 — …" + every question):
+  // split it into answers and observations, once. Returns true when something changed.
+  function cleanImported(j) {
+    let changed = false;
+    for (const a of ["profile", "overall", ...FEASIBILITY_AREAS]) {
+      const f = j.feas[a];
+      if (!f || !/^section\s+\d+\s*[—–-]/im.test(f.notes || "")) continue;
+      let text = f.notes;
+      const head = text.match(/^\[[^\]:]+:\s*(.+?)\s*·\s*(\d{4}-\d{2}-\d{2})\]\s*$/m);
+      if (head && !f.imported) f.imported = { name: head[1], date: head[2] };
+      text = text.replace(/^\[[^\]\n]*·\s*\d{4}-\d{2}-\d{2}\]\s*$/gm, "");
+      let contacts = "";
+      const k = text.search(/^key contact information\s*$/im);
+      if (k >= 0) { contacts = text.slice(k).replace(/^key contact information\s*/i, "").trim(); text = text.slice(0, k); }
+      const p = GETDocs.parseAnswers(text, /^(?:x|☒)\s+(proceed|conduct further|delay|do not proceed)/i);
+      const list = [...(f.answers || [])];
+      for (const x of p.answers.filter(x => !/overall feasibility rating/i.test(x.q)))
+        if (!list.some(y => y.q === x.q && y.kind === x.kind && (x.kind !== "check" || y.a === x.a))) list.push(x);
+      if (contacts && !list.some(y => /^key contact/i.test(y.q))) list.push({ q: "Key Contact Information", a: contacts, kind: "long" });
+      f.answers = list;
+      const seen = new Set();
+      const ls = p.notes.split("\n").map(l => l.trim());
+      f.notes = ls.filter(n => { if (!n) return true; if (seen.has(n) || ls.some(o => o !== n && o.length > n.length && o.includes(n))) return false; seen.add(n); return true; }).join("\n").trim();
+      changed = true;
+    }
+    return changed;
   }
   // Answers taken from a study document: Yes / No / Unknown, a 1–5 score, a short text, or a ticked option.
   function answersBlock(area, f, dis) {
@@ -647,8 +675,10 @@
         ? `<select data-ans="${id}" class="ans-${esc(x.a)}" ${dis}>${["yes", "no", "unknown"].map(v => `<option value="${v}" ${x.a === v ? "selected" : ""}>${esc(t("ans." + v))}</option>`).join("")}</select>`
         : x.kind === "scale"
         ? `<select data-ans="${id}" ${dis}>${["", "1", "2", "3", "4", "5"].map(v => `<option value="${v}" ${String(x.a) === v ? "selected" : ""}>${v ? v + "/5" : t("ans.unknown")}</option>`).join("")}</select>`
+        : x.kind === "long"
+        ? `<textarea data-ans="${id}" rows="${Math.min(8, Math.max(2, String(x.a).split("\n").length + (String(x.a).length > 120 ? 2 : 0)))}" ${dis}>${esc(x.a)}</textarea>`
         : `<input data-ans="${id}" value="${esc(x.a)}" ${dis}>`;
-      return `<div class="arow arow-${x.kind}"><dt>${esc(x.q)}</dt><dd>${ctl}</dd></div>`;
+      return `<div class="arow arow-${x.kind === "long" ? "text" : x.kind}"><dt>${esc(x.q)}</dt><dd>${ctl}</dd></div>`;
     }).join("")}</dl>`;
   }
   const importedLine = f => f.imported ? `<p class="imported">📄 ${esc(t("importedFrom").replace("{name}", f.imported.name).replace("{date}", fmtDate(f.imported.date)))}</p>` : "";
@@ -686,7 +716,7 @@
     const n = doneCount(j);
     const stages = [0, 1, 2, 3, 4];
     const ed = canEditJur(j), dis = ed ? "" : "disabled";
-    ensureExtras(j);
+    if (ensureExtras(j) && ed) setTimeout(() => touch(j), 0);   // save the cleaned-up text
     return `
     <section class="detail ${ed ? "" : "locked"}" data-id="${j.id}">
       <div class="dtop">
@@ -1929,7 +1959,7 @@
         const { text, blocks } = await GETDocs.read(file);
         if (!text.trim()) throw new Error(t("importEmpty"));
         const tpl = GETDocs.fromTemplate(text);
-        if (tpl) { f.template = true; f.sections = tpl.sections; f.rates = tpl.rates; f.overall = tpl.overall; }
+        if (tpl) { f.template = true; f.mode = "replace"; f.sections = tpl.sections; f.rates = tpl.rates; f.overall = tpl.overall; }
         else f.sections = GETDocs.sections(blocks).map(s => ({ ...s, area: GETDocs.guessArea(s.title, s.text) || "note" }));
         if (!tpl) for (const s of f.sections) {
           const r = FEASIBILITY_AREAS.includes(s.area) && GETDocs.guessRating(`${s.title}\n${s.text}`);
@@ -1964,7 +1994,7 @@
       if (!parts.length) continue;
       const answers = [], notes = [];
       for (const sec of parts) {
-        if (/^key contact/i.test(sec.title || "")) { notes.push(sec.text.trim()); continue; }
+        if (/^key contact/i.test(sec.title || "")) { answers.push({ q: sec.title, a: sec.text.trim(), kind: "long" }); continue; }
         const p = GETDocs.parseAnswers(sec.text, sec.num === 9 ? /./ : null);
         answers.push(...p.answers.filter(x => !/overall feasibility rating/i.test(x.q)));
         if (p.notes) notes.push(p.notes);
