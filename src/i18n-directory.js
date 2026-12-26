@@ -447,3 +447,12 @@ Object.assign(I18N.es, { listsAddAll: "Añadir las {n} al directorio", listsAdde
 Object.assign(I18N.en, { orgsAddAllConfirm: "Add {n} cards to the directory (one per organization and country found on the organizations' own sites)? Those already there are skipped." });
 Object.assign(I18N.pt, { orgsAddAllConfirm: "Adicionar {n} cartões ao diretório (um por organização e país encontrado nos sites das próprias organizações)? Os que já estão lá são pulados." });
 Object.assign(I18N.es, { orgsAddAllConfirm: "¿Añadir {n} tarjetas al directorio (una por organización y país encontrado en los sitios de las organizaciones)? Las que ya están se omiten." });
+Object.assign(I18N.en, { allInDir: "everything on the lists is already in the directory", pendingNew: "{n} suggestion(s) from research waiting in Review",
+  acceptAllNew: "Accept all {n} new bodies / organizations", acceptAllRec: "Accept all {n} recognition changes",
+  acceptAllHelp: "Those already in the directory under another name are merged, not duplicated.", acceptAllConfirm: "Accept {n} suggestions at once?", acceptedN: "{n} suggestions accepted" });
+Object.assign(I18N.pt, { allInDir: "tudo das listas já está no diretório", pendingNew: "{n} sugestão(ões) de pesquisa esperando em Revisão",
+  acceptAllNew: "Aceitar todas as {n} novas potências / organizações", acceptAllRec: "Aceitar todas as {n} mudanças de reconhecimento",
+  acceptAllHelp: "As que já estão no diretório com outro nome são juntadas, não duplicadas.", acceptAllConfirm: "Aceitar {n} sugestões de uma vez?", acceptedN: "{n} sugestões aceitas" });
+Object.assign(I18N.es, { allInDir: "todo lo de las listas ya está en el directorio", pendingNew: "{n} sugerencia(s) de investigación esperando en Revisión",
+  acceptAllNew: "Aceptar las {n} nuevas potencias / organizaciones", acceptAllRec: "Aceptar los {n} cambios de reconocimiento",
+  acceptAllHelp: "Las que ya están en el directorio con otro nombre se unen, no se duplican.", acceptAllConfirm: "¿Aceptar {n} sugerencias a la vez?", acceptedN: "{n} sugerencias aceptadas" });
