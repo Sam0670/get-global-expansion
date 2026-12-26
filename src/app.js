@@ -242,7 +242,7 @@
     else if (r.name === "directory") main.innerHTML = directoryView(r);
     else if (r.name === "review") main.innerHTML = reviewView();
     else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
-    else { main.innerHTML = homeView(); mountGlobe(); }
+    else { main.innerHTML = homeView(); fitHome(); mountGlobe(); }
     main.focus({ preventScroll: true });
   }
 
@@ -308,6 +308,15 @@
       </aside>
     </section>`;
   }
+
+  // The home page fills exactly the space under the top bar (and the demo banner, when shown).
+  function fitHome() {
+    const home = document.querySelector(".home");
+    if (!home) return;
+    const top = home.getBoundingClientRect().top + window.scrollY;
+    document.documentElement.style.setProperty("--home-h", Math.max(420, window.innerHeight - top) + "px");
+  }
+  window.addEventListener("resize", fitHome);
 
   function mountGlobe() {
     const pins = mapMode !== "jdi" ? [] : state.jur.map(j => ({ id: j.id, lat: j.lat, lon: j.lon, color: colorOf(j) }));
