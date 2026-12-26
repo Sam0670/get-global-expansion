@@ -77,9 +77,52 @@
     return [...state.jur].sort((a, b) => (order[a.status] - order[b.status]) || (b.stage - a.stage) || jurTitle(a).localeCompare(jurTitle(b), lang));
   }
 
+  // ---------- globe views: Job's Daughters, Masonry, para-Masonic ----------
+  let mapMode = (() => { try { return localStorage.getItem("get-map-mode") || "jdi"; } catch { return "jdi"; } })();
+  const MAP_COLORS = { masonic: "#d9b44a", masonicNo: "#6b7488", para: ["#7fd1c0", "#3fae9a", "#1f7f6f"] };
+  // Recognized Masonic bodies of a country: on a recognition list that covers it, or recognized in the directory.
+  function recognizedIn(iso) {
+    const names = [];
+    const add = n => { if (n && !names.some(x => nnorm(x) === nnorm(n) || matchesEntry([x], "", n, iso))) names.push(n); };
+    for (const b of state.dir) if (b.country === iso && b.category === "masonic" && isRecognized(b)) add(b.name);
+    for (const s of sourcesFor(iso)) for (const e of entriesOf(s.id)) if (e.country === iso) add(e.name);
+    return names;
+  }
+  // Para-Masonic organizations present in a country (Job's Daughters has its own view).
+  function parasIn(iso) {
+    const types = new Set(state.dir.filter(b => b.country === iso && b.category === "paramasonic" && b.type !== "jdi").map(b => b.type));
+    for (const src of (state.sources || []).filter(x => isOrg(x) && x.org !== "jdi"))
+      if (entriesOf(src.id).some(e => e.country === iso)) types.add(ORG_TYPE[src.org] || "other");
+    return [...types];
+  }
+  let masonicCache = null, paraCache = null;
+  function mapStats() {
+    if (!masonicCache) {
+      masonicCache = {}; paraCache = {};
+      const isos = new Set([...state.dir.map(b => b.country), ...(state.entries || []).map(e => e.country)].filter(Boolean));
+      for (const iso of isos) {
+        const r = recognizedIn(iso); if (r.length) masonicCache[iso] = r;
+        else if (state.dir.some(b => b.country === iso && b.category === "masonic")) masonicCache[iso] = [];
+        const p = parasIn(iso); if (p.length) paraCache[iso] = p;
+      }
+      setTimeout(() => { masonicCache = paraCache = null; }, 0);   // recomputed on the next render
+    }
+    return { masonic: masonicCache, para: paraCache };
+  }
+  const paraColor = n => MAP_COLORS.para[Math.min(n, 3) - 1];
+  const paraNames = types => types.map(x => t("type." + x)).join(", ");
+
   // What colour each country gets on the globe
   function fillFor(feature) {
     const iso = isoOfFeature(feature);
+    if (mapMode === "masonic") {
+      const r = iso && mapStats().masonic[iso];
+      return { color: !r ? COLORS.none : r.length ? MAP_COLORS.masonic : MAP_COLORS.masonicNo, opacity: 1 };
+    }
+    if (mapMode === "para") {
+      const p = iso && mapStats().para[iso];
+      return { color: p ? paraColor(p.length) : COLORS.none, opacity: 1 };
+    }
     if (iso && activeIsos().includes(iso)) return { color: COLORS.active, opacity: 1 };
     const js = state.jur.filter(j => j.iso === iso);
     const whole = js.find(j => !j.sub);
@@ -95,6 +138,15 @@
     }
     const iso = isoOfFeature(target.feature);
     const name = iso ? countryName(iso, target.feature.properties.name) : target.feature.properties.name;
+    if (mapMode === "masonic") {
+      const r = iso && mapStats().masonic[iso];
+      return `<strong>${esc(name)}</strong><br>${!r ? esc(t("map.noMasonic")) : r.length
+        ? esc(t(r.length === 1 ? "map.recognized1" : "map.recognizedN").replace("{n}", r.length)) : esc(t("map.noneRecognized"))}`;
+    }
+    if (mapMode === "para") {
+      const p = iso && mapStats().para[iso];
+      return `<strong>${esc(name)}</strong><br>${p ? esc(paraNames(p)) : esc(t("map.noPara"))}`;
+    }
     let line = t("status.none");
     if (iso && activeIsos().includes(iso)) line = t("status.active");
     else {
@@ -186,9 +238,20 @@
             aria-label="${esc(t("searchPlaceholder"))}" aria-controls="search-results" aria-expanded="false">
           <ul id="search-results" class="search-results" role="listbox" hidden></ul>
         </div>
+        <div class="mapmodes" role="tablist">${["jdi", "masonic", "para"].map(m =>
+          `<button role="tab" aria-selected="${mapMode === m}" class="${mapMode === m ? "on" : ""}" data-map-mode="${m}">${esc(t("map." + m))}</button>`).join("")}</div>
         <div id="globe" class="globe"></div>
         <p class="globe-hint">${esc(t("globeHint"))}</p>
-        <div class="legend">
+        ${mapMode === "masonic" ? `<div class="legend">
+          <h3>${esc(t("map.masonic"))}</h3>
+          <div class="lg"><i style="background:${MAP_COLORS.masonic}"></i>${esc(t("map.lgRecognized"))}</div>
+          <div class="lg"><i style="background:${MAP_COLORS.masonicNo}"></i>${esc(t("map.lgNotRecognized"))}</div>
+          <div class="lg"><i style="background:${COLORS.none}"></i>${esc(t("map.lgNoData"))}</div>
+        </div>` : mapMode === "para" ? `<div class="legend">
+          <h3>${esc(t("map.para"))}</h3>
+          ${[1, 2, 3].map(n => `<div class="lg"><i style="background:${paraColor(n)}"></i>${esc(t("map.lgOrgs" + n))}</div>`).join("")}
+          <div class="lg"><i style="background:${COLORS.none}"></i>${esc(t("map.lgNoData"))}</div>
+        </div>` : `<div class="legend">
           <h3>${esc(t("legend"))}</h3>
           <div class="lg"><i style="background:${COLORS.active}"></i>${esc(t("status.active"))}</div>
           <div class="lg"><span class="ramp">${COLORS.study.map(c => `<i style="background:${c}"></i>`).join("")}</span>${esc(t("legendStudy"))}</div>
@@ -197,7 +260,7 @@
           <div class="lg"><i style="background:${COLORS.none}"></i>${esc(t("status.none"))}</div>
           <div class="lg"><i class="dot"></i>${esc(t("legendPin"))}</div>
           <div class="lg"><i class="hatch"></i>${esc(t("legendPartial"))}</div>
-        </div>
+        </div>`}
         <div id="card" class="globe-card" hidden></div>
       </div>
       <aside class="side">
@@ -223,12 +286,13 @@
   }
 
   function mountGlobe() {
-    const pins = state.jur.map(j => ({ id: j.id, lat: j.lat, lon: j.lon, color: colorOf(j) }));
+    const pins = mapMode !== "jdi" ? [] : state.jur.map(j => ({ id: j.id, lat: j.lat, lon: j.lon, color: colorOf(j) }));
     globe = createGlobe(document.getElementById("globe"), {
       pins, fillFor, tooltipFor,
       onPin: p => showCard(byId(p.id)),
       onCountry: f => {
         const iso = isoOfFeature(f);
+        if (mapMode !== "jdi") return showModeCard(iso, f.properties.name);
         const js = state.jur.filter(j => j.iso === iso);
         if (js.length === 1) showCard(js[0]);
         else showCountryCard(iso, f.properties.name, js);
@@ -310,6 +374,7 @@
     const [lon, lat] = mainCentroid(it.feature);
     globe.flyTo(lon, lat);
     globe.select(it.feature);
+    if (mapMode !== "jdi") return showModeCard(it.iso, it.feature.properties.name);
     const js = state.jur.filter(j => j.iso === it.iso);
     if (js.length === 1 && !js[0].sub) showCard(js[0]);
     else showCountryCard(it.iso, it.feature.properties.name, js);
@@ -341,6 +406,31 @@
     const list = document.getElementById("search-results");
     if (list && !ev.target.closest(".search")) list.hidden = true;
   });
+
+  // Card for a country in the Masonry / para-Masonic views: what is there, without the long lists.
+  function showModeCard(iso, fallback) {
+    const card = document.getElementById("card");
+    const name = iso ? countryName(iso, fallback) : fallback;
+    let body;
+    if (mapMode === "masonic") {
+      const r = (iso && mapStats().masonic[iso]) || null;
+      const shown = r ? r.slice(0, 6) : [];
+      body = !r ? `<p class="muted small">${esc(t("map.noMasonic"))}</p>` : !r.length ? `<p class="small">${esc(t("map.noneRecognized"))}</p>`
+        : `<p><span class="badge" style="background:${MAP_COLORS.masonic};color:#2b2100">${esc(t(r.length === 1 ? "map.recognized1" : "map.recognizedN").replace("{n}", r.length))}</span></p>
+           <ul class="mini">${shown.map(n => `<li>${esc(n)}</li>`).join("")}${r.length > shown.length ? `<li class="muted">${esc(t("map.andMore").replace("{n}", r.length - shown.length))}</li>` : ""}</ul>`;
+      body += iso ? `<a class="btn ghost" href="#/directory?tab=masonic&c=${iso}">${esc(t("bodiesHere"))} →</a>` : "";
+    } else {
+      const p = (iso && mapStats().para[iso]) || [];
+      const mine = state.dir.filter(b => b.country === iso && b.category === "paramasonic" && b.type !== "jdi");
+      body = p.length ? `<ul class="mini">${p.map(x => { const b = mine.find(y => y.type === x);
+          return `<li><strong>${esc(t("type." + x))}</strong>${b && b.name !== t("type." + x) ? ` <small class="muted">· ${esc(b.name)}</small>` : ""}</li>`; }).join("")}</ul>`
+        : `<p class="muted small">${esc(t("map.noPara"))}</p>`;
+      body += iso ? `<a class="btn ghost" href="#/directory?tab=paramasonic&c=${iso}">${esc(t("bodiesHere"))} →</a>` : "";
+    }
+    card.innerHTML = `<button class="x" data-close-card aria-label="${esc(t("close"))}">×</button>
+      <small class="muted">${esc(t("map." + mapMode))}</small><h3>${esc(name)}</h3>${body}`;
+    card.hidden = false;
+  }
 
   function showCountryCard(iso, fallback, js) {
     const card = document.getElementById("card");
@@ -1391,6 +1481,7 @@
     if (el.id === "signout") { store.signOut().then(() => location.reload()); return; }
     if (el.id === "import-seed") { importSeed(el); return; }
     if (el.hasAttribute("data-close-card")) { document.getElementById("card").hidden = true; return; }
+    if (el.dataset.mapMode) { mapMode = el.dataset.mapMode; try { localStorage.setItem("get-map-mode", mapMode); } catch {} render(); return; }
     if (el.dataset.focus) { const j = byId(el.dataset.focus); globe && globe.flyTo(j.lon, j.lat); showCard(j); return; }
     if (el.dataset.startPrestudy && canAdmin()) { addJur(makeJur(el.dataset.startPrestudy, "", "prestudy", "")); return; }
     if (el.hasAttribute("data-backup")) { downloadBackup(); return; }

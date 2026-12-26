@@ -423,3 +423,18 @@ Object.assign(I18N.es, { dupWarn: "Parece ser el mismo cuerpo que", dupMerge: "U
 Object.assign(I18N.en, { dupTitle: "{n} possible duplicate(s)", dupHelp: "The same body recorded twice, under two names. Open the country and use \"Merge into this card\" on the one to keep." });
 Object.assign(I18N.pt, { dupTitle: "{n} possível(is) duplicada(s)", dupHelp: "A mesma potência cadastrada duas vezes, com nomes diferentes. Abra o país e clique em \"Juntar neste cartão\" no cartão que quer manter." });
 Object.assign(I18N.es, { dupTitle: "{n} posible(s) duplicado(s)", dupHelp: "El mismo cuerpo registrado dos veces, con nombres distintos. Abre el país y usa \"Unir en esta tarjeta\" en la que quieras mantener." });
+Object.assign(I18N.en, { "map.jdi": "Job's Daughters", "map.masonic": "Masonry", "map.para": "Para-Masonic",
+  "map.recognized1": "1 recognized Grand Lodge / Orient", "map.recognizedN": "{n} recognized Grand Lodges / Orients",
+  "map.noneRecognized": "Masonic bodies recorded, none recognized", "map.noMasonic": "No data yet", "map.noPara": "No para-Masonic organization recorded",
+  "map.andMore": "and {n} more", "map.lgRecognized": "Has recognized Masonry", "map.lgNotRecognized": "Only bodies not recognized",
+  "map.lgNoData": "No data", "map.lgOrgs1": "1 organization", "map.lgOrgs2": "2 organizations", "map.lgOrgs3": "3 or more" });
+Object.assign(I18N.pt, { "map.jdi": "Filhas de Jó", "map.masonic": "Maçonaria", "map.para": "Paramaçônicas",
+  "map.recognized1": "1 potência reconhecida", "map.recognizedN": "{n} potências reconhecidas",
+  "map.noneRecognized": "Há potências cadastradas, nenhuma reconhecida", "map.noMasonic": "Sem dados ainda", "map.noPara": "Nenhuma paramaçônica cadastrada",
+  "map.andMore": "e mais {n}", "map.lgRecognized": "Tem maçonaria reconhecida", "map.lgNotRecognized": "Só potências não reconhecidas",
+  "map.lgNoData": "Sem dados", "map.lgOrgs1": "1 organização", "map.lgOrgs2": "2 organizações", "map.lgOrgs3": "3 ou mais" });
+Object.assign(I18N.es, { "map.jdi": "Hijas de Job", "map.masonic": "Masonería", "map.para": "Paramasónicas",
+  "map.recognized1": "1 potencia reconocida", "map.recognizedN": "{n} potencias reconocidas",
+  "map.noneRecognized": "Hay potencias registradas, ninguna reconocida", "map.noMasonic": "Sin datos todavía", "map.noPara": "Ninguna paramasónica registrada",
+  "map.andMore": "y {n} más", "map.lgRecognized": "Tiene masonería reconocida", "map.lgNotRecognized": "Solo potencias no reconocidas",
+  "map.lgNoData": "Sin datos", "map.lgOrgs1": "1 organización", "map.lgOrgs2": "2 organizaciones", "map.lgOrgs3": "3 o más" });
