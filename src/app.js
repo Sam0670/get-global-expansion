@@ -2168,7 +2168,29 @@
   // ---------- assistant (chat) ----------
   // A floating panel on every page. Questions go to the Supabase Edge Function "ask" (Claude with web search),
   // with the current country's data from the site as context. Conversations stay in this browser, per country.
-  const CHAT_KEY = "get-chat";
+  const CHAT_KEY = "get-chat", CHAT_OK_KEY = "get-chat-privacy-ok";
+  // Bodinho, the team's goat.
+  const GOAT = `<svg class="goat" viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M22 20 C14 10 10 14 9 6 C16 9 22 10 26 17Z M42 20 C50 10 54 14 55 6 C48 9 42 10 38 17Z" fill="#cfa86a" stroke="#7a5a2e" stroke-width="1.5"/>
+    <ellipse cx="13" cy="30" rx="9" ry="4.5" transform="rotate(-20 13 30)" fill="#fff" stroke="#3a2b5c" stroke-width="2"/>
+    <ellipse cx="51" cy="30" rx="9" ry="4.5" transform="rotate(20 51 30)" fill="#fff" stroke="#3a2b5c" stroke-width="2"/>
+    <ellipse cx="13" cy="30" rx="5" ry="2" transform="rotate(-20 13 30)" fill="#f6c6d8"/>
+    <ellipse cx="51" cy="30" rx="5" ry="2" transform="rotate(20 51 30)" fill="#f6c6d8"/>
+    <path d="M27 50 L32 62 L37 50Z" fill="#eadfca" stroke="#3a2b5c" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="32" cy="35" rx="15" ry="17" fill="#fff" stroke="#3a2b5c" stroke-width="2"/>
+    <ellipse cx="32" cy="45" rx="10" ry="7" fill="#f3e3ec" stroke="#3a2b5c" stroke-width="1.5"/>
+    <ellipse cx="28.5" cy="44" rx="1.4" ry="2" fill="#3a2b5c"/><ellipse cx="35.5" cy="44" rx="1.4" ry="2" fill="#3a2b5c"/>
+    <path d="M29 48.5 Q32 50.5 35 48.5" fill="none" stroke="#3a2b5c" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="25.5" cy="32" r="3.2" fill="#3a2b5c"/><circle cx="38.5" cy="32" r="3.2" fill="#3a2b5c"/>
+    <circle cx="26.5" cy="31" r="1" fill="#fff"/><circle cx="39.5" cy="31" r="1" fill="#fff"/>
+    <ellipse cx="21" cy="38" rx="2.5" ry="1.4" fill="#f6c6d8" opacity=".8"/><ellipse cx="43" cy="38" rx="2.5" ry="1.4" fill="#f6c6d8" opacity=".8"/>
+  </svg>`;
+  const chatPrivacyOk = () => { try { return localStorage.getItem(CHAT_OK_KEY) === "1"; } catch { return false; } };
+  // Contacts and personal details stay out of what is sent to the AI.
+  const scrub = txt => String(txt)
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[e-mail]")
+    .replace(/(\+?\d[\d\s().-]{7,}\d)/g, "[phone]")
+    .replace(/https?:\/\/(wa\.me|chat\.whatsapp\.com|whatsapp\.com)\S*/gi, "[WhatsApp]");
   let chatOpen = false, chatBusy = false;
   const chatLoad = () => { try { return JSON.parse(localStorage.getItem(CHAT_KEY)) || {}; } catch { return {}; } };
   const chatSave = all => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(all)); } catch {} };
@@ -2189,17 +2211,18 @@
       out.push(`\nJurisdiction "${jurTitle(j)}" · status: ${j.status}${j.stage != null ? ` · stage: ${j.stage}` : ""}`);
       for (const a of ["profile", ...FEASIBILITY_AREAS, "overall"]) {
         const f = j.feas && j.feas[a]; if (!f) continue;
-        const ans = (f.answers || []).filter(x => x.a).map(x => `  - ${x.q ? x.q + ": " : ""}${String(x.a).slice(0, 300)}`);
+        const ans = (f.answers || []).filter(x => x.a && !/contact|completed by|contato|contacto/i.test(x.q || ""))
+          .map(x => `  - ${x.q ? x.q + ": " : ""}${scrub(String(x.a).slice(0, 300))}`);
         const notes = (f.notes || "").trim();
         if (!ans.length && !notes && !f.r) continue;
-        out.push(`[${I18N.en["area." + a] || a}]${f.r ? ` rating: ${f.r}` : ""}`, ...ans, ...(notes ? [`  Notes: ${notes.slice(0, 1200)}`] : []));
+        out.push(`[${I18N.en["area." + a] || a}]${f.r ? ` rating: ${f.r}` : ""}`, ...ans, ...(notes ? [`  Notes: ${scrub(notes.slice(0, 1200))}`] : []));
       }
     }
     const bodies = state.dir.filter(b => b.country === iso);
     if (bodies.length) {
       out.push("\nDirectory (bodies the team registered):");
       for (const b of bodies.slice(0, 40)) out.push(`- ${b.name}${b.territory ? ` (${b.territory})` : ""} · ${b.category}${b.type ? "/" + b.type : ""}` +
-        `${b.category === "masonic" ? (isRecognized(b) ? " · recognized" : " · not recognized") : ""}${b.website ? ` · ${b.website}` : ""}${b.leader ? ` · leader: ${typeof b.leader === "string" ? b.leader : JSON.stringify(b.leader)}` : ""}`);
+        `${b.category === "masonic" ? (isRecognized(b) ? " · recognized" : " · not recognized") : ""}${b.website ? ` · ${b.website}` : ""}${b.leader ? ` · leader: ${scrub(typeof b.leader === "string" ? b.leader : JSON.stringify(b.leader))}` : ""}`);
     }
     return out.join("\n");
   }
@@ -2214,23 +2237,27 @@
   function chatHtml() {
     const iso = chatIso(), key = iso || "general", list = chatLoad()[key] || [];
     const where = iso ? countryName(iso, iso) : t("chat.general");
-    return `<button class="chat-fab" data-chat-toggle aria-expanded="${chatOpen}">💬 ${esc(t("chat.button"))}</button>
+    const ok = chatPrivacyOk();
+    return `<button class="chat-fab" data-chat-toggle aria-expanded="${chatOpen}">${GOAT}<span>${esc(t("chat.button"))}</span></button>
       ${chatOpen ? `<section class="chat-panel" role="dialog" aria-label="${esc(t("chat.title"))}">
-        <header><div><strong>${esc(t("chat.title"))}</strong><span class="small muted"> · ${esc(where)}</span></div>
+        <header><div class="chat-who">${GOAT}<div><strong>${esc(t("chat.title"))}</strong><span class="small muted"> · ${esc(where)}</span></div></div>
           <div>${list.length ? `<button class="link small" data-chat-clear>${esc(t("chat.clear"))}</button>` : ""}
           <button class="link" data-chat-toggle aria-label="${esc(t("chat.close"))}">✕</button></div></header>
-        <div class="chat-log" id="chat-log">
+        ${ok ? "" : `<div class="chat-privacy"><strong>🔒 ${esc(t("chat.privacyTitle"))}</strong>
+          <ul>${t("chat.privacy").map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+          <button class="btn" data-chat-ok>${esc(t("chat.privacyOk"))}</button></div>`}
+        <div class="chat-log" id="chat-log" ${ok ? "" : "hidden"}>
           ${list.length ? "" : `<p class="small muted">${esc(t(iso ? "chat.introCountry" : "chat.intro").replace("{name}", where))}</p>`}
           ${list.map((m, i) => `<div class="cq">${esc(m.q)}</div>
-            <div class="ca ${m.error ? "err" : ""}">${m.error ? esc(t("chat.err." + m.error) || t("chat.err.failed")) : chatFormat(m.a)}
+            <div class="crow">${GOAT}<div class="ca ${m.error ? "err" : ""}">${m.error ? esc(t("chat.err." + m.error) || t("chat.err.failed")) : chatFormat(m.a)}
               ${(m.sources || []).length ? `<div class="csrc"><span class="small muted">${esc(t("chat.sources"))}</span>${m.sources.map(x =>
                 `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join("")}</div>` : ""}
-              ${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}</div>`).join("")}
-          ${chatBusy ? `<div class="ca muted">${esc(t("chat.thinking"))}<span class="dots"></span></div>` : ""}
+              ${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}</div></div>`).join("")}
+          ${chatBusy ? `<div class="crow">${GOAT}<div class="ca muted">${esc(t("chat.thinking"))}<span class="dots"></span></div></div>` : ""}
         </div>
         <form class="chat-form" data-chat-form>
-          <textarea id="chat-q" rows="2" placeholder="${esc(t("chat.placeholder"))}" ${chatBusy ? "disabled" : ""}></textarea>
-          <button class="btn" ${chatBusy ? "disabled" : ""}>${esc(t("chat.send"))}</button>
+          <textarea id="chat-q" rows="2" placeholder="${esc(t("chat.placeholder"))}" ${chatBusy || !ok ? "disabled" : ""}></textarea>
+          <button class="btn" ${chatBusy || !ok ? "disabled" : ""}>${esc(t("chat.send"))}</button>
         </form>
         <p class="chat-warn small muted">${esc(t("chat.warn"))}</p>
       </section>` : ""}`;
@@ -2267,8 +2294,9 @@
   }
 
   document.addEventListener("click", ev => {
-    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy]");
+    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy],[data-chat-ok]");
     if (!el) return;
+    if (el.hasAttribute("data-chat-ok")) { try { localStorage.setItem(CHAT_OK_KEY, "1"); } catch {} updateChat(); return; }
     if (el.hasAttribute("data-chat-toggle")) { chatOpen = !chatOpen; updateChat(); return; }
     const key = chatIso() || "general", all = chatLoad();
     if (el.hasAttribute("data-chat-clear")) { if (confirm(t("chat.clearConfirm"))) { delete all[key]; chatSave(all); updateChat(); } return; }

@@ -561,6 +561,19 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .chat-form textarea { flex: 1; resize: none; font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .chat-warn { margin: 0; padding: 0 14px 10px; }
 @media print { #chat { display: none !important; } }
+.chat-fab { display: flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; }
+.chat-fab .goat { width: 38px; height: 38px; background: #fff; border-radius: 50%; padding: 2px; }
+.chat-who { display: flex; align-items: center; gap: 8px; }
+.chat-who .goat { width: 34px; height: 34px; }
+.chat-log .crow { display: flex; align-items: flex-end; gap: 6px; align-self: flex-start; max-width: 96%; }
+.chat-log .crow .goat { width: 28px; height: 28px; flex: none; }
+.chat-log .crow .ca { max-width: 100%; }
+.chat-privacy { margin: 12px 14px; padding: 12px 14px; border-radius: 10px; background: #fff7e0; border: 1px solid #f0d58a; font-size: .88rem; overflow-y: auto; }
+.chat-privacy ul { margin: 6px 0 10px; padding-left: 18px; }
+.chat-privacy li { margin: 4px 0; }
+.chat-log[hidden] { display: none; }
+.chat-panel header > div:last-child { display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+.chat-log .crow .goat { width: 32px; height: 32px; }
 
 </style>
 </head>
@@ -2727,9 +2740,11 @@ Object.assign(I18N.es, { "ans.yes": "Sí", "ans.no": "No", "ans.unknown": "No sa
 // ---------- assistant (chat) ----------
 Object.assign(I18N.en, {
   "chat.err.limit": "The free daily limit of questions is used up. Try again later or tomorrow.",
-  "chat.button": "Ask", "chat.title": "GET assistant", "chat.general": "general", "chat.close": "Close",
-  "chat.intro": "Ask anything about a country, Masonic bodies or youth organizations (e.g. \"What is AJEF in Colombia?\"). The assistant searches the web and shows its sources. Open a country first to include its data from the site.",
-  "chat.introCountry": "Ask about {name}. The assistant sees what the site already has on this country, searches the web and shows its sources.",
+  "chat.privacyTitle": "Before you ask", "chat.privacyOk": "Got it",
+  "chat.privacy": ["Bodinho uses the free version of Google's AI (Gemini). Your question and the data of the open country are sent to Google, which may use them to improve its products.", "E-mails, phone numbers and the Key Contacts of the studies are removed before sending.", "Do not write personal details of anyone (names of members, e-mails, phones, addresses) in your questions.", "Answers can be wrong: check the sources before putting anything in a study."],
+  "chat.button": "Ask Bodinho", "chat.title": "Bodinho · GET assistant", "chat.general": "general", "chat.close": "Close",
+  "chat.intro": "Ask anything about a country, Masonic bodies or youth organizations (e.g. \"What is AJEF in Colombia?\"). Bodinho searches the web and shows its sources. Open a country first to include its data from the site.",
+  "chat.introCountry": "Ask about {name}. Bodinho sees what the site already has on this country, searches the web and shows its sources.",
   "chat.placeholder": "Type your question…", "chat.send": "Send", "chat.thinking": "Searching and writing the answer, this can take up to a minute",
   "chat.sources": "Sources:", "chat.copy": "Copy", "chat.copied": "Copied.", "chat.clear": "Clear", "chat.clearConfirm": "Clear this conversation?",
   "chat.warn": "Answers come from AI and web search and can be wrong: check the sources before putting anything in a study.",
@@ -2744,9 +2759,11 @@ Object.assign(I18N.en, {
 });
 Object.assign(I18N.pt, {
   "chat.err.limit": "Acabou o limite grátis de perguntas por agora. Tente mais tarde ou amanhã.",
-  "chat.button": "Perguntar", "chat.title": "Assistente do GET", "chat.general": "geral", "chat.close": "Fechar",
-  "chat.intro": "Pergunte o que quiser sobre um país, potências maçônicas ou organizações juvenis (ex.: \"O que é a AJEF na Colômbia?\"). O assistente pesquisa na internet e mostra as fontes. Abra um país antes para incluir os dados dele no site.",
-  "chat.introCountry": "Pergunte sobre {name}. O assistente vê o que o site já tem deste país, pesquisa na internet e mostra as fontes.",
+  "chat.privacyTitle": "Antes de perguntar", "chat.privacyOk": "Entendi",
+  "chat.privacy": ["O Bodinho usa a versão grátis da IA do Google (Gemini). Sua pergunta e os dados do país aberto são enviados ao Google, que pode usá-los para melhorar os produtos dele.", "E-mails, telefones e os Contatos-chave dos estudos são retirados antes do envio.", "Não escreva dados pessoais de ninguém (nomes de membros, e-mails, telefones, endereços) nas perguntas.", "As respostas podem errar: confira as fontes antes de pôr algo num estudo."],
+  "chat.button": "Perguntar ao Bodinho", "chat.title": "Bodinho · assistente do GET", "chat.general": "geral", "chat.close": "Fechar",
+  "chat.intro": "Pergunte o que quiser sobre um país, potências maçônicas ou organizações juvenis (ex.: \"O que é a AJEF na Colômbia?\"). O Bodinho pesquisa na internet e mostra as fontes. Abra um país antes para incluir os dados dele no site.",
+  "chat.introCountry": "Pergunte sobre {name}. O Bodinho vê o que o site já tem deste país, pesquisa na internet e mostra as fontes.",
   "chat.placeholder": "Escreva sua pergunta…", "chat.send": "Enviar", "chat.thinking": "Pesquisando e escrevendo a resposta, pode levar até um minuto",
   "chat.sources": "Fontes:", "chat.copy": "Copiar", "chat.copied": "Copiado.", "chat.clear": "Limpar", "chat.clearConfirm": "Limpar esta conversa?",
   "chat.warn": "As respostas vêm de IA e de pesquisa na internet e podem errar: confira as fontes antes de pôr algo num estudo.",
@@ -2761,9 +2778,11 @@ Object.assign(I18N.pt, {
 });
 Object.assign(I18N.es, {
   "chat.err.limit": "Se agotó el límite gratuito de preguntas por ahora. Intente más tarde o mañana.",
-  "chat.button": "Preguntar", "chat.title": "Asistente del GET", "chat.general": "general", "chat.close": "Cerrar",
-  "chat.intro": "Pregunte lo que quiera sobre un país, potencias masónicas u organizaciones juveniles (ej.: \"¿Qué es AJEF en Colombia?\"). El asistente busca en internet y muestra sus fuentes. Abra primero un país para incluir sus datos del sitio.",
-  "chat.introCountry": "Pregunte sobre {name}. El asistente ve lo que el sitio ya tiene de este país, busca en internet y muestra sus fuentes.",
+  "chat.privacyTitle": "Antes de preguntar", "chat.privacyOk": "Entendido",
+  "chat.privacy": ["Bodinho usa la versión gratuita de la IA de Google (Gemini). Su pregunta y los datos del país abierto se envían a Google, que puede usarlos para mejorar sus productos.", "Los e-mails, teléfonos y los Contactos clave de los estudios se quitan antes del envío.", "No escriba datos personales de nadie (nombres de miembros, e-mails, teléfonos, direcciones) en sus preguntas.", "Las respuestas pueden equivocarse: revise las fuentes antes de poner algo en un estudio."],
+  "chat.button": "Preguntar a Bodinho", "chat.title": "Bodinho · asistente del GET", "chat.general": "general", "chat.close": "Cerrar",
+  "chat.intro": "Pregunte lo que quiera sobre un país, potencias masónicas u organizaciones juveniles (ej.: \"¿Qué es AJEF en Colombia?\"). Bodinho busca en internet y muestra sus fuentes. Abra primero un país para incluir sus datos del sitio.",
+  "chat.introCountry": "Pregunte sobre {name}. Bodinho ve lo que el sitio ya tiene de este país, busca en internet y muestra sus fuentes.",
   "chat.placeholder": "Escriba su pregunta…", "chat.send": "Enviar", "chat.thinking": "Buscando y escribiendo la respuesta, puede tardar hasta un minuto",
   "chat.sources": "Fuentes:", "chat.copy": "Copiar", "chat.copied": "Copiado.", "chat.clear": "Borrar", "chat.clearConfirm": "¿Borrar esta conversación?",
   "chat.warn": "Las respuestas vienen de IA y de búsquedas en internet y pueden equivocarse: revise las fuentes antes de poner algo en un estudio.",
@@ -5788,7 +5807,29 @@ window.GETDocs = (function () {
   // ---------- assistant (chat) ----------
   // A floating panel on every page. Questions go to the Supabase Edge Function "ask" (Claude with web search),
   // with the current country's data from the site as context. Conversations stay in this browser, per country.
-  const CHAT_KEY = "get-chat";
+  const CHAT_KEY = "get-chat", CHAT_OK_KEY = "get-chat-privacy-ok";
+  // Bodinho, the team's goat.
+  const GOAT = `<svg class="goat" viewBox="0 0 64 64" aria-hidden="true">
+    <path d="M22 20 C14 10 10 14 9 6 C16 9 22 10 26 17Z M42 20 C50 10 54 14 55 6 C48 9 42 10 38 17Z" fill="#cfa86a" stroke="#7a5a2e" stroke-width="1.5"/>
+    <ellipse cx="13" cy="30" rx="9" ry="4.5" transform="rotate(-20 13 30)" fill="#fff" stroke="#3a2b5c" stroke-width="2"/>
+    <ellipse cx="51" cy="30" rx="9" ry="4.5" transform="rotate(20 51 30)" fill="#fff" stroke="#3a2b5c" stroke-width="2"/>
+    <ellipse cx="13" cy="30" rx="5" ry="2" transform="rotate(-20 13 30)" fill="#f6c6d8"/>
+    <ellipse cx="51" cy="30" rx="5" ry="2" transform="rotate(20 51 30)" fill="#f6c6d8"/>
+    <path d="M27 50 L32 62 L37 50Z" fill="#eadfca" stroke="#3a2b5c" stroke-width="2" stroke-linejoin="round"/>
+    <ellipse cx="32" cy="35" rx="15" ry="17" fill="#fff" stroke="#3a2b5c" stroke-width="2"/>
+    <ellipse cx="32" cy="45" rx="10" ry="7" fill="#f3e3ec" stroke="#3a2b5c" stroke-width="1.5"/>
+    <ellipse cx="28.5" cy="44" rx="1.4" ry="2" fill="#3a2b5c"/><ellipse cx="35.5" cy="44" rx="1.4" ry="2" fill="#3a2b5c"/>
+    <path d="M29 48.5 Q32 50.5 35 48.5" fill="none" stroke="#3a2b5c" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="25.5" cy="32" r="3.2" fill="#3a2b5c"/><circle cx="38.5" cy="32" r="3.2" fill="#3a2b5c"/>
+    <circle cx="26.5" cy="31" r="1" fill="#fff"/><circle cx="39.5" cy="31" r="1" fill="#fff"/>
+    <ellipse cx="21" cy="38" rx="2.5" ry="1.4" fill="#f6c6d8" opacity=".8"/><ellipse cx="43" cy="38" rx="2.5" ry="1.4" fill="#f6c6d8" opacity=".8"/>
+  </svg>`;
+  const chatPrivacyOk = () => { try { return localStorage.getItem(CHAT_OK_KEY) === "1"; } catch { return false; } };
+  // Contacts and personal details stay out of what is sent to the AI.
+  const scrub = txt => String(txt)
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[e-mail]")
+    .replace(/(\+?\d[\d\s().-]{7,}\d)/g, "[phone]")
+    .replace(/https?:\/\/(wa\.me|chat\.whatsapp\.com|whatsapp\.com)\S*/gi, "[WhatsApp]");
   let chatOpen = false, chatBusy = false;
   const chatLoad = () => { try { return JSON.parse(localStorage.getItem(CHAT_KEY)) || {}; } catch { return {}; } };
   const chatSave = all => { try { localStorage.setItem(CHAT_KEY, JSON.stringify(all)); } catch {} };
@@ -5809,17 +5850,18 @@ window.GETDocs = (function () {
       out.push(`\nJurisdiction "${jurTitle(j)}" · status: ${j.status}${j.stage != null ? ` · stage: ${j.stage}` : ""}`);
       for (const a of ["profile", ...FEASIBILITY_AREAS, "overall"]) {
         const f = j.feas && j.feas[a]; if (!f) continue;
-        const ans = (f.answers || []).filter(x => x.a).map(x => `  - ${x.q ? x.q + ": " : ""}${String(x.a).slice(0, 300)}`);
+        const ans = (f.answers || []).filter(x => x.a && !/contact|completed by|contato|contacto/i.test(x.q || ""))
+          .map(x => `  - ${x.q ? x.q + ": " : ""}${scrub(String(x.a).slice(0, 300))}`);
         const notes = (f.notes || "").trim();
         if (!ans.length && !notes && !f.r) continue;
-        out.push(`[${I18N.en["area." + a] || a}]${f.r ? ` rating: ${f.r}` : ""}`, ...ans, ...(notes ? [`  Notes: ${notes.slice(0, 1200)}`] : []));
+        out.push(`[${I18N.en["area." + a] || a}]${f.r ? ` rating: ${f.r}` : ""}`, ...ans, ...(notes ? [`  Notes: ${scrub(notes.slice(0, 1200))}`] : []));
       }
     }
     const bodies = state.dir.filter(b => b.country === iso);
     if (bodies.length) {
       out.push("\nDirectory (bodies the team registered):");
       for (const b of bodies.slice(0, 40)) out.push(`- ${b.name}${b.territory ? ` (${b.territory})` : ""} · ${b.category}${b.type ? "/" + b.type : ""}` +
-        `${b.category === "masonic" ? (isRecognized(b) ? " · recognized" : " · not recognized") : ""}${b.website ? ` · ${b.website}` : ""}${b.leader ? ` · leader: ${typeof b.leader === "string" ? b.leader : JSON.stringify(b.leader)}` : ""}`);
+        `${b.category === "masonic" ? (isRecognized(b) ? " · recognized" : " · not recognized") : ""}${b.website ? ` · ${b.website}` : ""}${b.leader ? ` · leader: ${scrub(typeof b.leader === "string" ? b.leader : JSON.stringify(b.leader))}` : ""}`);
     }
     return out.join("\n");
   }
@@ -5834,23 +5876,27 @@ window.GETDocs = (function () {
   function chatHtml() {
     const iso = chatIso(), key = iso || "general", list = chatLoad()[key] || [];
     const where = iso ? countryName(iso, iso) : t("chat.general");
-    return `<button class="chat-fab" data-chat-toggle aria-expanded="${chatOpen}">💬 ${esc(t("chat.button"))}</button>
+    const ok = chatPrivacyOk();
+    return `<button class="chat-fab" data-chat-toggle aria-expanded="${chatOpen}">${GOAT}<span>${esc(t("chat.button"))}</span></button>
       ${chatOpen ? `<section class="chat-panel" role="dialog" aria-label="${esc(t("chat.title"))}">
-        <header><div><strong>${esc(t("chat.title"))}</strong><span class="small muted"> · ${esc(where)}</span></div>
+        <header><div class="chat-who">${GOAT}<div><strong>${esc(t("chat.title"))}</strong><span class="small muted"> · ${esc(where)}</span></div></div>
           <div>${list.length ? `<button class="link small" data-chat-clear>${esc(t("chat.clear"))}</button>` : ""}
           <button class="link" data-chat-toggle aria-label="${esc(t("chat.close"))}">✕</button></div></header>
-        <div class="chat-log" id="chat-log">
+        ${ok ? "" : `<div class="chat-privacy"><strong>🔒 ${esc(t("chat.privacyTitle"))}</strong>
+          <ul>${t("chat.privacy").map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+          <button class="btn" data-chat-ok>${esc(t("chat.privacyOk"))}</button></div>`}
+        <div class="chat-log" id="chat-log" ${ok ? "" : "hidden"}>
           ${list.length ? "" : `<p class="small muted">${esc(t(iso ? "chat.introCountry" : "chat.intro").replace("{name}", where))}</p>`}
           ${list.map((m, i) => `<div class="cq">${esc(m.q)}</div>
-            <div class="ca ${m.error ? "err" : ""}">${m.error ? esc(t("chat.err." + m.error) || t("chat.err.failed")) : chatFormat(m.a)}
+            <div class="crow">${GOAT}<div class="ca ${m.error ? "err" : ""}">${m.error ? esc(t("chat.err." + m.error) || t("chat.err.failed")) : chatFormat(m.a)}
               ${(m.sources || []).length ? `<div class="csrc"><span class="small muted">${esc(t("chat.sources"))}</span>${m.sources.map(x =>
                 `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>`).join("")}</div>` : ""}
-              ${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}</div>`).join("")}
-          ${chatBusy ? `<div class="ca muted">${esc(t("chat.thinking"))}<span class="dots"></span></div>` : ""}
+              ${m.a ? `<button class="link small" data-chat-copy="${i}">${esc(t("chat.copy"))}</button>` : ""}</div></div>`).join("")}
+          ${chatBusy ? `<div class="crow">${GOAT}<div class="ca muted">${esc(t("chat.thinking"))}<span class="dots"></span></div></div>` : ""}
         </div>
         <form class="chat-form" data-chat-form>
-          <textarea id="chat-q" rows="2" placeholder="${esc(t("chat.placeholder"))}" ${chatBusy ? "disabled" : ""}></textarea>
-          <button class="btn" ${chatBusy ? "disabled" : ""}>${esc(t("chat.send"))}</button>
+          <textarea id="chat-q" rows="2" placeholder="${esc(t("chat.placeholder"))}" ${chatBusy || !ok ? "disabled" : ""}></textarea>
+          <button class="btn" ${chatBusy || !ok ? "disabled" : ""}>${esc(t("chat.send"))}</button>
         </form>
         <p class="chat-warn small muted">${esc(t("chat.warn"))}</p>
       </section>` : ""}`;
@@ -5887,8 +5933,9 @@ window.GETDocs = (function () {
   }
 
   document.addEventListener("click", ev => {
-    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy]");
+    const el = ev.target.closest && ev.target.closest("[data-chat-toggle],[data-chat-clear],[data-chat-copy],[data-chat-ok]");
     if (!el) return;
+    if (el.hasAttribute("data-chat-ok")) { try { localStorage.setItem(CHAT_OK_KEY, "1"); } catch {} updateChat(); return; }
     if (el.hasAttribute("data-chat-toggle")) { chatOpen = !chatOpen; updateChat(); return; }
     const key = chatIso() || "general", all = chatLoad();
     if (el.hasAttribute("data-chat-clear")) { if (confirm(t("chat.clearConfirm"))) { delete all[key]; chatSave(all); updateChat(); } return; }

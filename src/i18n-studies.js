@@ -108,9 +108,11 @@ Object.assign(I18N.es, { "ans.yes": "Sí", "ans.no": "No", "ans.unknown": "No sa
 // ---------- assistant (chat) ----------
 Object.assign(I18N.en, {
   "chat.err.limit": "The free daily limit of questions is used up. Try again later or tomorrow.",
-  "chat.button": "Ask", "chat.title": "GET assistant", "chat.general": "general", "chat.close": "Close",
-  "chat.intro": "Ask anything about a country, Masonic bodies or youth organizations (e.g. \"What is AJEF in Colombia?\"). The assistant searches the web and shows its sources. Open a country first to include its data from the site.",
-  "chat.introCountry": "Ask about {name}. The assistant sees what the site already has on this country, searches the web and shows its sources.",
+  "chat.privacyTitle": "Before you ask", "chat.privacyOk": "Got it",
+  "chat.privacy": ["Bodinho uses the free version of Google's AI (Gemini). Your question and the data of the open country are sent to Google, which may use them to improve its products.", "E-mails, phone numbers and the Key Contacts of the studies are removed before sending.", "Do not write personal details of anyone (names of members, e-mails, phones, addresses) in your questions.", "Answers can be wrong: check the sources before putting anything in a study."],
+  "chat.button": "Ask Bodinho", "chat.title": "Bodinho · GET assistant", "chat.general": "general", "chat.close": "Close",
+  "chat.intro": "Ask anything about a country, Masonic bodies or youth organizations (e.g. \"What is AJEF in Colombia?\"). Bodinho searches the web and shows its sources. Open a country first to include its data from the site.",
+  "chat.introCountry": "Ask about {name}. Bodinho sees what the site already has on this country, searches the web and shows its sources.",
   "chat.placeholder": "Type your question…", "chat.send": "Send", "chat.thinking": "Searching and writing the answer, this can take up to a minute",
   "chat.sources": "Sources:", "chat.copy": "Copy", "chat.copied": "Copied.", "chat.clear": "Clear", "chat.clearConfirm": "Clear this conversation?",
   "chat.warn": "Answers come from AI and web search and can be wrong: check the sources before putting anything in a study.",
@@ -125,9 +127,11 @@ Object.assign(I18N.en, {
 });
 Object.assign(I18N.pt, {
   "chat.err.limit": "Acabou o limite grátis de perguntas por agora. Tente mais tarde ou amanhã.",
-  "chat.button": "Perguntar", "chat.title": "Assistente do GET", "chat.general": "geral", "chat.close": "Fechar",
-  "chat.intro": "Pergunte o que quiser sobre um país, potências maçônicas ou organizações juvenis (ex.: \"O que é a AJEF na Colômbia?\"). O assistente pesquisa na internet e mostra as fontes. Abra um país antes para incluir os dados dele no site.",
-  "chat.introCountry": "Pergunte sobre {name}. O assistente vê o que o site já tem deste país, pesquisa na internet e mostra as fontes.",
+  "chat.privacyTitle": "Antes de perguntar", "chat.privacyOk": "Entendi",
+  "chat.privacy": ["O Bodinho usa a versão grátis da IA do Google (Gemini). Sua pergunta e os dados do país aberto são enviados ao Google, que pode usá-los para melhorar os produtos dele.", "E-mails, telefones e os Contatos-chave dos estudos são retirados antes do envio.", "Não escreva dados pessoais de ninguém (nomes de membros, e-mails, telefones, endereços) nas perguntas.", "As respostas podem errar: confira as fontes antes de pôr algo num estudo."],
+  "chat.button": "Perguntar ao Bodinho", "chat.title": "Bodinho · assistente do GET", "chat.general": "geral", "chat.close": "Fechar",
+  "chat.intro": "Pergunte o que quiser sobre um país, potências maçônicas ou organizações juvenis (ex.: \"O que é a AJEF na Colômbia?\"). O Bodinho pesquisa na internet e mostra as fontes. Abra um país antes para incluir os dados dele no site.",
+  "chat.introCountry": "Pergunte sobre {name}. O Bodinho vê o que o site já tem deste país, pesquisa na internet e mostra as fontes.",
   "chat.placeholder": "Escreva sua pergunta…", "chat.send": "Enviar", "chat.thinking": "Pesquisando e escrevendo a resposta, pode levar até um minuto",
   "chat.sources": "Fontes:", "chat.copy": "Copiar", "chat.copied": "Copiado.", "chat.clear": "Limpar", "chat.clearConfirm": "Limpar esta conversa?",
   "chat.warn": "As respostas vêm de IA e de pesquisa na internet e podem errar: confira as fontes antes de pôr algo num estudo.",
@@ -142,9 +146,11 @@ Object.assign(I18N.pt, {
 });
 Object.assign(I18N.es, {
   "chat.err.limit": "Se agotó el límite gratuito de preguntas por ahora. Intente más tarde o mañana.",
-  "chat.button": "Preguntar", "chat.title": "Asistente del GET", "chat.general": "general", "chat.close": "Cerrar",
-  "chat.intro": "Pregunte lo que quiera sobre un país, potencias masónicas u organizaciones juveniles (ej.: \"¿Qué es AJEF en Colombia?\"). El asistente busca en internet y muestra sus fuentes. Abra primero un país para incluir sus datos del sitio.",
-  "chat.introCountry": "Pregunte sobre {name}. El asistente ve lo que el sitio ya tiene de este país, busca en internet y muestra sus fuentes.",
+  "chat.privacyTitle": "Antes de preguntar", "chat.privacyOk": "Entendido",
+  "chat.privacy": ["Bodinho usa la versión gratuita de la IA de Google (Gemini). Su pregunta y los datos del país abierto se envían a Google, que puede usarlos para mejorar sus productos.", "Los e-mails, teléfonos y los Contactos clave de los estudios se quitan antes del envío.", "No escriba datos personales de nadie (nombres de miembros, e-mails, teléfonos, direcciones) en sus preguntas.", "Las respuestas pueden equivocarse: revise las fuentes antes de poner algo en un estudio."],
+  "chat.button": "Preguntar a Bodinho", "chat.title": "Bodinho · asistente del GET", "chat.general": "general", "chat.close": "Cerrar",
+  "chat.intro": "Pregunte lo que quiera sobre un país, potencias masónicas u organizaciones juveniles (ej.: \"¿Qué es AJEF en Colombia?\"). Bodinho busca en internet y muestra sus fuentes. Abra primero un país para incluir sus datos del sitio.",
+  "chat.introCountry": "Pregunte sobre {name}. Bodinho ve lo que el sitio ya tiene de este país, busca en internet y muestra sus fuentes.",
   "chat.placeholder": "Escriba su pregunta…", "chat.send": "Enviar", "chat.thinking": "Buscando y escribiendo la respuesta, puede tardar hasta un minuto",
   "chat.sources": "Fuentes:", "chat.copy": "Copiar", "chat.copied": "Copiado.", "chat.clear": "Borrar", "chat.clearConfirm": "¿Borrar esta conversación?",
   "chat.warn": "Las respuestas vienen de IA y de búsquedas en internet y pueden equivocarse: revise las fuentes antes de poner algo en un estudio.",
