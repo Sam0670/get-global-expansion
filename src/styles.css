@@ -492,3 +492,7 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .dupwarn { margin-top: 10px; background: #fff6e0; border: 1px solid #f0d48a; border-radius: 8px; padding: 6px 10px; font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .dupbox { background: #fff6e0; border: 1px solid #f0d48a; border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
 .dupbox ul { margin: 6px 0 0; padding-left: 18px; } .dupbox li { margin: 3px 0; }
+.mapmodes { display: flex; gap: 4px; justify-content: center; margin: 10px auto 0; background: rgba(255,255,255,.08); border-radius: 999px; padding: 4px; width: max-content; max-width: 100%; position: relative; z-index: 2; }
+.mapmodes button { border: 0; background: transparent; color: #cfd6ea; padding: 6px 14px; border-radius: 999px; font: inherit; font-size: .9rem; cursor: pointer; }
+.mapmodes button.on { background: #fff; color: #3a2766; font-weight: 600; }
+.mapmodes button:hover:not(.on) { background: rgba(255,255,255,.12); }
