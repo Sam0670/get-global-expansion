@@ -444,3 +444,6 @@ Object.assign(I18N.pt, { listsAddAll: "Adicionar as {n} ao diretório", listsAdd
   listsAddAllConfirm: "Adicionar ao diretório {n} potências reconhecidas das listas? As que já estão lá (com qualquer nome) são puladas." });
 Object.assign(I18N.es, { listsAddAll: "Añadir las {n} al directorio", listsAddedN: "{n} potencias añadidas al directorio",
   listsAddAllConfirm: "¿Añadir al directorio {n} potencias reconocidas de las listas? Las que ya están (con cualquier nombre) se omiten." });
+Object.assign(I18N.en, { orgsAddAllConfirm: "Add {n} cards to the directory (one per organization and country found on the organizations' own sites)? Those already there are skipped." });
+Object.assign(I18N.pt, { orgsAddAllConfirm: "Adicionar {n} cartões ao diretório (um por organização e país encontrado nos sites das próprias organizações)? Os que já estão lá são pulados." });
+Object.assign(I18N.es, { orgsAddAllConfirm: "¿Añadir {n} tarjetas al directorio (una por organización y país encontrado en los sitios de las organizaciones)? Las que ya están se omiten." });

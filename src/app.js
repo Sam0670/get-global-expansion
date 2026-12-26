@@ -1070,7 +1070,9 @@
     const orgs = (state.sources || []).filter(isOrg);
     if (!orgs.length) return "";
     if (!iso) {
-      return `<div class="lists"><h2>${esc(t("orgsTitle"))}</h2><ul class="lrows">${orgs.map(s => {
+      const miss = canEdit() ? missingOrgs("").length : 0;
+      return `<div class="lists"><h2>${esc(t("orgsTitle"))}
+        ${miss ? `<button class="btn small" data-add-all-orgs="">+ ${esc(t("listsAddAll").replace("{n}", miss))}</button>` : ""}</h2><ul class="lrows">${orgs.map(s => {
         const fromRobot = [...new Set(entriesOf(s.id).map(e => e.country))];
         const fromDir = [...new Set(state.dir.filter(b => b.category === "paramasonic" && b.type === (ORG_TYPE[s.org] || "other")).map(b => b.country))];
         const cs = fromRobot.length ? fromRobot : fromDir;
@@ -1085,7 +1087,8 @@
     const mine = state.dir.filter(b => b.country === iso && b.category === "paramasonic");
     return `
     <div class="lists">
-      <h2>${esc(t("orgsTitle"))} · ${esc(countryName(iso))}</h2>
+      <h2>${esc(t("orgsTitle"))} · ${esc(countryName(iso))}
+        ${canEdit() && missingOrgs(iso).length > 1 ? `<button class="btn small" data-add-all-orgs="${iso}">+ ${esc(t("listsAddAll").replace("{n}", missingOrgs(iso).length))}</button>` : ""}</h2>
       <ul class="lrows">${here.map(s => {
         const es = entriesOf(s.id).filter(e => e.country === iso);
         const mapped = entriesOf(s.id).length > 0;
@@ -1110,15 +1113,40 @@
     const el = ev.target.closest("[data-add-org]");
     if (!el || !canEdit()) return;
     const s = state.sources.find(x => x.id === el.dataset.addOrg), iso = el.dataset.iso;
-    const name = el.dataset.name || `${s.name} · ${countryName(iso)}`;
+    addOrgBody(s, iso, el.dataset.name);
+    toast(t("listsAdded"));
+    const y = window.scrollY; render(); window.scrollTo(0, y);
+  });
+
+  function addOrgBody(s, iso, name) {
     const b = {
       id: `${iso.toLowerCase()}-${s.id.toLowerCase()}-${Math.random().toString(36).slice(2, 6)}`, example: false,
-      country: iso, category: "paramasonic", type: ORG_TYPE[s.org] || "other", name, aliases: [], territory: "",
-      website: s.found_url || s.site || "", watch_url: "", leader: {}, contact: {}, recognition: {}, verified: {}
+      country: iso, category: "paramasonic", type: ORG_TYPE[s.org] || "other", name: name || `${s.name} · ${countryName(iso)}`,
+      aliases: [], territory: "", website: s.found_url || s.site || "", watch_url: "", leader: {}, contact: {}, recognition: {}, verified: {}
     };
     state.dir.push(b);
     store.saveBody(b);
-    toast(t("listsAdded"));
+    return b;
+  }
+  // Countries where an organization's own site says it works, but the directory has no card for it yet.
+  function missingOrgs(iso) {
+    const out = [];
+    for (const s of (state.sources || []).filter(isOrg)) {
+      const type = ORG_TYPE[s.org] || "other";
+      const byCountry = new Map();
+      for (const e of entriesOf(s.id)) if (e.country && (!iso || e.country === iso) && sourceApplies(s, e.country) && !byCountry.has(e.country)) byCountry.set(e.country, e.name || "");
+      for (const [c, name] of byCountry)
+        if (!state.dir.some(b => b.country === c && b.category === "paramasonic" && b.type === type)) out.push([s, c, name]);
+    }
+    return out;
+  }
+  document.addEventListener("click", ev => {
+    const el = ev.target.closest("[data-add-all-orgs]");
+    if (!el || !canEdit()) return;
+    const todo = missingOrgs(el.dataset.addAllOrgs || "");
+    if (!todo.length || !confirm(t("orgsAddAllConfirm").replace("{n}", todo.length))) return;
+    for (const [s, c, name] of todo) addOrgBody(s, c, name);
+    toast(t("listsAddedN").replace("{n}", todo.length));
     const y = window.scrollY; render(); window.scrollTo(0, y);
   });
 
