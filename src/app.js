@@ -923,6 +923,7 @@
           <optgroup label="${esc(t("allCountries"))}">${countries.filter(c => !withData.has(c)).map(c => `<option value="${c}" ${c === r.country ? "selected" : ""}>${esc(countryName(c))}</option>`).join("")}</optgroup>
         </select>
       </div>
+      ${dupBlock(inTab, r.country)}
       ${r.tab === "masonic" ? listsBlock(r.country) : orgsBlock(r.country)}
       ${groups.length ? groups.map(c => {
         const j = state.jur.find(x => x.iso === c && !x.sub);
@@ -930,6 +931,17 @@
           <div class="bgrid">${shown.filter(b => b.country === c).map(bodyCard).join("")}</div>`;
       }).join("") : (r.country ? "" : `<p class="muted">${esc(t("noBodies"))}</p>`)}
     </section>`;
+  }
+
+  // Every pair of cards that look like the same body, across the whole tab (or one country).
+  function dupBlock(bodies, iso) {
+    const list = bodies.filter(b => !iso || b.country === iso), pairs = [];
+    list.forEach((a, i) => list.slice(i + 1).forEach(b => { if (sameAs(a, b)) pairs.push([a, b]); }));
+    if (!pairs.length) return "";
+    const lbl = b => `<a href="#/directory?tab=${b.category}&c=${b.country}">${esc(b.name)}</a>${b.territory ? ` <span class="muted">(${esc(b.territory)})</span>` : ""}`;
+    return `<div class="dupbox"><strong>⚠ ${esc(t("dupTitle").replace("{n}", pairs.length))}</strong>
+      <p class="small muted">${esc(t("dupHelp"))}</p>
+      <ul>${pairs.map(([a, b]) => `<li>${esc(countryName(a.country))}: ${lbl(a)} = ${lbl(b)}</li>`).join("")}</ul></div>`;
   }
 
   // "On the recognition lists": what the robot found for a country, and a button to add it to the directory.

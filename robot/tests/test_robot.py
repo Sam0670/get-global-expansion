@@ -468,3 +468,11 @@ def test_country_from_neighbours_and_adjectives():
     assert got["Grand Lodge Benjamin Herrera"] == "CO"
     assert got["Grand Lodge of Los Andes"] == ""          # between Colombia and Ecuador: not guessed
     assert got["Grande Loge Nationale Française"] == "FR"
+
+
+def test_duplicates_in_directory():
+    from recognition import duplicates
+    mk = lambda n, t="", c="CO": {"name": n, "territory": t, "country": c, "category": "masonic"}
+    a, b, c = mk("Gran Logia Nacional de Colombia", "Barranquilla"), mk("Grand Lodge of Colombia at Barranquilla"), mk("Gran Logia de Colombia", "Bogotá")
+    d, e = mk("Grand Lodge of Greece", c="GR"), mk("Grand Lodge of Greece", c="GR")
+    assert duplicates([a, b, c, d, e]) == [(a, b), (d, e)]

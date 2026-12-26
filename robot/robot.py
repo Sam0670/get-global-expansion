@@ -575,6 +575,9 @@ class Robot:
             self.check_site(body)
         self.map_sources()
         self.check_recognition()
+        for a, b in rec.duplicates([x for x in self.directory["bodies"] if not x.get("example")]):
+            log.warning("possible duplicate in the directory (%s): %r [%s] = %r [%s]", a.get("country"),
+                        a.get("name"), a.get("territory") or "national", b.get("name"), b.get("territory") or "national")
         if self.candidates:
             self.import_candidates(self.candidates)
         if self.search:
