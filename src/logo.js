@@ -14,8 +14,8 @@ window.GETLogo = function (size, opts) {
     <ellipse cx="32" cy="32" rx="10" ry="25"/><ellipse cx="32" cy="32" rx="19" ry="25"/>
     <line x1="7" y1="32" x2="57" y2="32"/><path d="M9 21 Q32 26 55 21"/><path d="M9 43 Q32 38 55 43"/>
   </g>
-  <ellipse cx="32" cy="32" rx="30.5" ry="10.5" transform="rotate(-24 32 32)" fill="none" stroke="url(#${id}o)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="150 18" stroke-dashoffset="-6"/>
-  <path d="M57.5 12.2 l1.5 3.9 3.9 1.5 -3.9 1.5 -1.5 3.9 -1.5 -3.9 -3.9 -1.5 3.9 -1.5z" fill="#f7c95a"/>
+  <ellipse cx="32" cy="32" rx="29" ry="10.5" transform="rotate(-24 32 32)" fill="none" stroke="url(#${id}o)" stroke-width="2.4" stroke-linecap="round" pathLength="100" stroke-dasharray="88 12" stroke-dashoffset="-6"/>
+  <path d="M57.45 15.31 L59.41 18.15 L62.82 17.70 L60.73 20.44 L62.21 23.55 L58.96 22.41 L56.46 24.77 L56.54 21.33 L53.52 19.68 L56.82 18.70Z" fill="#f7c95a" stroke-linejoin="round"/>
   ${label}
 </svg>`;
 };
