@@ -20,7 +20,7 @@
   let state = { active: [], jur: [], dir: [], queue: [], sources: [], entries: [], prestudies: [], members: [] };
   let lang = (storage && storage.getItem(LANG_KEY)) || guessLang();
   let globe = null;
-  let screen = "loading";               // loading | login | noaccess | import | app
+  let screen = "loading";               // loading | login | noaccess | setpw | import | app
   let session = { user: null, role: null };
   let loginMsg = "";
 
@@ -2103,7 +2103,6 @@
         <div class="gate-card">
           <span class="brand-mark big" aria-hidden="true">${GETLogo(84)}</span>
           <h1>${esc(t("loginTitle"))}</h1>
-          <p class="muted">${esc(t("loginIntro"))}</p>
           <form id="login-form">
             <label for="login-email">E-mail</label>
             <input id="login-email" name="email" type="email" required autocomplete="username" placeholder="name@example.org">
@@ -2121,6 +2120,7 @@
         <p>${esc(t("noAccessText"))}</p>
         <p class="muted small">${esc(session.user ? session.user.email : "")}</p>
       </div></section>`;
+    if (screen === "setpw") return passwordView(true);
     if (screen === "import") return `
       <section class="gate"><div class="gate-card">
         <h1>${esc(t("importTitle"))}</h1>
@@ -2164,6 +2164,7 @@
     const error = await store.setPassword(a);
     ev.target.querySelector("button").disabled = false;
     if (error) { msg.textContent = `${t("pw.failed")} (${error.message})`; return; }
+    if (screen === "setpw") { location.reload(); return; }
     ev.target.reset();
     msg.textContent = t("pw.saved");
   });
@@ -2308,10 +2309,9 @@
   // ---------- "My countries" ----------
   const myJurs = () => cloud ? state.jur.filter(j => j.assignee && j.assignee === myEmail()) : state.jur;
   function myLateCount() { return screen === "app" ? myJurs().filter(j => dueState(j) === "late").length : 0; }
-  function passwordView() {
+  function passwordView(first) {
     return `<section class="gate"><div class="gate-card">
-      <h1>${esc(t("pw.title"))}</h1>
-      <p class="muted">${esc(t("pw.intro"))}</p>
+      <h1>${esc(t(first ? "pw.firstTitle" : "pw.title"))}</h1>
       <form id="pw-form">
         <input type="email" autocomplete="username" value="${esc(session.user ? session.user.email : "")}" hidden>
         <label for="pw1">${esc(t("pw.new"))}</label>
@@ -2321,7 +2321,7 @@
         <button class="btn" type="submit">${esc(t("pw.save"))}</button>
         <p class="login-msg" hidden></p>
       </form>
-      <p><a href="#/">← ${esc(t("nav.globe"))}</a></p>
+      ${first ? "" : `<p><a href="#/">← ${esc(t("nav.globe"))}</a></p>`}
     </div></section>`;
   }
 
@@ -2596,6 +2596,7 @@
     }
     if (cloud && !session.user) { screen = "login"; render(); return; }
     if (cloud && !session.role) { screen = "noaccess"; render(); return; }
+    if (cloud && !session.user.hasPassword) { screen = "setpw"; render(); return; }
     try { state = await store.load(); } catch { return; }
     screen = cloud && !state.jur.length && !state.dir.length && canEdit() ? "import" : "app";
     render();

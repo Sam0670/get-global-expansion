@@ -103,29 +103,29 @@ Object.assign(I18N.es, {
 
 // ---------- password sign-in ----------
 Object.assign(I18N.en, {
-  "pw.label": "Password", "pw.signIn": "Sign in", "pw.useLink": "First time or forgot your password? Send me a sign-in link",
+  "pw.label": "Password", "pw.signIn": "Sign in", "pw.useLink": "First access or forgot your password? Get a link by e-mail",
   "pw.wrong": "Wrong e-mail or password. If you never created a password, use the link option.",
-  "pw.menu": "Password", "pw.title": "Create or change your password",
+  "pw.menu": "Password", "pw.title": "Change your password", "pw.firstTitle": "Create your password",
   "pw.intro": "With a password you sign in right away, without waiting for an e-mail. The link option keeps working too.",
-  "pw.new": "New password (at least 6 characters)", "pw.again": "Type it again", "pw.save": "Save password",
+  "pw.new": "New password", "pw.again": "Type it again", "pw.save": "Save password",
   "pw.short": "Use at least 6 characters.", "pw.mismatch": "The two passwords are different.",
   "pw.failed": "Could not save the password.", "pw.saved": "Password saved! Next time, sign in with your e-mail and this password."
 });
 Object.assign(I18N.pt, {
-  "pw.label": "Senha", "pw.signIn": "Entrar", "pw.useLink": "Primeira vez ou esqueceu a senha? Me mande um link de entrada",
+  "pw.label": "Senha", "pw.signIn": "Entrar", "pw.useLink": "Primeiro acesso ou esqueceu a senha? Receber link por e-mail",
   "pw.wrong": "E-mail ou senha errados. Se você nunca criou uma senha, use a opção do link.",
-  "pw.menu": "Senha", "pw.title": "Criar ou trocar sua senha",
+  "pw.menu": "Senha", "pw.title": "Trocar sua senha", "pw.firstTitle": "Crie sua senha",
   "pw.intro": "Com uma senha você entra na hora, sem esperar e-mail. A opção do link continua funcionando.",
-  "pw.new": "Nova senha (pelo menos 6 caracteres)", "pw.again": "Digite de novo", "pw.save": "Salvar senha",
+  "pw.new": "Nova senha", "pw.again": "Digite de novo", "pw.save": "Salvar senha",
   "pw.short": "Use pelo menos 6 caracteres.", "pw.mismatch": "As duas senhas estão diferentes.",
   "pw.failed": "Não consegui salvar a senha.", "pw.saved": "Senha salva! Na próxima vez, entre com seu e-mail e esta senha."
 });
 Object.assign(I18N.es, {
-  "pw.label": "Contraseña", "pw.signIn": "Entrar", "pw.useLink": "¿Primera vez u olvidaste la contraseña? Envíame un enlace para entrar",
+  "pw.label": "Contraseña", "pw.signIn": "Entrar", "pw.useLink": "¿Primer acceso u olvidaste la contraseña? Recibir enlace por correo",
   "pw.wrong": "Correo o contraseña incorrectos. Si nunca creaste una contraseña, usa la opción del enlace.",
-  "pw.menu": "Contraseña", "pw.title": "Crear o cambiar tu contraseña",
+  "pw.menu": "Contraseña", "pw.title": "Cambiar tu contraseña", "pw.firstTitle": "Crea tu contraseña",
   "pw.intro": "Con una contraseña entras al instante, sin esperar un correo. La opción del enlace sigue funcionando.",
-  "pw.new": "Nueva contraseña (al menos 6 caracteres)", "pw.again": "Escríbela de nuevo", "pw.save": "Guardar contraseña",
+  "pw.new": "Nueva contraseña", "pw.again": "Escríbela de nuevo", "pw.save": "Guardar contraseña",
   "pw.short": "Usa al menos 6 caracteres.", "pw.mismatch": "Las dos contraseñas son diferentes.",
   "pw.failed": "No se pudo guardar la contraseña.", "pw.saved": "¡Contraseña guardada! La próxima vez, entra con tu correo y esta contraseña."
 });

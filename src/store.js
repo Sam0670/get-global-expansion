@@ -100,7 +100,7 @@ window.createStore = function () {
       if (!user) return { user: null, role: null };
       me = (user.email || "").toLowerCase();
       const { data: role } = await sb.rpc("my_role");
-      return { user: { email: me }, role: role || null };
+      return { user: { email: me, hasPassword: !!(user.user_metadata && user.user_metadata.has_password) }, role: role || null };
     },
 
     async signIn(email) {
@@ -110,10 +110,11 @@ window.createStore = function () {
     },
     async signInPassword(email, password) {
       const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (!error) await sb.auth.updateUser({ data: { has_password: true } });
       return error;
     },
     async setPassword(password) {
-      const { error } = await sb.auth.updateUser({ password });
+      const { error } = await sb.auth.updateUser({ password, data: { has_password: true } });
       return error;
     },
     async signOut() { await sb.auth.signOut(); },
