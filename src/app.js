@@ -2158,7 +2158,7 @@
     const [a, b] = [ev.target.elements["pw1"].value, ev.target.elements["pw2"].value];
     const msg = ev.target.querySelector(".login-msg");
     msg.hidden = false;
-    if (a.length < 8) { msg.textContent = t("pw.short"); return; }
+    if (a.length < 6) { msg.textContent = t("pw.short"); return; }
     if (a !== b) { msg.textContent = t("pw.mismatch"); return; }
     ev.target.querySelector("button").disabled = true;
     const error = await store.setPassword(a);
@@ -2315,9 +2315,9 @@
       <form id="pw-form">
         <input type="email" autocomplete="username" value="${esc(session.user ? session.user.email : "")}" hidden>
         <label for="pw1">${esc(t("pw.new"))}</label>
-        <input id="pw1" name="pw1" type="password" autocomplete="new-password" minlength="8" required>
+        <input id="pw1" name="pw1" type="password" autocomplete="new-password" minlength="6" required>
         <label for="pw2">${esc(t("pw.again"))}</label>
-        <input id="pw2" name="pw2" type="password" autocomplete="new-password" minlength="8" required>
+        <input id="pw2" name="pw2" type="password" autocomplete="new-password" minlength="6" required>
         <button class="btn" type="submit">${esc(t("pw.save"))}</button>
         <p class="login-msg" hidden></p>
       </form>
