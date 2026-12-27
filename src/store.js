@@ -100,7 +100,14 @@ window.createStore = function () {
       if (!user) return { user: null, role: null };
       me = (user.email || "").toLowerCase();
       const { data: role } = await sb.rpc("my_role");
-      return { user: { email: me, hasPassword: !!(user.user_metadata && user.user_metadata.has_password) }, role: role || null };
+      // Signed in through the e-mail link (first access or forgotten password): ask for a new password.
+      let viaLink = false;
+      try {
+        const claims = JSON.parse(atob(data.session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+        viaLink = (claims.amr || []).some(m => m.method === "otp" || m.method === "magiclink");
+      } catch {}
+      const hasPassword = !viaLink && !!(user.user_metadata && user.user_metadata.has_password);
+      return { user: { email: me, hasPassword }, role: role || null };
     },
 
     async signIn(email) {

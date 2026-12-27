@@ -215,9 +215,7 @@
         ${isAdmin() ? `<a href="#/team" class="${route.name === "team" ? "on" : ""}">${esc(t("nav.team"))}</a>` : ""}
       </nav>`}
       ${session.user ? `<div class="me" title="${esc(session.user.email)}">
-          <span class="me-email">${esc(session.user.email)}</span>
           ${session.role ? `<span class="me-role">${esc(t("role." + session.role))}</span>` : ""}
-          <a href="#/password" class="link">${esc(t("pw.menu"))}</a>
           <button id="signout" class="link">${esc(t("signOut"))}</button></div>` : ""}
       <div class="langs" role="group" aria-label="Language">
         ${["en", "pt", "es"].map(l => `<button data-lang="${l}" class="${l === lang ? "on" : ""}">${l.toUpperCase()}</button>`).join("")}
@@ -2164,7 +2162,12 @@
     const error = await store.setPassword(a);
     ev.target.querySelector("button").disabled = false;
     if (error) { msg.textContent = `${t("pw.failed")} (${error.message})`; return; }
-    if (screen === "setpw") { location.reload(); return; }
+    if (screen === "setpw") {
+      session.user.hasPassword = true;
+      try { state = await store.load(); } catch { return; }
+      screen = !state.jur.length && !state.dir.length && canEdit() ? "import" : "app";
+      render(); return;
+    }
     ev.target.reset();
     msg.textContent = t("pw.saved");
   });

@@ -3102,7 +3102,14 @@ window.createStore = function () {
       if (!user) return { user: null, role: null };
       me = (user.email || "").toLowerCase();
       const { data: role } = await sb.rpc("my_role");
-      return { user: { email: me, hasPassword: !!(user.user_metadata && user.user_metadata.has_password) }, role: role || null };
+      // Signed in through the e-mail link (first access or forgotten password): ask for a new password.
+      let viaLink = false;
+      try {
+        const claims = JSON.parse(atob(data.session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+        viaLink = (claims.amr || []).some(m => m.method === "otp" || m.method === "magiclink");
+      } catch {}
+      const hasPassword = !viaLink && !!(user.user_metadata && user.user_metadata.has_password);
+      return { user: { email: me, hasPassword }, role: role || null };
     },
 
     async signIn(email) {
@@ -4003,9 +4010,7 @@ window.GETDocs = (function () {
         ${isAdmin() ? `<a href="#/team" class="${route.name === "team" ? "on" : ""}">${esc(t("nav.team"))}</a>` : ""}
       </nav>`}
       ${session.user ? `<div class="me" title="${esc(session.user.email)}">
-          <span class="me-email">${esc(session.user.email)}</span>
           ${session.role ? `<span class="me-role">${esc(t("role." + session.role))}</span>` : ""}
-          <a href="#/password" class="link">${esc(t("pw.menu"))}</a>
           <button id="signout" class="link">${esc(t("signOut"))}</button></div>` : ""}
       <div class="langs" role="group" aria-label="Language">
         ${["en", "pt", "es"].map(l => `<button data-lang="${l}" class="${l === lang ? "on" : ""}">${l.toUpperCase()}</button>`).join("")}
@@ -5952,7 +5957,12 @@ window.GETDocs = (function () {
     const error = await store.setPassword(a);
     ev.target.querySelector("button").disabled = false;
     if (error) { msg.textContent = `${t("pw.failed")} (${error.message})`; return; }
-    if (screen === "setpw") { location.reload(); return; }
+    if (screen === "setpw") {
+      session.user.hasPassword = true;
+      try { state = await store.load(); } catch { return; }
+      screen = !state.jur.length && !state.dir.length && canEdit() ? "import" : "app";
+      render(); return;
+    }
     ev.target.reset();
     msg.textContent = t("pw.saved");
   });
