@@ -217,6 +217,7 @@
       ${session.user ? `<div class="me" title="${esc(session.user.email)}">
           <span class="me-email">${esc(session.user.email)}</span>
           ${session.role ? `<span class="me-role">${esc(t("role." + session.role))}</span>` : ""}
+          <a href="#/password" class="link">${esc(t("pw.menu"))}</a>
           <button id="signout" class="link">${esc(t("signOut"))}</button></div>` : ""}
       <div class="langs" role="group" aria-label="Language">
         ${["en", "pt", "es"].map(l => `<button data-lang="${l}" class="${l === lang ? "on" : ""}">${l.toUpperCase()}</button>`).join("")}
@@ -242,6 +243,7 @@
     if (h.startsWith("import")) return { name: "import", jid: new URLSearchParams(h.split("?")[1] || "").get("j") || "" };
     if (h === "team") return { name: "team" };
     if (h === "me") return { name: "me" };
+    if (h === "password") return { name: "password" };
     return { name: "home" };
   }
 
@@ -260,6 +262,7 @@
     else if (r.name === "directory") main.innerHTML = directoryView(r);
     else if (r.name === "review") main.innerHTML = reviewView();
     else if (r.name === "me") main.innerHTML = myView();
+    else if (r.name === "password") main.innerHTML = passwordView();
     else if (r.name === "team" && isAdmin()) { main.innerHTML = `<section class="team"><p class="muted">${esc(t("loading"))}</p></section>`; renderTeam(); }
     else { main.innerHTML = homeView(); fitHome(); mountGlobe(); }
     main.focus({ preventScroll: true });
@@ -2103,8 +2106,11 @@
           <p class="muted">${esc(t("loginIntro"))}</p>
           <form id="login-form">
             <label for="login-email">E-mail</label>
-            <input id="login-email" name="email" type="email" required autocomplete="email" placeholder="name@example.org">
-            <button class="btn" type="submit">${esc(t("sendLink"))}</button>
+            <input id="login-email" name="email" type="email" required autocomplete="username" placeholder="name@example.org">
+            <label for="login-password">${esc(t("pw.label"))}</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password">
+            <button class="btn" type="submit">${esc(t("pw.signIn"))}</button>
+            <button class="link" type="button" id="login-link">${esc(t("pw.useLink"))}</button>
           </form>
           ${loginMsg ? `<p class="login-msg">${esc(loginMsg)}</p>` : ""}
         </div>
@@ -2128,11 +2134,38 @@
     if (ev.target.id !== "login-form") return;
     ev.preventDefault();
     const email = ev.target.elements["email"].value;
-    const button = ev.target.querySelector("button");
-    button.disabled = true;
-    const error = await store.signIn(email);
+    const password = ev.target.elements["password"].value;
+    if (!password) { sendLoginLink(ev.target); return; }
+    ev.target.querySelectorAll("button").forEach(b => b.disabled = true);
+    const error = await store.signInPassword(email, password);
+    if (error) { loginMsg = /invalid/i.test(error.message) ? t("pw.wrong") : `${t("loginError")} (${error.message})`; render(); }
+    else location.reload();
+  });
+  async function sendLoginLink(form) {
+    const email = form.elements["email"];
+    if (!email.value || !email.checkValidity()) { email.reportValidity(); return; }
+    form.querySelectorAll("button").forEach(b => b.disabled = true);
+    const error = await store.signIn(email.value);
     loginMsg = error ? `${t("loginError")} (${error.message})` : t("linkSent");
     render();
+  }
+  document.addEventListener("click", ev => {
+    if (ev.target.id === "login-link") sendLoginLink(ev.target.closest("form"));
+  });
+  document.addEventListener("submit", async ev => {
+    if (ev.target.id !== "pw-form") return;
+    ev.preventDefault();
+    const [a, b] = [ev.target.elements["pw1"].value, ev.target.elements["pw2"].value];
+    const msg = ev.target.querySelector(".login-msg");
+    msg.hidden = false;
+    if (a.length < 8) { msg.textContent = t("pw.short"); return; }
+    if (a !== b) { msg.textContent = t("pw.mismatch"); return; }
+    ev.target.querySelector("button").disabled = true;
+    const error = await store.setPassword(a);
+    ev.target.querySelector("button").disabled = false;
+    if (error) { msg.textContent = `${t("pw.failed")} (${error.message})`; return; }
+    ev.target.reset();
+    msg.textContent = t("pw.saved");
   });
 
   async function importSeed(button) {
@@ -2275,6 +2308,23 @@
   // ---------- "My countries" ----------
   const myJurs = () => cloud ? state.jur.filter(j => j.assignee && j.assignee === myEmail()) : state.jur;
   function myLateCount() { return screen === "app" ? myJurs().filter(j => dueState(j) === "late").length : 0; }
+  function passwordView() {
+    return `<section class="gate"><div class="gate-card">
+      <h1>${esc(t("pw.title"))}</h1>
+      <p class="muted">${esc(t("pw.intro"))}</p>
+      <form id="pw-form">
+        <input type="email" autocomplete="username" value="${esc(session.user ? session.user.email : "")}" hidden>
+        <label for="pw1">${esc(t("pw.new"))}</label>
+        <input id="pw1" name="pw1" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="pw2">${esc(t("pw.again"))}</label>
+        <input id="pw2" name="pw2" type="password" autocomplete="new-password" minlength="8" required>
+        <button class="btn" type="submit">${esc(t("pw.save"))}</button>
+        <p class="login-msg" hidden></p>
+      </form>
+      <p><a href="#/">← ${esc(t("nav.globe"))}</a></p>
+    </div></section>`;
+  }
+
   function myView() {
     const rank = j => dueState(j) === "late" ? 0 : dueState(j) === "soon" ? 1 : isStale(j) ? 2 : draftsOf(j) ? 3 : 4;
     const list = [...myJurs()].sort((a, b) => rank(a) - rank(b) || (nextOf(a).due || "9").localeCompare(nextOf(b).due || "9"));

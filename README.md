@@ -6,7 +6,7 @@ kept up to date by a weekly robot.
 
 ## Open it
 
-**Live site:** https://sam0670.github.io/get-global-expansion/
+**Live site:** https://jdi-get.github.io/
 
 `dist/get-prototype.html` is the whole site in one file: it also works when opened straight from disk.
 
@@ -104,7 +104,7 @@ link sent to their e-mail (no passwords), and only e-mails on the Team list can 
    insert into members (email, role, name) values ('you@example.org', 'admin', 'Your name');
    ```
 4. **Tell Supabase where the site lives.** *Authentication* → *URL Configuration*: set *Site URL* to
-   `https://sam0670.github.io/get-global-expansion/` and add the same address under *Redirect URLs*.
+   `https://jdi-get.github.io/` and add the same address under *Redirect URLs*.
 5. **Connect the site.** *Project Settings* → *API Keys* (or *API*): copy the **Project URL** and the
    **publishable / anon** key into `src/config.js`, then run `python build.py`. Both are meant to be
    public: the database rules decide what each signed-in person can do.

@@ -11,7 +11,7 @@ Object.assign(I18N.en, {
   readOnlyBanner: "You have read-only access. Ask an admin if you need to edit.",
   loading: "Loading…",
   loginTitle: "Sign in",
-  loginIntro: "Type your e-mail. We will send you a link to sign in, no password needed. Only team members can see the data.",
+  loginIntro: "Sign in with your e-mail and password. First time, or forgot your password? Use the link option below. Only team members can see the data.",
   sendLink: "Send me the link",
   linkSent: "Done! Open the e-mail we just sent and click the link. You can close this tab.",
   loginError: "Could not send the link. Check the address and try again.",
@@ -21,7 +21,7 @@ Object.assign(I18N.en, {
   importText: "Copy the starting data (the countries from the spreadsheet and the example directory) into the database? You can edit everything afterwards.",
   importButton: "Copy the starting data",
   teamTitle: "Team",
-  teamIntro: "Only the e-mails listed here can see the site. Each person signs in with a link sent to their e-mail.",
+  teamIntro: "Only the e-mails listed here can see the site. The first time, each person signs in with a link sent to their e-mail, and can then create a password.",
   memberName: "Name",
   memberRole: "Access",
   addMember: "Add",
@@ -45,7 +45,7 @@ Object.assign(I18N.pt, {
   readOnlyBanner: "Você tem acesso só de leitura. Peça a um admin se precisar editar.",
   loading: "Carregando…",
   loginTitle: "Entrar",
-  loginIntro: "Digite seu e-mail. Vamos mandar um link para você entrar, sem senha. Só membros da equipe veem os dados.",
+  loginIntro: "Entre com seu e-mail e senha. Primeira vez ou esqueceu a senha? Use a opção do link, logo abaixo. Só membros da equipe veem os dados.",
   sendLink: "Me mande o link",
   linkSent: "Pronto! Abra o e-mail que acabamos de enviar e clique no link. Pode fechar esta aba.",
   loginError: "Não foi possível enviar o link. Confira o endereço e tente de novo.",
@@ -55,7 +55,7 @@ Object.assign(I18N.pt, {
   importText: "Copiar os dados iniciais (os países da planilha e o diretório de exemplo) para o banco? Depois dá para editar tudo.",
   importButton: "Copiar os dados iniciais",
   teamTitle: "Equipe",
-  teamIntro: "Só os e-mails listados aqui conseguem ver o site. Cada pessoa entra com um link enviado para o próprio e-mail.",
+  teamIntro: "Só os e-mails listados aqui conseguem ver o site. Na primeira vez, cada pessoa entra com um link enviado para o próprio e-mail e depois pode criar uma senha.",
   memberName: "Nome",
   memberRole: "Acesso",
   addMember: "Adicionar",
@@ -79,7 +79,7 @@ Object.assign(I18N.es, {
   readOnlyBanner: "Tienes acceso de solo lectura. Pide a un admin si necesitas editar.",
   loading: "Cargando…",
   loginTitle: "Entrar",
-  loginIntro: "Escribe tu correo. Te enviaremos un enlace para entrar, sin contraseña. Solo los miembros del equipo ven los datos.",
+  loginIntro: "Entra con tu correo y contraseña. ¿Primera vez u olvidaste la contraseña? Usa la opción del enlace, abajo. Solo los miembros del equipo ven los datos.",
   sendLink: "Envíame el enlace",
   linkSent: "¡Listo! Abre el correo que acabamos de enviar y haz clic en el enlace. Puedes cerrar esta pestaña.",
   loginError: "No se pudo enviar el enlace. Revisa la dirección e inténtalo de nuevo.",
@@ -89,7 +89,7 @@ Object.assign(I18N.es, {
   importText: "¿Copiar los datos iniciales (los países de la hoja de cálculo y el directorio de ejemplo) a la base de datos? Después se puede editar todo.",
   importButton: "Copiar los datos iniciales",
   teamTitle: "Equipo",
-  teamIntro: "Solo los correos de esta lista pueden ver el sitio. Cada persona entra con un enlace enviado a su correo.",
+  teamIntro: "Solo los correos de esta lista pueden ver el sitio. La primera vez, cada persona entra con un enlace enviado a su correo y luego puede crear una contraseña.",
   memberName: "Nombre",
   memberRole: "Acceso",
   addMember: "Agregar",
@@ -99,4 +99,33 @@ Object.assign(I18N.es, {
   removeConfirm: "¿Quitar a {email} del equipo?",
   errLoad: "No se pudieron cargar los datos. Recarga la página.",
   errSave: "No se pudo guardar tu cambio. Recarga la página e inténtalo de nuevo."
+});
+
+// ---------- password sign-in ----------
+Object.assign(I18N.en, {
+  "pw.label": "Password", "pw.signIn": "Sign in", "pw.useLink": "First time or forgot your password? Send me a sign-in link",
+  "pw.wrong": "Wrong e-mail or password. If you never created a password, use the link option.",
+  "pw.menu": "Password", "pw.title": "Create or change your password",
+  "pw.intro": "With a password you sign in right away, without waiting for an e-mail. The link option keeps working too.",
+  "pw.new": "New password (at least 8 characters)", "pw.again": "Type it again", "pw.save": "Save password",
+  "pw.short": "Use at least 8 characters.", "pw.mismatch": "The two passwords are different.",
+  "pw.failed": "Could not save the password.", "pw.saved": "Password saved! Next time, sign in with your e-mail and this password."
+});
+Object.assign(I18N.pt, {
+  "pw.label": "Senha", "pw.signIn": "Entrar", "pw.useLink": "Primeira vez ou esqueceu a senha? Me mande um link de entrada",
+  "pw.wrong": "E-mail ou senha errados. Se você nunca criou uma senha, use a opção do link.",
+  "pw.menu": "Senha", "pw.title": "Criar ou trocar sua senha",
+  "pw.intro": "Com uma senha você entra na hora, sem esperar e-mail. A opção do link continua funcionando.",
+  "pw.new": "Nova senha (pelo menos 8 caracteres)", "pw.again": "Digite de novo", "pw.save": "Salvar senha",
+  "pw.short": "Use pelo menos 8 caracteres.", "pw.mismatch": "As duas senhas estão diferentes.",
+  "pw.failed": "Não consegui salvar a senha.", "pw.saved": "Senha salva! Na próxima vez, entre com seu e-mail e esta senha."
+});
+Object.assign(I18N.es, {
+  "pw.label": "Contraseña", "pw.signIn": "Entrar", "pw.useLink": "¿Primera vez u olvidaste la contraseña? Envíame un enlace para entrar",
+  "pw.wrong": "Correo o contraseña incorrectos. Si nunca creaste una contraseña, usa la opción del enlace.",
+  "pw.menu": "Contraseña", "pw.title": "Crear o cambiar tu contraseña",
+  "pw.intro": "Con una contraseña entras al instante, sin esperar un correo. La opción del enlace sigue funcionando.",
+  "pw.new": "Nueva contraseña (al menos 8 caracteres)", "pw.again": "Escríbela de nuevo", "pw.save": "Guardar contraseña",
+  "pw.short": "Usa al menos 8 caracteres.", "pw.mismatch": "Las dos contraseñas son diferentes.",
+  "pw.failed": "No se pudo guardar la contraseña.", "pw.saved": "¡Contraseña guardada! La próxima vez, entra con tu correo y esta contraseña."
 });

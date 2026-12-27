@@ -327,7 +327,7 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .gate-card h1 { font-size: 1.5rem; margin: 12px 0 8px; }
 .brand-mark.big { width: 84px; height: 84px; margin: 0 auto; }
 #login-form { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
-#login-form label { font-size: .8rem; font-weight: 600; color: var(--muted); }
+#login-form label, #pw-form label { font-size: .8rem; font-weight: 600; color: var(--muted); }
 .login-msg { background: var(--purple-soft); border-radius: 10px; padding: 10px 12px; font-size: .9rem; }
 
 /* team */
@@ -604,3 +604,8 @@ details.draft p { margin: 6px 0; line-height: 1.45; }
 .plist li { margin: 2px 0; }
 .late-text { color: #a2332a; font-weight: 600; }
 .ptoolbar label input { font: inherit; margin-left: 6px; }
+.gate-card form { display: flex; flex-direction: column; gap: 8px; }
+.gate-card form .link { align-self: flex-start; text-align: left; margin-top: 4px; }
+.me .link { color: inherit; }
+.gate-card form input { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+#pw-form { margin-top: 16px; }

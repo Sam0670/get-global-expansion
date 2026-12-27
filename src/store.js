@@ -34,7 +34,8 @@ window.createStore = function () {
       // Demo mode keeps no files: only the extracted text is used.
       uploadDoc: async () => null, listDocs: async () => [], docUrl: async () => null,
       pending: () => false,
-      ask: async () => ({ error: "not_configured" })
+      ask: async () => ({ error: "not_configured" }),
+      setPassword: async () => null
     };
   }
 
@@ -105,6 +106,14 @@ window.createStore = function () {
     async signIn(email) {
       const redirect = location.origin + location.pathname;
       const { error } = await sb.auth.signInWithOtp({ email: email.trim().toLowerCase(), options: { emailRedirectTo: redirect } });
+      return error;
+    },
+    async signInPassword(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      return error;
+    },
+    async setPassword(password) {
+      const { error } = await sb.auth.updateUser({ password });
       return error;
     },
     async signOut() { await sb.auth.signOut(); },
