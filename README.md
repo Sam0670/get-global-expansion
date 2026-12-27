@@ -79,7 +79,7 @@ The "Ask" button opens a chat on every page. Questions go to the Supabase Edge F
 On a country page, the site sends what it knows about that country along with the question.
 Only signed-in team members can use it; conversations stay in each person's browser.
 
-Bodinho also writes pre-study drafts ("Draft with Bodinho" on a country page): one draft per feasibility area,
+The assistant also writes pre-study drafts ("Automatic draft" on a country page): one draft per feasibility area,
 with sources, shown apart from the notes until the person responsible uses or discards it.
 Answers in the chat can be saved into a study area ("Save to study").
 
